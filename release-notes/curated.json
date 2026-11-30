@@ -1,4 +1,32 @@
 {
+  "2.4.19": {
+    "summary": "An App Store in the EFB, rebuilt Charts, VATSIM Radar-style ATC on the map, a real pilot logbook and a cleaner, more professional look.",
+    "changelog": {
+      "features": [
+        "EFB App Store with 12 apps to install: Descent Planner, Holding Calculator, Crosswind, VATSIM Live, Flight School, Career Mode, Landing Analyzer and more.",
+        "Flight School has 99 questions, and every new round gives you 10 you have not seen yet.",
+        "The live panel on the Flight Deck shows your departure and arrival with the planned runway, the QNH from the latest METAR and a Weather button for each.",
+        "A Flight tab in the Flight Deck sidebar opens your OFP briefing, and a bottom bar gives one-tap Airport and Charts shortcuts for your departure and arrival."
+      ],
+      "improvements": [
+        "Charts is rebuilt in a FliteDeck-style layout: airports on the left, STAR/APP/TAXI/SID tabs, runway filters and a chart viewer with zoom, pins and night mode.",
+        "VATSIM controllers on the map now look like VATSIM Radar: coloured D, R, G, T and A boxes over each airport and an orange ring for approach.",
+        "VATSIM coverage is more accurate: US, Alaska, Hawaii and Australian callsigns (JFK_TWR, ANC_APP, ML_TWR) now count for their airports.",
+        "The Logbook Flights tab is laid out like a pilot logbook: date, departure and arrival with UTC times, aircraft, total time, landings, remarks and page totals."
+      ],
+      "fixes": [
+        "FAA charts whose file names contain an underscore no longer fail with error 502.",
+        "The satellite imagery credit no longer sits under the compass."
+      ],
+      "performance": [],
+      "ui": [
+        "A calmer, more professional look: smaller traffic icons, a flat compass, muted app tiles, line icons instead of emoji and plainer wording on Explore.",
+        "The Flight Deck sidebar shows a label under each icon, with Profile & settings at the bottom."
+      ],
+      "compatibility": [],
+      "other": []
+    }
+  },
   "2.4.18": {
     "summary": "Your aircraft now follows the printed route on charts, even ones that are not drawn to scale.",
     "changelog": {
@@ -227,24 +255,6 @@
       "performance": [],
       "ui": [
         "The top-bar Go Premium button is gone. Stratos is free, and a Support Stratos button appears only when a support page is set."
-      ],
-      "compatibility": [],
-      "other": []
-    }
-  },
-  "2.2.1": {
-    "summary": "Route Finder, a new EFB app: real flights in the air now, filtered by aircraft, airline and flight time, each ready to uplink to SimBrief. The EFB home screen now shows the Stratos wing.",
-    "changelog": {
-      "features": [
-        "Route Finder: real airline flights in the air now, with callsign, departure, arrival, distance and estimated block time.",
-        "Filter by aircraft type, airline and flight time, from under an hour to over eight.",
-        "Uplink to SimBrief opens the flight planner prefilled with the airline, flight number, aircraft and both airports."
-      ],
-      "improvements": [],
-      "fixes": [],
-      "performance": [],
-      "ui": [
-        "The EFB home screen shows the Stratos wing as its default wallpaper; an airline's logo still replaces it when one is set."
       ],
       "compatibility": [],
       "other": []

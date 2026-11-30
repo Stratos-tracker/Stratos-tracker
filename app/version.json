@@ -1,48 +1,49 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.18",
+  "latestVersion": "2.4.19",
   "minimumSupportedVersion": "",
   "mandatory": false,
-  "releaseDate": "2026-11-27",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.18/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.18/Stratos-Setup.exe",
-      "sha256": "e1db40678985b0127817245dcb8e52fb71d5c5dc9f757087d8fa483c5aaf5563",
-      "size": 119608493
-    },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.18/Stratos-2.4.18-mac-arm64.dmg",
-      "sha256": "fe7871e8fc54d8906915061b1dabdf05b09de5e961f914344f610c13fa542401",
-      "size": 137793909
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.18/Stratos-2.4.18-mac-x64.dmg",
-      "sha256": "0988ffb37ea876d2be908bf8ab5d512297aa7f0c7b33d0d402126bc75ded809e",
-      "size": 143228047
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.18/Stratos-2.4.18-linux-x64.AppImage",
-      "sha256": "7c06a413e848a7a918f072feec16ece342561222360410c1880abf3328053962",
-      "size": 160849433
-    }
-  },
-  "summary": "Your aircraft now follows the printed route on charts, even ones that are not drawn to scale.",
+  "releaseDate": "2026-11-30",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "An App Store in the EFB, rebuilt Charts, VATSIM Radar-style ATC on the map, a real pilot logbook and a cleaner, more professional look.",
   "reason": "",
   "releaseNotes": [
-    "On a chart in Charts, your live aircraft now moves along the printed leg between the two fixes you're flying between, and sits on each fix's symbol, not its name.",
-    "On charts marked not to scale (most STARs and SIDs), the aircraft no longer drifts off the route between fixes."
+    "EFB App Store with 12 apps to install: Descent Planner, Holding Calculator, Crosswind, VATSIM Live, Flight School, Career Mode, Landing Analyzer and more.",
+    "Flight School has 99 questions, and every new round gives you 10 you have not seen yet.",
+    "The live panel on the Flight Deck shows your departure and arrival with the planned runway, the QNH from the latest METAR and a Weather button for each.",
+    "A Flight tab in the Flight Deck sidebar opens your OFP briefing, and a bottom bar gives one-tap Airport and Charts shortcuts for your departure and arrival.",
+    "Charts is rebuilt in a FliteDeck-style layout: airports on the left, STAR/APP/TAXI/SID tabs, runway filters and a chart viewer with zoom, pins and night mode.",
+    "VATSIM controllers on the map now look like VATSIM Radar: coloured D, R, G, T and A boxes over each airport and an orange ring for approach.",
+    "VATSIM coverage is more accurate: US, Alaska, Hawaii and Australian callsigns (JFK_TWR, ANC_APP, ML_TWR) now count for their airports.",
+    "The Logbook Flights tab is laid out like a pilot logbook: date, departure and arrival with UTC times, aircraft, total time, landings, remarks and page totals.",
+    "FAA charts whose file names contain an underscore no longer fail with error 502.",
+    "The satellite imagery credit no longer sits under the compass.",
+    "A calmer, more professional look: smaller traffic icons, a flat compass, muted app tiles, line icons instead of emoji and plainer wording on Explore.",
+    "The Flight Deck sidebar shows a label under each icon, with Profile & settings at the bottom."
   ],
   "notes": {
-    "features": [],
+    "features": [
+      "EFB App Store with 12 apps to install: Descent Planner, Holding Calculator, Crosswind, VATSIM Live, Flight School, Career Mode, Landing Analyzer and more.",
+      "Flight School has 99 questions, and every new round gives you 10 you have not seen yet.",
+      "The live panel on the Flight Deck shows your departure and arrival with the planned runway, the QNH from the latest METAR and a Weather button for each.",
+      "A Flight tab in the Flight Deck sidebar opens your OFP briefing, and a bottom bar gives one-tap Airport and Charts shortcuts for your departure and arrival."
+    ],
     "improvements": [
-      "On a chart in Charts, your live aircraft now moves along the printed leg between the two fixes you're flying between, and sits on each fix's symbol, not its name."
+      "Charts is rebuilt in a FliteDeck-style layout: airports on the left, STAR/APP/TAXI/SID tabs, runway filters and a chart viewer with zoom, pins and night mode.",
+      "VATSIM controllers on the map now look like VATSIM Radar: coloured D, R, G, T and A boxes over each airport and an orange ring for approach.",
+      "VATSIM coverage is more accurate: US, Alaska, Hawaii and Australian callsigns (JFK_TWR, ANC_APP, ML_TWR) now count for their airports.",
+      "The Logbook Flights tab is laid out like a pilot logbook: date, departure and arrival with UTC times, aircraft, total time, landings, remarks and page totals."
     ],
     "fixes": [
-      "On charts marked not to scale (most STARs and SIDs), the aircraft no longer drifts off the route between fixes."
+      "FAA charts whose file names contain an underscore no longer fail with error 502.",
+      "The satellite imagery credit no longer sits under the compass."
     ],
     "performance": [],
-    "ui": [],
+    "ui": [
+      "A calmer, more professional look: smaller traffic icons, a flat compass, muted app tiles, line icons instead of emoji and plainer wording on Explore.",
+      "The Flight Deck sidebar shows a label under each icon, with Profile & settings at the bottom."
+    ],
     "compatibility": [],
     "other": []
   }
