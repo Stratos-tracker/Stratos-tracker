@@ -27,6 +27,7 @@ const ICON = {
   heart: SVG('<path d="M12 20.5l-1.2-1.1C6.4 15.6 3.5 13 3.5 9.8A4.3 4.3 0 0 1 8 5.5c1.5 0 2.9.7 4 1.9a5.3 5.3 0 0 1 4-1.9 4.3 4.3 0 0 1 4.5 4.3c0 3.2-2.9 5.8-7.3 9.6z"/>', true),
   // Sidebar destinations
   home: SVG('<path d="M4 20v-7M10 20V5M16 20v-9M22 20H2"/>'),
+  flight: SVG('<path d="M3 20.5h18"/><path d="m4.2 14.6 2.3 2.1 13.2-4.3c1.1-.4 1.6-1.6 1-2.5-.5-.7-1.4-1-2.2-.7l-3.9 1.3-6.1-5-2 .7 3.6 5.6-3.9 1.3-2-1.6-1.5.5z"/>'),
   discover: SVG('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
   live: SVG('<path d="M3 12h3l2.5-6 3.5 12 3-8 2 2h4"/>'),
   charts: SVG('<path d="M4 5h11v14H5a1 1 0 0 1-1-1z"/><path d="M15 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4"/><path d="M8 9h4M8 13h4"/>'),
@@ -55,6 +56,7 @@ function iconFor(item) {
   if (item.id === 'bWx') return ICON.weather;
   if (item.id === 'bData') return ICON.data;
   const href = item.getAttribute('href') || '';
+  if (href.includes('#/briefing')) return ICON.flight;
   if (href.startsWith('discover')) return ICON.discover;
   if (href.startsWith('logbook')) return ICON.logbook;
   if (href.includes('#airports')) return ICON.airports;

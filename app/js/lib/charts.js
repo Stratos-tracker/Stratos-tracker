@@ -291,7 +291,7 @@ export function pdfName(value, source) {
 }
 
 export function officialChartUrl(cycle, pdf) {
-  if (!/^\d{4}$/.test(String(cycle || '')) || !/^[A-Z0-9]{1,12}\.PDF$/i.test(String(pdf || ''))) return null;
+  if (!/^\d{4}$/.test(String(cycle || '')) || !/^[A-Z0-9][A-Z0-9_]{0,23}\.PDF$/i.test(String(pdf || ''))) return null;
   return `${FAA_BASE}/${cycle}/${String(pdf).toUpperCase()}`;
 }
 

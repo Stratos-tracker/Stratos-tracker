@@ -469,9 +469,9 @@ test('the home sidebar is a real rail that collapses and remembers the choice', 
     assert.ok(rail.closest('.app-shell'), 'the rail lives in the shell, not inside the map');
     assert.equal(document.querySelector('#app #tabs'), null, 'the map no longer owns the navigation');
     const items = [...rail.querySelectorAll('.tab')].filter(item => !item.classList.contains('rail-toggle'));
-    assert.equal(items.length, 5, 'five top-level destinations, never more');
+    assert.equal(items.length, 6, 'six top-level destinations (Flight added beside Flight Deck), never more');
     const hrefs = [...rail.querySelectorAll('a.tab')].map(a => a.getAttribute('href'));
-    assert.deepEqual(hrefs, ['logbook.html', 'discover.html', 'pilot.html#settings']);
+    assert.deepEqual(hrefs, ['efb.html#/briefing', 'logbook.html', 'discover.html', 'pilot.html#settings']);
     for (const id of ['bMap', 'bRoute']) {
       assert.ok(document.getElementById(id), `${id} is one of the five tabs`);
     }
@@ -1506,7 +1506,7 @@ test('every page offers the same five destinations', async () => {
   const read = name => fs.readFileSync(new URL(`../app/${name}`, import.meta.url), 'utf8');
   const index = read('index.html');
   const rail = index.match(/<nav id="tabs"[\s\S]*?<\/nav>/)[0];
-  assert.equal((rail.match(/class="tab/g) || []).length, 6, 'five destinations and the collapse control');
+  assert.equal((rail.match(/class="tab/g) || []).length, 7, 'six destinations and the collapse control');
   const shell = read('js/shell.js');
   const nav = shell.match(/const NAV = \[([\s\S]*?)\];/)[1];
   assert.equal((nav.match(/href:/g) || []).length, 5, 'the bar and the rail share one five-item list');
@@ -1748,7 +1748,8 @@ test('the VATSIM ATC layer marks staffed airports and invents no coverage', asyn
   const block = page.slice(start, stop);
   assert.ok(start > 0 && stop > start, 'the ATC layer is its own pass');
   assert.ok(page.includes('parseControllers(vatsimFeed)'), 'positions come from the live feed');
-  assert.ok(block.includes('if(!c.airport)continue;'), 'a position with no airport is not placed on the map');
+  assert.ok(block.includes('const tx=ATCTX.get(c.callsign);') && block.includes("if(!Number.isFinite(lat)||!Number.isFinite(lon))continue;"), 'a position is placed at its airport, or where VATSIM says it transmits from, never guessed');
+  assert.ok(block.includes("if(c.facility.kind==='center')continue;"), 'centres get no airport box');
   assert.ok(block.includes('TRACON.byPrefix.has(prefix)'), 'a shape is drawn only for a prefix the published dataset names');
   assert.ok(block.includes("if(kind!=='approach'&&kind!=='departure')continue;"), 'only approach and departure facilities claim published jurisdiction');
   assert.ok(block.includes('for(const c of ATCPOS)'), 'the shapes follow the live controller list, so a disconnect removes one');

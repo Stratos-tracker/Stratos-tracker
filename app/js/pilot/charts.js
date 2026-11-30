@@ -375,6 +375,16 @@ export class ChartViewer {
     this.placeMarker();
   }
 
+  /** Scroll so the aircraft sits in the middle of the view (no-op without one). */
+  centerOnMarker() {
+    const m = this.marker;
+    if (!m || !this.doc) return;
+    this.offset.x = this.stage.clientWidth / 2 - m.x * this.scale;
+    this.offset.y = this.stage.clientHeight / 2 - m.y * this.scale;
+    this.clamp();
+    this.apply();
+  }
+
   placeMarker() {
     if (!this.markerEl) return;
     const m = this.marker;

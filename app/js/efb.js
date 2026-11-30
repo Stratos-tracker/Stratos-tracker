@@ -24,6 +24,7 @@ import { registrationFromTitle } from './lib/aircraftreg.js';
 import { findAircraftPhoto } from './lib/aircraftgallery.js';
 import { identifyAircraft, IMAGES as AIRCRAFT_IMAGES } from './lib/aircraft.js';
 import { distanceNm } from './lib/geo.js';
+import { APPS_CHANGED, STORE_APPS, STORE_GLYPH, STORE_TINT, installedIds } from './efb/store/catalog.js';
 
 /* The rail, the router and the page titles all read this one list. */
 export const APPS = [
@@ -76,6 +77,15 @@ export const APPS = [
     icon: 'cabin', module: './efb/cabin.js',
   },
   {
+    id: 'store', group: 'Tools', name: 'App Store', title: 'App Store', subtitle: 'Add apps to your EFB',
+    icon: 'store', module: './efb/store/store.js',
+  },
+  // Optional apps from the App Store: listed only once installed.
+  ...STORE_APPS.map(app => ({
+    id: app.id, group: 'Apps', name: app.name, title: app.name, subtitle: app.subtitle,
+    icon: app.id, module: `./efb/store/${app.id}.js`, store: true,
+  })),
+  {
     id: 'notepad', group: 'Tools', name: 'Notepad', title: 'Notepad', subtitle: 'Typed note, kept on this device',
     icon: 'notepad', module: './efb/notepad.js',
   },
@@ -89,7 +99,13 @@ export const APPS = [
   },
 ];
 
-const GROUP_ORDER = ['Flight', 'Aircraft', 'Cabin', 'Tools', 'Records'];
+const GROUP_ORDER = ['Flight', 'Aircraft', 'Cabin', 'Apps', 'Tools', 'Records'];
+
+/* Built-in apps always; App Store apps once installed. */
+function visibleApps() {
+  const installed = installedIds();
+  return APPS.filter(app => !app.store || installed.has(app.id));
+}
 const HOME_ROUTE = 'home';
 const DEFAULT_ROUTE = HOME_ROUTE;
 
@@ -172,6 +188,17 @@ const APP_ICONS = {
   logbook: '<path d="M4 6.4c2.6-1 5.4-.3 8 1.5v10.9c-2.6-1.8-5.4-2.5-8-1.5z" fill="#ff9500"/><path d="M20 6.4c-2.6-1-5.4-.3-8 1.5v10.9c2.6-1.8 5.4-2.5 8-1.5z" fill="#ffb340"/>',
   settings: '<path d="M14.83 8.50L16.43 9.25L16.43 11.15L14.83 11.90L14.83 11.90L15.69 13.45L14.57 14.99L12.83 14.65L12.83 14.65L12.62 16.41L10.81 16.99L9.60 15.70L9.60 15.70L8.39 16.99L6.58 16.41L6.37 14.65L6.37 14.65L4.63 14.99L3.51 13.45L4.37 11.90L4.37 11.90L2.77 11.15L2.77 9.25L4.37 8.50L4.37 8.50L3.51 6.95L4.63 5.41L6.37 5.75L6.37 5.75L6.58 3.99L8.39 3.41L9.60 4.70L9.60 4.70L10.81 3.41L12.62 3.99L12.83 5.75L12.83 5.75L14.57 5.41L15.69 6.95L14.83 8.50Z" fill="#eef0f3" stroke="#aab0b8" stroke-width=".45"/><path d="M9.6 10.2V5.6M9.6 10.2l4.1 2.4M9.6 10.2 5.5 12.6" stroke="#8d939c" stroke-width="1.3" stroke-linecap="round"/><circle cx="9.6" cy="10.2" r="2.1" fill="#c7ccd2" stroke="#8d939c" stroke-width=".6"/><path d="M20.43 15.32L21.63 15.91L21.63 17.49L20.43 18.08L20.43 18.08L20.86 19.35L19.75 20.46L18.48 20.03L18.48 20.03L17.89 21.23L16.31 21.23L15.72 20.03L15.72 20.03L14.45 20.46L13.34 19.35L13.77 18.08L13.77 18.08L12.57 17.49L12.57 15.91L13.77 15.32L13.77 15.32L13.34 14.05L14.45 12.94L15.72 13.37L15.72 13.37L16.31 12.17L17.89 12.17L18.48 13.37L18.48 13.37L19.75 12.94L20.86 14.05L20.43 15.32Z" fill="#f7f8fa" stroke="#aab0b8" stroke-width=".45"/><circle cx="17.1" cy="16.7" r="1.5" fill="#8d939c"/>',
 };
+
+APP_ICONS.store = STORE_GLYPH;
+for (const app of STORE_APPS) APP_ICONS[app.id] = app.glyph;
+/* Tile colours for the App Store and its apps, from the catalogue. */
+(function storeTileStyles() {
+  if (typeof document === 'undefined') return;
+  const style = document.createElement('style');
+  style.textContent = [['store', STORE_TINT], ...STORE_APPS.map(app => [app.id, app.tint])]
+    .map(([id, [a, b]]) => `.hi-${id} .hi-tile{background:linear-gradient(160deg,color-mix(in srgb,${a} 58%,#2a2d33),color-mix(in srgb,${b} 42%,#0c0e12))}`).join('');
+  document.head.appendChild(style);
+})();
 
 export function appIcon(name, size = 40) {
   const body = APP_ICONS[name] || APP_ICONS.settings;
@@ -267,7 +294,7 @@ function renderAirlineWallpaper(air) {
 function renderNav() {
   if (!dom.nav) return;
   const groups = GROUP_ORDER
-    .map(group => ({ group, apps: APPS.filter(app => app.group === group) }))
+    .map(group => ({ group, apps: visibleApps().filter(app => app.group === group) }))
     .filter(entry => entry.apps.length);
   dom.nav.innerHTML = `
     <a class="en-home" href="#/${HOME_ROUTE}" data-home title="EFB home screen">
@@ -278,7 +305,7 @@ function renderNav() {
       <div class="en-group-head">${esc(entry.group)}</div>
       ${entry.apps.map(app => `
         <a class="en-item" href="#/${esc(app.id)}" data-app="${esc(app.id)}" title="${esc(app.title)}">
-          <span class="en-icon">${icon(app.icon, 15)}</span>
+          <span class="en-icon${app.store || app.id === 'store' ? ' en-tile hi-' + esc(app.id) : ''}">${app.store || app.id === 'store' ? `<span class="hi-tile">${appIcon(app.icon, 12)}</span>` : icon(app.icon, 15)}</span>
           <span class="en-label">${esc(app.name)}</span>
         </a>`).join('')}
     </div>`).join('')}
@@ -333,7 +360,7 @@ function tileMarkup(app, size = 44) {
 function loadLayout() {
   let raw = null;
   try { raw = localStorage.getItem(HOME_LAYOUT_KEY); } catch (_) { /* private mode */ }
-  return readLayout(raw, APPS.map(app => app.id), DOCK);
+  return readLayout(raw, visibleApps().map(app => app.id), DOCK);
 }
 
 function saveLayout() {
@@ -1223,7 +1250,8 @@ export function closeApp() {
 }
 
 async function openApp(id, params = new URLSearchParams()) {
-  const app = APPS.find(item => item.id === id) || APPS[0];
+  let app = APPS.find(item => item.id === id) || APPS[0];
+  if (app.store && !installedIds().has(app.id)) { location.hash = `#/store?app=${encodeURIComponent(app.id)}`; return; }
   // Same app and same query: nothing to do. A new query (#/airport?icao=EGLL
   // while KSEA is open) remounts it, since each page reads ctx.params once.
   const query = params.toString();
@@ -1375,6 +1403,12 @@ export async function boot() {
   applyPreferences();
   renderNav();
   renderHome();
+  window.addEventListener(APPS_CHANGED, () => {
+    state.layout = loadLayout();
+    saveLayout();
+    renderNav();
+    renderHome();
+  });
   renderFlightStrip();
   updateClock();
   syncHomeWidget();

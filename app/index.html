@@ -125,7 +125,7 @@ button.on{background:var(--acc);color:#fff;border-color:transparent}:root[data-t
 #gn{margin-top:6px;line-height:1.45}
 #gwrap .row{margin-top:7px}
 
-:root[data-theme=night]{--bg:#131417;--land:#191a1d;--coast:#3a4048;--grid:rgba(200,210,225,.08);--ap:#e8b34d;--nav:#4fd1c5;--route:#e451f0;--own:#ffc53d;--txt:#e8eaed;--ui:rgba(27, 28, 31,.97);--ui2:#26272a;--mut:#98a1ab;--trf:#8ab4f8;--acc:#2f9bff}
+:root[data-theme=night]{--bg:#131417;--land:#191a1d;--coast:#3a4048;--grid:rgba(200,210,225,.08);--ap:#e8b34d;--nav:#4fd1c5;--route:#e451f0;--own:#ffc53d;--txt:#e8eaed;--ui:rgba(27, 28, 31,.97);--ui2:#26272a;--mut:#98a1ab;--trf:#dfe6ee;--acc:#2f9bff}
 #tel{display:none}.live #sheet{bottom:76px}
 #fc{display:none;top:12px;left:12px;width:358px;max-width:calc(100% - 24px);z-index:3;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--surface) 93%,transparent);border:1px solid color-mix(in srgb,var(--coast) 42%,transparent);box-shadow:var(--sh-2)}
 .fh{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut);font-weight:700;letter-spacing:.08em}.fh b{font-size:15px;color:var(--txt);letter-spacing:.01em}
@@ -532,7 +532,7 @@ td,th{border-bottom:1px solid color-mix(in srgb,var(--ui2) 70%,transparent);padd
   #fab .fab{width:38px;height:38px}
 }
 </style><link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css"><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="efb-hud.css"><script src="js/account/gate.js"></script></head><body data-mobile-section="map"><div class="app-shell">
-<nav id="tabs" aria-label="Sections"><button class="tab act" id="bMap" data-group="Fly" data-label="Flight Deck"><b>&#8982;</b><span>Flight Deck</span></button><button class="tab" id="bRoute" data-group="Fly" data-label="Flight Planning"><b>&#8599;</b><span>Flight Planning</span></button><a class="tab" href="logbook.html" data-group="Fly" data-label="Logbook"><b>&#9776;</b><span>Logbook</span></a><a class="tab" href="discover.html" data-group="Explore" data-label="Explore"><b>&#10022;</b><span>Explore</span></a><a class="tab" href="pilot.html#settings" data-group="Account" data-label="Profile &amp; Settings"><b>&#9881;</b><span>Profile</span></a><a class="rail-product" href="efb.html" title="Stratos EFB — electronic flight bag" aria-label="Open Stratos EFB"><b>&#9635;</b><span>Stratos EFB<small>Briefing · charts</small></span></a><button class="tab rail-toggle" data-rail-toggle type="button" title="Collapse sidebar" aria-label="Collapse sidebar"><b>&#8249;</b><span>Collapse</span></button></nav>
+<nav id="tabs" aria-label="Sections"><button class="tab act" id="bMap" data-group="Fly" data-label="Flight Deck"><b>&#8982;</b><span>Flight Deck</span></button><a class="tab" href="efb.html#/briefing" data-group="Fly" data-label="Flight"><b>&#9992;</b><span>Flight</span></a><button class="tab" id="bRoute" data-group="Fly" data-label="Flight Planning"><b>&#8599;</b><span>Flight Planning</span></button><a class="tab" href="logbook.html" data-group="Fly" data-label="Logbook"><b>&#9776;</b><span>Logbook</span></a><a class="tab" href="discover.html" data-group="Explore" data-label="Explore"><b>&#10022;</b><span>Explore</span></a><a class="rail-product" href="efb.html" title="Stratos EFB — electronic flight bag" aria-label="Open Stratos EFB"><b>&#9635;</b><span>Stratos EFB<small>Briefing · charts</small></span></a><button class="tab rail-toggle" data-rail-toggle type="button" title="Collapse sidebar" aria-label="Collapse sidebar"><b>&#8249;</b><span>Collapse</span></button><a class="tab" href="pilot.html#settings" data-group="Account" data-label="Profile &amp; Settings"><b>&#9881;</b><span>Profile</span></a></nav>
 <div class="app-main">
 <div id="app">
 <div id="ctAsk" role="dialog" aria-live="polite" hidden></div>
@@ -589,7 +589,7 @@ td,th{border-bottom:1px solid color-mix(in srgb,var(--ui2) 70%,transparent);padd
 <div class="tel-cell tel-wind"><span class="tel-k">WIND</span><b id="tWV">—</b><span class="tel-u">° / kt</span></div>
 </div>
 <div class="tel-route"><b id="tRT">—</b><span class="tel-v"><i>›</i><b id="tNV">—</b></span><span class="tel-v"><b id="tDN">—</b><s>NM</s></span><span class="tel-v">ETE <b id="tET">—</b></span><span class="tel-v">FUEL <b id="tFB">—</b></span></div>
-<div class="tel-status"><span class="tel-clock" id="tUTC">--:--:--Z</span><span class="tel-chr" id="tCHR">CHR --:--</span><span class="tel-pill tel-ident">CALLSIGN <b id="tCS">—</b></span><span class="tel-pill tel-ident">TYPE <b id="tTY">—</b></span><span class="tel-pill">PHASE <b id="tPH">—</b></span><span class="tel-pill">SRC <b id="tSRC">—</b></span><span class="tel-pill">OAT <b id="tOT">—</b></span><button class="tel-more" id="telMore" type="button" aria-expanded="false" aria-controls="telExtra"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>MORE</button></div>
+<div class="tel-apts" id="tAP" hidden></div><div class="tel-status"><span class="tel-clock" id="tUTC">--:--:--Z</span><span class="tel-chr" id="tCHR">CHR --:--</span><span class="tel-pill tel-ident">CALLSIGN <b id="tCS">—</b></span><span class="tel-pill tel-ident">TYPE <b id="tTY">—</b></span><span class="tel-pill">PHASE <b id="tPH">—</b></span><span class="tel-pill">SRC <b id="tSRC">—</b></span><span class="tel-pill">OAT <b id="tOT">—</b></span><button class="tel-more" id="telMore" type="button" aria-expanded="false" aria-controls="telExtra"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>MORE</button></div>
 <div class="tel-extra" id="telExtra"><div><b id="tTA">—</b><span>TAS kt</span></div><div><b id="tTR">—</b><span>TRK° gnd</span></div><div class="tel-bank"><svg viewBox="0 0 46 26" aria-hidden="true"><path d="M3 24 A20 20 0 0 1 43 24" fill="none" stroke="rgba(120,150,175,.35)" stroke-width="1"/><g stroke="rgba(148,163,184,.65)" stroke-width="1"><line x1="23" y1="4" x2="23" y2="7"/><line x1="17.7" y1="4.7" x2="18.4" y2="7.6"/><line x1="13" y1="7" x2="14.6" y2="9.4"/><line x1="9.3" y1="10.6" x2="11.7" y2="12.2"/><line x1="6.4" y1="15" x2="9.3" y2="15.7"/><line x1="28.3" y1="4.7" x2="27.6" y2="7.6"/><line x1="33" y1="7" x2="31.4" y2="9.4"/><line x1="36.7" y1="10.6" x2="34.3" y2="12.2"/><line x1="39.6" y1="15" x2="36.7" y2="15.7"/></g><g id="bankPtr" transform="rotate(0 23 24)"><line x1="23" y1="24" x2="23" y2="7" stroke="#22d3ee" stroke-width="1.6"/><circle cx="23" cy="24" r="1.8" fill="#22d3ee"/></g><path d="M23 0.5 l-2.4 4 h4.8 z" fill="#e8f1fa"/></svg><b id="tBK">—</b><span>BANK</span></div><div><b id="tPG">—</b><span>Progress</span></div><div><b id="tLT">—</b><span>Latitude</span></div><div><b id="tLN">—</b><span>Longitude</span></div><div><b id="tDS">—</b><span>To destination nm</span></div><div><b id="tEt">—</b><span>ETE dest</span></div><div><b id="tEA">—</b><span>ETA Z</span></div></div>
 </div>
 </div>
@@ -1383,7 +1383,7 @@ if(a.det){}else if(V.mode!=='globe'&&V.z>8.5){cx.beginPath();cx.arc(x,y,3,0,7);c
 if(lblZ()>(a.x?7:4.8)&&x>-40&&x<W+40&&y>-40&&y<H+40&&!(L.rte&&planTocTod().ids.has(String(a.id).toUpperCase())))mkText(a.id,x+Math.round(mkRz()*.62)+4,y+4,SAT()?(DKM()?'#fff':'#111'):C.txt,12.5,true)});
 if(!WORLD_DX)drawMapChart();drawSelectedAircraftRoute();drawProcedurePaths();if(route.length&&!CH.on&&L.rte){const sp=routeSplit();cx.save();cx.lineCap='round';cx.lineJoin='round';if(sp.flown.length>1){cx.globalAlpha=.5;cx.strokeStyle=C.route;cx.lineWidth=9;cx.setLineDash([14,12]);drawPlanLine(sp.flown);cx.setLineDash([])}if(sp.ahead.length>1){cx.globalAlpha=.9;cx.strokeStyle=RTE_CASE;cx.lineWidth=7;drawPlanLine(sp.ahead);cx.globalAlpha=1;cx.strokeStyle=C.route;cx.lineWidth=4;drawPlanLine(sp.ahead)}cx.restore()
 drawProcedureRouteLine();drawActiveLeg();drawRouteMarkers();}
-trails();if(L.trf&&!CH.on)T.forEach(a=>{const q=vis(a.lon,a.lat);if(!q)return;const[x,y]=q;drawAircraft(a.type,x,y,a.hdg,C.trf,32);if((lblZ()>8.5||a===sel)&&x>-40&&x<W+40&&y>-20&&y<H+20)mkText(a.id+(a.type?' '+a.type:'')+' '+Math.round(a.alt/100),x+4,y+4,C.trf,10,false)});
+trails();if(L.trf&&!CH.on)T.forEach(a=>{const q=vis(a.lon,a.lat);if(!q)return;const[x,y]=q;drawAircraft(a.type,x,y,a.hdg,C.trf,24);if((lblZ()>8.5||a===sel)&&x>-40&&x<W+40&&y>-20&&y<H+20)mkText(a.id+(a.type?' '+a.type:'')+' '+Math.round(a.alt/100),x+4,y+4,C.trf,10,false)});
 if(L.atc&&!CH.on){drawTracon();drawAtc()}if(liveOk()){const q=vis(own.lon,own.lat);if(q){const[x,y]=q;if(MP.halo){cx.beginPath();cx.arc(x,y,19+6*MP.size,0,7);cx.strokeStyle=MP.color;cx.globalAlpha=.32;cx.lineWidth=1.5;cx.stroke();cx.globalAlpha=1}const oh=(own.trk!=null&&(own.gs||live.d?.gs)>20)?own.trk:own.hdg;drawTrackVector(x,y,oh,own.gs||live.d?.gs);if(MP.icon==='aircraft')drawAircraft(live.d?.type||live.d?.aircraft||live.d?.aircraftType,x,y,oh,MP.color,42*MP.size);else drawOwnTri(x,y,oh,MP.color,MP.size)}}
 }finally{WORLD_DX=0}}
 if(view3d)sync3d();if(CH.on)chartFx();if(sel&&!CH.on&&sel.k!='own'){const s0=sel.k=='own'?own:sel,p0=vis(s0.lon,s0.lat);if(p0){const[x,y]=p0;
@@ -1465,9 +1465,9 @@ function aptHeading(a){const rw=a&&a.rw||[],ln=RL[a&&a.id]||[];let best=-1,i0=0;
 function mkAptSym(x,y,r,big,a){
   if(big)r*=1.25;
   const k=r*.62,h=aptHeading(a);
-  cx.save();cx.beginPath();cx.arc(x,y,k,0,7);cx.fillStyle=big?'#8b5cf6':'#1f6fe0';cx.fill();
+  cx.save();cx.beginPath();cx.arc(x,y,k,0,7);cx.fillStyle=big?'#6b5bc9':'#2d68b3';cx.fill();
   cx.lineWidth=1.6;cx.strokeStyle='rgba(8,16,25,.9)';cx.stroke();
-  if(h!=null){const t=h*R,dx=Math.sin(t)*k*1.45,dy=-Math.cos(t)*k*1.45;cx.beginPath();cx.moveTo(x-dx,y-dy);cx.lineTo(x+dx,y+dy);cx.lineCap='round';cx.lineWidth=4.6;cx.strokeStyle='rgba(8,16,25,.9)';cx.stroke();cx.lineWidth=2.4;cx.strokeStyle='#fff';cx.stroke()}
+  if(h!=null){const t=h*R,dx=Math.sin(t)*k*1.45,dy=-Math.cos(t)*k*1.45;cx.beginPath();cx.moveTo(x-dx,y-dy);cx.lineTo(x+dx,y+dy);cx.lineCap='round';cx.lineWidth=3.4;cx.strokeStyle='rgba(8,16,25,.9)';cx.stroke();cx.lineWidth=1.8;cx.strokeStyle='#fff';cx.stroke()}
   else{cx.beginPath();cx.arc(x,y,k*.32,0,7);cx.fillStyle='#fff';cx.fill()}
   cx.restore()
 }
@@ -2279,7 +2279,16 @@ function wpFocus(i){const p=route[i];if(!p)return;setFol(false);V.lon=p.lon;V.la
 function wpDetail(i){const p=route[i];if(!p)return'';const prev=route[i-1],next=route[i+1];let cum=0;for(let j=1;j<=i;j++)cum+=dist(route[j-1],route[j]);const alt=Number(p.elev)||0,planAlt=window.FP&&p.k!='apt'?FP.plannedAltitudeFt((FP.loadOfp(localStorage)||{}).ofp,p.id):null,course=next?brg(p,next):prev?brg(prev,p):null;const rows=[['Altitude',alt>0?Math.round(alt).toLocaleString()+' ft'+(p.k=='apt'?' (field elevation)':' (planned)'):planAlt?Math.round(planAlt).toLocaleString()+' ft (planned, SimBrief)':'Not in the plan'],['From previous',prev?Math.round(dist(prev,p))+' nm':'Departure'],['To next',next?Math.round(dist(p,next))+' nm':'Destination'],['Course'+(next?' to next':''),course==null?'–':String(Math.round(course)).padStart(3,'0')+'°'],['From departure',Math.round(cum)+' nm'],['ETE from departure @ '+CRUISE+' kt',hm(cum/CRUISE)]];
 if(p.ss=='sid'||p.ss=='star')rows.push(['Procedure',p.ss=='sid'?'SID fix (departure)':'STAR fix (arrival)']);
 if(p.aw)rows.push(['Airway',esc(p.aw)]);return'<div class="wpd"><h3>'+(i+1)+'. '+esc(p.id)+' · '+esc(p.name||p.id)+'</h3><table>'+rows.map(r=>'<tr><td class="m">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table><div class="row"><button onclick="wpFocus('+i+')">Focus on map</button></div></div>'}
-function render(){const s=$('#sheet');tabHi();fpRender();if(!panel){s.style.display='none';return}s.style.display='block';
+/* The bottom flight strip: each end of the plan with one-tap airport and chart
+   shortcuts, and the OFP. Hidden until a plan names its airports. */
+function deckBar(){let b=document.getElementById('deckbar');if(!b){b=document.createElement('nav');b.id='deckbar';b.setAttribute('aria-label','Flight airports');cv.parentElement.appendChild(b)}
+  const ofp=fpOfp(),ok=c=>/^[A-Z]{4}$/.test(c||'')?c:'';
+  const dep=ok(ofp&&ofp.origin&&ofp.origin.icao)||(route.length>1?ok(route[0].id):''),arr=ok(ofp&&ofp.destination&&ofp.destination.icao)||(route.length>1?ok(route[route.length-1].id):'');
+  if(!dep&&!arr){b.hidden=true;return}b.hidden=false;
+  const apt=(c,r)=>c?'<div class="db-apt"><i>'+r+'</i><b>'+c+'</b><a href="efb.html#/airport?icao='+c+'">Airport</a><a href="efb.html#/charts?icao='+c+'">Charts</a></div>':'';
+  const html=apt(dep,'DEP')+apt(arr,'ARR')+'<a class="db-ofp" href="efb.html#/briefing">OFP</a>';
+  if(b.innerHTML!==html)b.innerHTML=html}
+function render(){const s=$('#sheet');tabHi();fpRender();deckBar();if(!panel){s.style.display='none';return}s.style.display='block';
 if(panel=='fsum'){s.innerHTML=fsumHtml();return}if(panel=='live'){s.innerHTML=liveHtml();return}if(panel=='data'){s.innerHTML=dataHtml();return}if(panel=='wx'){s.innerHTML=wxHtml();return}if(panel=='charts'){s.innerHTML=chHtml();return}if(panel=='sel'&&sel){const o=sel;if(o.k=='apt'){getMetar(o);s.innerHTML=aptHtml(o);return}
 if(o.k=='apt')getMetar(o);if(o.k=='apt')s.innerHTML=`<h3>${o.id} · ${o.name}</h3><div class="m">Elev ${o.elev} ft · TWR ${o.twr} · ATIS ${o.atis}</div><div class="m">Runways: ${pairs(o).map(p=>p.map(x=>String(x).padStart(2,'0')).join('/')).join(', ')}</div><code>${o.metar}</code><div class="m">${dec(o.metar)}</div><div class="m">${mAge(o)}</div><div class="m">Real-time reports from AviationWeather.gov via the bridge. Wind uses gusts.</div><div class="m">${o.rws?'':'Unverified placeholder data. Import the data pack (Data tab) for real runways, frequencies and layout.<br>'}${o.lat.toFixed(3)}, ${o.lon.toFixed(3)}${liveOk()?' - '+Math.round(dist(own,o))+' nm from you':''}</div>${rwTable(o)}<div class="row"><button onclick="openChart(sel)">Layout</button><button onclick="chSel=sel;panel='charts';render()">Charts</button><button onclick="addSel()">Add to route</button><button onclick="chartMap()">Zoom in</button></div>`;
 else if(o.k=='nav')s.innerHTML=`<h3>${o.id} · ${o.name}</h3><div class="m">${o.type} · ${o.freq} · ${o.lat.toFixed(3)}, ${o.lon.toFixed(3)}</div><div class="row"><button onclick="addSel()">Add to route</button></div>`;
@@ -2288,7 +2297,7 @@ const t=total();s.innerHTML=`<h3>Flight plan</h3><div class="m">${route.length?r
 <table>${route.map((p,i)=>`<tr onclick="wpSel(${i})" style="cursor:pointer;${wpIdx===i?'background:rgba(127,127,127,.18)':''}"><td>${i+1}</td><td>${p.id}</td><td class="m">${p.name}</td><td>${i?Math.round(dist(route[i-1],p))+' nm':''}</td><td><button onclick="event.stopPropagation();rm(${i})" aria-label="Remove">✕</button></td></tr>`).join('')}</table>${wpIdx!=null?wpDetail(wpIdx):''}
 <div class="m">${plan?'Plan mode on: tap the map, an airport or a navaid to add a waypoint.':'Plan mode is off; turn it on to add waypoints by tapping the map.'}</div>
 <div class="m">Descent planned at <b>${DESC_FT_PER_NM} ft/nm</b> — ${DESC_SRC=='sim'?'measured from your simulator flights':'default planning value (no measured descent yet)'}</div>
-<div class="row"><button onclick="importSB()">Import SimBrief</button><button onclick="panel='fsum';render()">Flight summary</button><button class="${plan?'on':''}" onclick="plan=!plan;render()">Plan mode</button><button onclick="changeSB()">SimBrief ID</button><button onclick="defRoute();save();render()">Reset</button><button onclick="route=[];save();trav=0;render()">Clear</button><button onclick="exp('pln')">MSFS .PLN</button><button onclick="exp('fms')">X-Plane .FMS</button></div><div id="ex"></div>`}
+<div class="row fp-main"><button class="pri" onclick="importSB()">Import SimBrief</button><button class="${plan?'on':''}" onclick="plan=!plan;render()">Plan mode</button><button onclick="panel='fsum';render()">Flight summary</button></div><div class="fp-sub"><span>Export</span><button onclick="exp('pln')">MSFS .PLN</button><button onclick="exp('fms')">X-Plane .FMS</button><i></i><button onclick="changeSB()">SimBrief ID</button><button onclick="defRoute();save();render()">Reset</button><button onclick="route=[];save();trav=0;render()">Clear</button></div><div id="ex"></div>`}
 const pad=n=>String(n).padStart(2,'0');
 function openChart(a){sel=a;getMetar(a);getFaa(a);const pr=pairs(a),ln=RL[a.id]||[],mx=Math.max(...pr.map((p,i)=>ln[i]||8000)),k=230/mx,w=wind(a.metar);
 let s=`<svg viewBox="0 0 600 600" role="img" aria-label="${a.id} airport diagram"><rect width="600" height="600" rx="12" fill="${C.land}" stroke="${C.coast}"/>`;
@@ -2643,7 +2652,7 @@ function vecSync(){
   if(VB._sw!==W||VB._sh!==H){VB._sw=W;VB._sh=H;VB.resize()}
   VB.jumpTo({center:[wrapLon(V.lon),V.lat],zoom:Math.max(0,V.z-1),bearing:0,pitch:0});
   return true}
-function drawTiles(){const l=L.style,shown=tl(l);const tx=(MS[l]||MS.sat).a||'';cx.font='10px sans-serif';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.65)';cx.strokeText(tx,8,H-84);cx.fillStyle='#fff';cx.fillText(tx,8,H-84);if(!shown){cx.font='600 12px system-ui,sans-serif';cx.textAlign='center';cx.fillStyle='#dbe7f2';cx.fillText('Zoom in to load this chart',W/2,H/2);cx.textAlign='left'}}
+function drawTiles(){const l=L.style,shown=tl(l);const tx=(MS[l]||MS.sat).a||'';cx.font='10px sans-serif';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.65)';cx.textAlign='right';cx.strokeText(tx,W-8,H-84);cx.fillStyle='#fff';cx.fillText(tx,W-8,H-84);cx.textAlign='left';if(!shown){cx.font='600 12px system-ui,sans-serif';cx.textAlign='center';cx.fillStyle='#dbe7f2';cx.fillText('Zoom in to load this chart',W/2,H/2);cx.textAlign='left'}}
 function msUi(){const e=$('#ms');if(!e)return;e.innerHTML=Object.keys(MS).map(k=>'<button data-ms="'+k+'" class="'+(L.style==k?'on':'')+'">'+MS[k].n+'</button>').join('');const note=$('#msnote');if(note){const chart=!!(MS[L.style]&&MS[L.style].z);note.hidden=!chart;note.textContent=chart?'FAA raster charts cover the U.S. only. Zoom in to load the chart where needed.':''}const a=$('#attr');if(a&&!viewT3&&V.mode!=='globe')a.textContent=(MS[L.style]||MS.sat).a||'© OpenStreetMap contributors'}
 $('#ms').onclick=e=>{const k=e.target.dataset&&e.target.dataset.ms;if(!k)return;L.style=k;try{localStorage.setItem('dl.style',k)}catch(_){}{const pre={lowifr:'ifrlo',highifr:'ifrhi'}[k];if(pre&&!L[pre]){const b=document.querySelector('[data-l="'+pre+'"]');if(b)b.click()}}if(MS[k]&&MS[k].z){if(viewT3)setT3(false);if(V.mode==='globe')globeMode('plane')}TS.err=0;msUi()};
 msUi();
@@ -2687,7 +2696,7 @@ function drawSat(){const Z=Math.min(18,Math.max(0,Math.ceil(V.z-.25))),s=256*2**
 for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const xi=((x%n)+n)%n,dx=x*s-c[0]+W/2,dy=y*s-c[1]+H/2,t=tileImg(Z,xi,y);
 if(Z>0){const p=t.ok&&now-t.t>260?null:tileImg(Z-1,xi>>1,y>>1);if(p&&p.ok)cx.drawImage(p.i,(xi&1)*128,(y&1)*128,128,128,dx,dy,s+.5,s+.5)}
 if(t.ok){cx.globalAlpha=Math.min(1,(now-t.t)/220);cx.drawImage(t.i,dx,dy,s+.5,s+.5);cx.globalAlpha=1}}
-const tx='Imagery © Esri, Maxar, Earthstar Geographics';cx.font='10px sans-serif';cx.strokeStyle='rgba(0,0,0,.65)';cx.lineWidth=3;const ty=H-(window.pdInset||84);cx.strokeText(tx,8,ty);cx.fillStyle='#fff';cx.fillText(tx,8,ty)}
+const tx='Imagery © Esri, Maxar, Earthstar Geographics';cx.font='10px sans-serif';cx.strokeStyle='rgba(0,0,0,.65)';cx.lineWidth=3;const ty=H-(window.pdInset||84);cx.textAlign='right';cx.strokeText(tx,W-8,ty);cx.fillStyle='#fff';cx.fillText(tx,W-8,ty);cx.textAlign='left'}
 var fcS='',aTab='info';
 /* Weather and the terminator are model/solar overlays, never aeronautical
    warnings. The grid is fetched for the current view and cached for ten
@@ -3019,7 +3028,18 @@ function drawIfr(){
    polygon: it marks where ATC is actually staffed, and the airport card lists
    each online position with its callsign and frequency. No controller, no
    frequency and no coverage area is ever invented here. */
-const ATC_INK={delivery:'#a78bfa',ground:'#f59e0b',tower:'#22d3ee',approach:'#34d399',departure:'#34d399',center:'#60a5fa',atis:'#94a3b8',apron:'#f97316'};
+/* VATSIM Radar's facility colours and letters: D delivery, R ramp, G ground,
+   T tower, A ATIS as boxes; approach/departure as an orange ring or TRACON. */
+const ATC_INK={delivery:'#2C5AD9',apron:'#8141CA',ground:'#4A9C25',tower:'#D32C00',atis:'#F0BC01',approach:'#EE7901',departure:'#EE7901',center:'#2EA78F'};
+const ATC_BOX=[['delivery','D'],['apron','R'],['ground','G'],['tower','T'],['atis','A']];
+/* Where each station transmits from (data.vatsim.net/v3/transceivers-data.json):
+   places any position whose airport the map does not know, instead of dropping it. */
+let ATCTX=new Map(),atcTxAt=0;
+async function loadTransceivers(){
+  if(Date.now()-atcTxAt<60000)return;atcTxAt=Date.now();
+  try{const r=await fetch('https://data.vatsim.net/v3/transceivers-data.json',{cache:'no-store'});if(!r.ok)return;const rows=await r.json();
+    const m=new Map();for(const row of rows||[]){const t=(row&&row.transceivers||[])[0];if(t&&Number.isFinite(t.latDeg)&&Number.isFinite(t.lonDeg))m.set(String(row.callsign).toUpperCase(),{lat:t.latDeg,lon:t.lonDeg})}ATCTX=m}catch(_){/* the airport list still places most positions */}
+}
 let ATC=[],ATCPOS=[],atcFeedAt=0;
 /* ── TRACON jurisdiction ─────────────────────────────────────────────────
    The SimAware TRACON Project publishes one MultiPolygon per approach or
@@ -3085,8 +3105,8 @@ function drawTracon(){
         }
         if(started)cx.closePath()
       }
-      cx.fillStyle='rgba(52,211,153,.16)';cx.fill('evenodd');
-      cx.strokeStyle='rgba(52,211,153,.72)';cx.lineWidth=1.4;cx.stroke()
+      cx.fillStyle='rgba(238,121,1,.08)';cx.fill('evenodd');
+      cx.strokeStyle='rgba(238,121,1,.7)';cx.lineWidth=2;cx.stroke()
     }
   }
   cx.restore()
@@ -3095,11 +3115,14 @@ function atcBuild(){
   if(!window.VATSIM||!vatsimFeed||vatsimFeed.error)return;
   const rows=new Map();
   for(const c of window.VATSIM.parseControllers(vatsimFeed)){
-    if(!c.airport)continue;
-    const a=A.find(x=>String(x.id).toUpperCase()===c.airport);
-    if(!a||!Number.isFinite(a.lat)||!Number.isFinite(a.lon))continue;
-    let row=rows.get(c.airport);
-    if(!row){row={icao:c.airport,airport:a,lat:a.lat,lon:a.lon,positions:[]};rows.set(c.airport,row)}
+    if(c.facility.kind==='center')continue; // centres have no airport box, as on VATSIM Radar
+    const a=c.airport?(A.find(x=>String(x.id).toUpperCase()===c.airport)||(window.STRATOS_FINDAPT&&window.STRATOS_FINDAPT(c.airport))):null;
+    const tx=ATCTX.get(c.callsign);
+    const key=a?c.airport:(c.airport||c.callsign.split('_')[0]);
+    const lat=a?a.lat:tx&&tx.lat,lon=a?a.lon:tx&&tx.lon;
+    if(!Number.isFinite(lat)||!Number.isFinite(lon))continue;
+    let row=rows.get(key);
+    if(!row){row={icao:key,airport:a||null,lat,lon,positions:[]};rows.set(key,row)}
     row.positions.push(c)
   }
   for(const row of rows.values())row.positions.sort((a,b)=>b.facility.rank-a.facility.rank);
@@ -3113,34 +3136,40 @@ function atcTick(){
      on window in the frame that first asks for it. */
   if(now-atcFeedAt<(ATCPOS.length?15000:3000))return;
   atcFeedAt=now;
-  loadVatsim().then(()=>{atcBuild();traconLoad();render()})
+  Promise.all([loadVatsim(),loadTransceivers()]).then(()=>{atcBuild();traconLoad();render()})
 }
 function drawAtc(){
   if(!L.atc||CH.on||!ATC.length)return;
   const zoom=lblZ();
-  cx.save();cx.textAlign='left';
+  cx.save();
   for(const row of ATC){
     const q=vis(row.lon,row.lat);if(!q)continue;
-    const[x,y]=q;if(x<-26||x>W+26||y<-26||y>H+26)continue;
-    const top=row.positions[0],ink=ATC_INK[top.facility.kind]||'#e2e8f0';
-    /* A ring rather than a filled disc, so the airport symbol under it stays
-       readable, with one arc per online position. */
-    cx.beginPath();cx.arc(x,y,11,0,7);cx.fillStyle='rgba(3,10,18,.5)';cx.fill();
-    cx.strokeStyle=ink;cx.lineWidth=1.4;cx.stroke();
-    const step=(Math.PI*2)/Math.max(1,row.positions.length);
-    row.positions.forEach((p,i)=>{cx.strokeStyle=ATC_INK[p.facility.kind]||ink;cx.lineWidth=2.6;cx.beginPath();cx.arc(x,y,8.5,i*step-.85,i*step+(step-.85));cx.stroke()});
-    if(zoom<5.5)continue;
-    const label=row.positions.map(p=>p.facility.suffix).slice(0,4).join(' ');
-    cx.font='700 10px ui-monospace,Menlo,monospace';
-    const lw=cx.measureText(label).width;
-    cx.fillStyle='rgba(3,10,18,.72)';cx.fillRect(x+13,y-7,lw+6,14);
-    cx.fillStyle=ink;cx.fillText(label,x+16,y+3);
-    if(zoom>=8.5&&top.frequency&&top.callsign){
-      const sub=top.callsign+' '+top.frequency;
-      cx.font='600 9px ui-monospace,Menlo,monospace';
-      const sw2=cx.measureText(sub).width;
-      cx.fillStyle='rgba(3,10,18,.72)';cx.fillRect(x+13,y+8,sw2+6,13);
-      cx.fillStyle='#dbe7f2';cx.fillText(sub,x+16,y+18)
+    const[x,y]=q;
+    // Approach: the TRACON shape where the dataset names it, otherwise a 50 km ring.
+    const app=row.positions.find(p=>p.facility.kind==='approach'||p.facility.kind==='departure');
+    if(app&&!(TRACON.byPrefix&&TRACON.byPrefix.has(atcPrefixOf(app.callsign)))){
+      const e=vis(row.lon,row.lat+0.4497);
+      if(e){const r=Math.hypot(e[0]-x,e[1]-y);if(r>6&&r<4000){cx.beginPath();cx.arc(x,y,r,0,7);cx.strokeStyle='rgba(238,121,1,.7)';cx.lineWidth=2;cx.stroke()}}
+    }
+    if(x<-40||x>W+40||y<-40||y>H+40||zoom<4)continue;
+    const boxes=ATC_BOX.filter(([kind])=>row.positions.some(p=>p.facility.kind===kind));
+    if(!boxes.length&&!app)continue;
+    const size=zoom>=7?15:13,gap=2,total=boxes.length*size+(boxes.length-1)*gap;
+    let bx=x-total/2;const by=y-size-12;
+    cx.font=`800 ${size-5}px system-ui,Segoe UI,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
+    for(const [kind,letter] of boxes){
+      cx.beginPath();cx.roundRect(bx,by,size,size,3);cx.fillStyle=ATC_INK[kind];cx.fill();
+      cx.strokeStyle='rgba(0,0,0,.45)';cx.lineWidth=1;cx.stroke();
+      cx.fillStyle=kind==='atis'?'#1a1a1a':'#fff';cx.fillText(letter,bx+size/2,by+size/2+.5);
+      bx+=size+gap;
+    }
+    // An airport the map has no symbol for gets its own name under the boxes.
+    if(!row.airport&&zoom>=5.5){cx.font='700 10px ui-monospace,Menlo,monospace';cx.fillStyle='rgba(229,231,235,.85)';cx.fillText(row.icao,x,y+2)}
+    if(zoom>=8.5){
+      const list=row.positions.filter(p=>p.frequency).slice(0,5);
+      cx.font='600 9.5px ui-monospace,Menlo,monospace';cx.textAlign='left';cx.textBaseline='alphabetic';
+      list.forEach((p,i)=>{const t=p.callsign+'  '+p.frequency,w=cx.measureText(t).width,ty=by-6-(list.length-1-i)*13;
+        cx.fillStyle='rgba(3,10,18,.78)';cx.fillRect(x-w/2-4,ty-10,w+8,12);cx.fillStyle=ATC_INK[p.facility.kind]||'#dbe7f2';cx.fillText(t,x-w/2,ty)});
     }
   }
   cx.restore()
@@ -3431,6 +3460,18 @@ function chartMap(){closeChart();setFol(false);V.lon=sel.lon;V.lat=sel.lat;V.tz=
    Every readout goes through these, so a value the simulator did not publish
    stays an em dash instead of becoming a zero or a copy of another field. */
 function tnum(v){if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isFinite(n)?n:null}
+/* Departure and arrival in the telemetry panel: planned runway from the OFP,
+   QNH from the latest METAR (refreshed every 10 min) and a link to that weather. */
+const TQ=new Map();
+function telApts(){const el=document.getElementById('tAP');if(!el)return;
+  const ofp=fpOfp(),ok=c=>/^[A-Z]{4}$/.test(c||'')?c:'';
+  const ends=[['DEP',ok(ofp&&ofp.origin&&ofp.origin.icao)||(route.length>1?ok(route[0].id):''),ofp&&ofp.origin&&ofp.origin.plan_rwy],
+    ['ARR',ok(ofp&&ofp.destination&&ofp.destination.icao)||(route.length>1?ok(route.at(-1).id):''),ofp&&ofp.destination&&ofp.destination.plan_rwy]].filter(e=>e[1]);
+  if(!ends.length){el.hidden=true;return}el.hidden=false;
+  for(const[,id]of ends){const q=TQ.get(id);if(!q||Date.now()-q.t>6e5){const a={id};TQ.set(id,{t:Date.now(),a});mget(a).then(()=>telApts()).catch(()=>{})}}
+  const qnh=id=>{const a=(TQ.get(id)||{}).a,m=a&&a.metar&&/\s([AQ])(\d{4})\s/.exec(' '+a.metar+' ');return m?(m[1]=='A'?m[2].slice(0,2)+'.'+m[2].slice(2):m[2]):'—'};
+  const html=ends.map(([r,id,rw])=>'<div class="tel-apt"><span class="tel-k">'+r+'</span><b>'+id+'</b><span class="tel-v">RWY <b>'+esc(String(rw||'—').toUpperCase())+'</b></span><span class="tel-v">QNH <b>'+qnh(id)+'</b></span><a href="weather.html?id='+id+'">Weather</a></div>').join('');
+  if(el.innerHTML!==html)el.innerHTML=html}
 function tset(id,v){const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v}
 function tdeg(v){const n=tnum(v);return n==null?'—':String(Math.round(((n%360)+360)%360)).padStart(3,'0')+'°'}
 function tkts(v){const n=tnum(v);return n==null?'—':Math.round(n).toLocaleString('en-US')}
@@ -3481,7 +3522,7 @@ tset('tGS',tkts(gs));tset('tIA',tkts(ias));tset('tTA',tkts(tas));tset('tAL',Math
 tset('tVS',tfpm(vs));tset('tHD',tdeg(shownHdg));tset('tTR',tdeg(trk));drawBank(bank);setRose(shownHdg);
 const nx=liveNext();tset('tNV',nx?nx.point.id:'—');tset('tDN',nx?nx.nm.toFixed(1):'—');
 tset('tET',nx?hm(nx.nm/egs):'—');
-tset('tRT',route.length?route[0].id+' → '+route.at(-1).id:'—');
+tset('tRT',route.length?route[0].id+' → '+route.at(-1).id:'—');telApts();
 tset('tFB',d.fuel!=null?Math.round(Number(d.fuel)).toLocaleString('en-US')+' kg':'—');
 if(liveOk()&&!liveT0)liveT0=Date.now();if(!liveOk())liveT0=0;
 if(liveT0){const secs=Math.floor((Date.now()-liveT0)/1000);tset('tCHR','CHR '+String(Math.floor(secs/3600)).padStart(2,'0')+':'+String(Math.floor(secs/60)%60).padStart(2,'0')+':'+String(secs%60).padStart(2,'0'))}else tset('tCHR','CHR --:--');
@@ -4810,7 +4851,8 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{try{if(sessionS
   import * as PHOTO from './js/lib/aircraftphoto.js';
   import * as REG from './js/lib/aircraftreg.js';
   import * as AL from './js/lib/airlines.js';
-  import { BUNDLED_NAVAIDS } from './js/data/airports.js';
+  import { BUNDLED_NAVAIDS, findAirport as findBundledAirport } from './js/data/airports.js';
+  window.STRATOS_FINDAPT = findBundledAirport;
   import { initProcDeck } from './js/procdeck-ui.js';
   import * as SIMBRIEFROUTE from './js/lib/simbriefroute.js';
   import * as PROFILE from './js/lib/profile.js';

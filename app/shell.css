@@ -632,3 +632,23 @@
   .fg b { font-size: 13px; }
 }
 
+
+/* Profile & settings is the last item, at the very foot of the rail under the collapse control. */
+#tabs > a[href="pilot.html#settings"]:last-child { margin-top: 2px; }
+
+/* Icon rail with a short label under each icon, like an avionics side bar. */
+@media (min-width: 768px) {
+  .app-shell[data-collapsed="1"] { --rail: 78px; }
+  .app-shell[data-collapsed="1"] #tabs { padding: 10px 6px; gap: 4px; }
+  .app-shell[data-collapsed="1"] #tabs .tab { flex: 0 0 auto; height: auto; min-height: 56px; flex-direction: column; gap: 5px; padding: 8px 2px; }
+  .app-shell[data-collapsed="1"] #tabs .tab span { display: block; font-size: 10.5px; font-weight: 600; line-height: 1.15; text-align: center; white-space: normal; letter-spacing: 0; }
+  .app-shell[data-collapsed="1"] #tabs .rail-toggle { min-height: 36px; }
+  .app-shell[data-collapsed="1"] #tabs .rail-toggle span { display: none; }
+  .app-shell[data-collapsed="1"] #tabs .tab b, .app-shell[data-collapsed="1"] #tabs .tab b svg { width: 21px; height: 21px; }
+}
+@media (min-width: 768px) {
+  .app-shell[data-collapsed="1"] #tabs .rail-product { flex-direction: column; gap: 5px; height: auto; min-height: 56px; padding: 8px 2px; }
+  .app-shell[data-collapsed="1"] #tabs .rail-product span { display: block !important; font-size: 0; }
+  .app-shell[data-collapsed="1"] #tabs .rail-product span::after { content: "EFB"; font-size: 10.5px; font-weight: 600; }
+}
+@media (min-width: 768px) { .app-shell[data-collapsed="1"] #tabs .rail-product span small { display: none !important; } .app-shell[data-collapsed="1"] #tabs .rail-product span::after { display: block; text-align: center; } }

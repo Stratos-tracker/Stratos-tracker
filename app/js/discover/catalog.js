@@ -22,7 +22,7 @@ export const CATEGORIES = [
     blurb: 'Mountains, coastlines, islands, fjords and the views worth the detour.',
   },
   {
-    id: 'storm', label: 'Storm Chasing', accent: '#a78bfa', icon: ICON.storm,
+    id: 'storm', label: 'Weather Practice', accent: '#a78bfa', icon: ICON.storm,
     blurb: 'Dramatic weather. Simulated scenarios, never a real storm report.',
   },
   {
@@ -42,7 +42,7 @@ export const CATEGORIES = [
     blurb: 'Longer legs for airliners and sessions that last an evening.',
   },
   {
-    id: 'short', label: 'Short & Sweet', accent: '#22d3ee', icon: ICON.short,
+    id: 'short', label: 'Short Sectors', accent: '#22d3ee', icon: ICON.short,
     blurb: 'Quick, interesting flights that fit into a spare hour.',
   },
   {
@@ -54,8 +54,8 @@ export const CATEGORIES = [
     blurb: 'Evening departures into city lights. Scenery quality varies by sim.',
   },
   {
-    id: 'random', label: 'Random Adventure', accent: '#f472b6', icon: ICON.random,
-    blurb: 'Hand the decision over. A varied idea, different each time you ask.',
+    id: 'random', label: 'Random Route', accent: '#f472b6', icon: ICON.random,
+    blurb: 'A different route each time, from any category.',
   },
 ];
 

@@ -751,8 +751,8 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
 #qbox #sb span { font-size: 15px; color: #8299ae; }
 #qbox #q { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #e8f1fa; font: inherit; font-size: 13px; outline: none; }
 #qbox #q::placeholder { color: #8299ae; }
-#qGo { flex: none; height: 32px; padding: 0 13px; border: 0; border-radius: 8px; background: #38bdf8; color: #04121e; font: 700 12.5px "Segoe UI", system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
-#qGo:hover { background: #7dd3fc; }
+#qGo { flex: none; height: 32px; padding: 0 13px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .08); color: #e6edf3; font: 600 12.5px "Segoe UI", system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+#qGo:hover { background: rgba(255, 255, 255, .16); }
 #qGo:focus-visible { outline: 2px solid #e8f1fa; outline-offset: 2px; }
 #qbox [data-shell-status] {
   align-self: flex-start; max-width: 100%; padding: 3px 10px; min-height: 0; border-radius: 999px;
@@ -796,3 +796,51 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
 #ctAsk .ct-b { display: flex; gap: 8px; margin-top: 2px; }
 #ctAsk button { flex: 1; height: 34px; border-radius: 8px; border: 1px solid rgba(120, 150, 175, .35); background: rgba(255, 255, 255, .06); color: #e8f1fa; font: 700 13px system-ui, sans-serif; cursor: pointer; }
 #ctAsk button[data-ct="yes"] { background: #38bdf8; border-color: transparent; color: #04121c; }
+
+/* Flat instrument look: no glow, no gradient face, one accent. */
+html[data-ui="new"] #rose .rose-shadow { fill: rgba(0, 0, 0, .35); }
+html[data-ui="new"] #rose .rose-face { fill: #0f1216; stroke: rgba(255, 255, 255, .1); }
+html[data-ui="new"] #rose .rose-bezel { stroke: rgba(255, 255, 255, .14); stroke-width: 1.2; }
+html[data-ui="new"] #rose .rose-ring { stroke: rgba(255, 255, 255, .08); }
+html[data-ui="new"] #rose .rose-n { fill: #f2f4f7; }
+html[data-ui="new"] #rose .rose-needle-n { fill: #f2f4f7; filter: none; }
+html[data-ui="new"] #rose .rose-needle-s { fill: #5b6573; opacity: 1; }
+html[data-ui="new"] #rose .rose-lub { fill: #0f1216; filter: none; }
+html[data-ui="new"] #rose .rose-hub { fill: #c9d1db; stroke: #0f1216; }
+
+/* Flight plan actions: one primary, then quiet text actions. */
+.fp-main { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fp-main button.pri { background: #2f81f7 !important; color: #fff !important; border-color: transparent !important; }
+.fp-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .07); }
+.fp-sub span { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #7f8b99; margin-right: 4px; }
+.fp-sub i { flex: 1; }
+.fp-sub button { background: none !important; border: 0 !important; box-shadow: none !important; padding: 5px 7px !important; font-size: 12px !important; font-weight: 500 !important; color: #aeb8c4 !important; }
+.fp-sub button:hover { color: #fff !important; background: rgba(255, 255, 255, .06) !important; }
+.fp-main button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 8px !important; padding-right: 8px !important; font-size: 12.5px !important; }
+@media (min-width: 900px) {
+  /* The side panel fits its content and scrolls only when it needs to. */
+  html[data-ui="new"] #sheet, html[data-ui="new"] .live #sheet { bottom: auto; max-height: calc(100% - 144px); }
+}
+
+/* Bottom flight strip (desktop): DEP and ARR with their shortcuts, then the OFP. */
+#deckbar { display: none; }
+@media (min-width: 900px) {
+  #deckbar:not([hidden]) { position: absolute; z-index: 5; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 6px; padding: 6px; border-radius: 12px; background: rgba(17, 20, 25, .92); border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); backdrop-filter: blur(10px); font-family: "Segoe UI", system-ui, sans-serif; }
+  .live #deckbar:not([hidden]) { display: none; }
+  #deckbar .db-apt { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 10px; border-radius: 8px; background: rgba(255, 255, 255, .04); }
+  #deckbar .db-apt i { font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .12em; color: #7f8b99; }
+  #deckbar .db-apt b { font: 700 15px ui-monospace, Consolas, monospace; letter-spacing: .06em; color: #f2f4f7; margin: 0 8px 0 4px; }
+  #deckbar a { display: grid; place-items: center; height: 32px; padding: 0 12px; border-radius: 7px; color: #c5ced8; font-size: 12px; font-weight: 600; text-decoration: none; }
+  #deckbar a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+  #deckbar .db-ofp { background: rgba(76, 155, 255, .14); color: #8cc0ff; padding: 0 16px; }
+}
+
+/* Departure / arrival row: runway, QNH and a weather shortcut for each end. */
+#tel .tel-apts:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(255, 255, 255, .06); }
+#tel .tel-apt { display: flex; align-items: center; gap: 14px; padding: 6px 12px; font: 600 11px ui-monospace, Consolas, monospace; color: #8b97a5; }
+#tel .tel-apt + .tel-apt { border-left: 1px solid rgba(255, 255, 255, .06); }
+#tel .tel-apt > b { color: #4fc3f7; font-size: 13px; letter-spacing: .04em; }
+#tel .tel-apt .tel-v b { color: #e8f1fa; }
+#tel .tel-apt a { margin-left: auto; padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .12); color: #c5ced8; font: 600 11px "Segoe UI", system-ui, sans-serif; text-decoration: none; }
+#tel .tel-apt a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+

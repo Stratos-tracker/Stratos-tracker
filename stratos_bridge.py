@@ -146,7 +146,8 @@ FAA_LOCK = threading.Lock()
 # Cycle, publication window and check time for the catalogue currently in FAA.
 FAAMETA = {"cycle": "", "from": 0, "to": 0, "checkedAt": 0, "airports": 0}
 CHART_CACHE_DIR = os.path.join(DATA_DIR, "charts")
-CHART_FILE_RE = re.compile(r"^[A-Z0-9]{1,12}\.PDF$")
+# FAA names continuation sheets with an underscore (00582HAROB_C.PDF); still no dots or slashes.
+CHART_FILE_RE = re.compile(r"^[A-Z0-9][A-Z0-9_]{0,23}\.PDF$")
 MAX_CHART_BYTES = 24 * 1024 * 1024
 OSMDIR = os.path.join(DATA_DIR, "osm_cache")
 airports = []

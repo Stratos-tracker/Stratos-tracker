@@ -452,7 +452,7 @@ function explain(reco) {
   const shortest = shortestRunway(destination);
   if (shortest !== null && shortest < 5500) parts.push(`Its shortest paved runway is ${shortest.toLocaleString()} ft.`);
 
-  if (categoryId === 'storm') parts.push('Storm Chasing is a simulated weather scenario: no live storm data is used and this is not real-world weather advice.');
+  if (categoryId === 'storm') parts.push('Weather Practice is a simulated weather scenario: no live storm data is used and this is not real-world weather advice.');
   if (categoryId === 'night') parts.push('Best flown after sunset; lighting and city scenery depend on your simulator.');
   if (categoryId === 'islands') parts.push('Each leg is short enough to fly visually between departures and arrivals.');
   if (categoryId === 'bush') parts.push('Only fields with real runway data in the airport database are suggested.');

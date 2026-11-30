@@ -709,7 +709,7 @@ test('ChartFox is an explicit external fallback, never a silent redirect', () =>
 
 test('the chart endpoints are narrow and the entitlement check is in the main process', () => {
   const api = read('api/chart.js');
-  assert.match(api, /ALLOWED_FILE = \/\^\[A-Z0-9\]\{1,12\}/);
+  assert.match(api, /ALLOWED_FILE = \/\^\[A-Z0-9\]\[A-Z0-9_\]\{0,23\}\\\.PDF\$\//);
   assert.ok(api.includes('.PDF$'), 'only .PDF documents are accepted');
   assert.match(api, /aeronav\.faa\.gov\/d-tpp\/\$\{cycle\}\/\$\{file\}/);
   assert.match(api, /Buffer\.from/);
@@ -768,4 +768,13 @@ test('the vertical profile reuses the route estimate and keeps imported altitude
   const constrained = routeProfile(imported, options);
   assert.equal(constrained.points[1].constraintAlt, 12000);
   assert.equal(constrained.points[1].plannedAlt, 35000, 'the estimate is not overwritten by the imported altitude');
+});
+
+test('FAA continuation sheets (file names with an underscore) can be requested', async () => {
+  const { documentUrl } = await import('../api/chart.js');
+  assert.equal(documentUrl({ cycle: '2612', file: '00582HAROB_C.PDF' }).url, 'https://aeronav.faa.gov/d-tpp/2612/00582HAROB_C.PDF');
+  assert.equal(documentUrl({ cycle: '2612', file: '00582AD.PDF' }).url, 'https://aeronav.faa.gov/d-tpp/2612/00582AD.PDF');
+  for (const bad of ['../x.PDF', 'A/B.PDF', '_X.PDF', 'A.B.PDF', 'X.EXE']) assert.equal(documentUrl({ cycle: '2612', file: bad }), null, bad);
+  const bridge = fs.readFileSync(path.join(ROOT, 'stratos_bridge.py'), 'utf8');
+  assert.match(bridge, /CHART_FILE_RE = re\.compile\(r"\^\[A-Z0-9\]\[A-Z0-9_\]\{0,23\}\\.PDF\$"\)/, 'the bridge accepts the same names');
 });

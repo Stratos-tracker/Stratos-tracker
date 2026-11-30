@@ -181,3 +181,9 @@
 @media (max-width: 560px) {
   .discover .explore-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* One neutral icon style for every flight type; only the selected card gets the accent. */
+.discover .cat .cat-icon { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); color: #b9c3ce; border-radius: 7px; }
+.discover .cat[aria-pressed="true"] .cat-icon { color: #4c9bff; border-color: rgba(76, 155, 255, .4); background: rgba(76, 155, 255, .1); }
+.discover .cat, .discover .cat[aria-pressed="true"] { --acc: #4c9bff; }
+.discover .cat:hover { transform: none; }

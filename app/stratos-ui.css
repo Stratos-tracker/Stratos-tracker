@@ -484,3 +484,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .s-skeleton { animation:none; background:var(--ui2); }
   .s-btn { transition:none; }
 }
+
+/* Stat tiles: an even 4-up grid, no accent stripe, quiet labels. */
+@media (min-width: 900px) { .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+.stat-tile::before { display: none; }
+.stat-tile span { letter-spacing: .02em; text-transform: none; }

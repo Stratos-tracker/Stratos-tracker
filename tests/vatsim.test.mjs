@@ -30,11 +30,18 @@ test('vatsim: facility comes from the callsign suffix only', () => {
   assert.equal(facilityOf('JUNK'), null);
 });
 
-test('vatsim: a callsign names an airport only when its prefix is a four-letter ICAO', () => {
+test('vatsim: a callsign names its airport: a four-letter ICAO, or a US three-letter FAA code', () => {
   assert.equal(airportOf('EGLL_TWR'), 'EGLL');
+  assert.equal(airportOf('JFK_TWR'), 'KJFK', 'US positions use the FAA code');
+  assert.equal(airportOf('LAX_GND'), 'KLAX');
+  assert.equal(airportOf('ANC_APP'), 'PANC', 'Alaska is P-prefixed');
+  assert.equal(airportOf('LFPG_N_APP'), 'LFPG');
+  assert.equal(airportOf('LON_S_CTR'), null, 'a centre is never an airport');
   assert.equal(airportOf('LON_CTR'), null, 'a center prefix is not an airport');
   assert.equal(airportOf('ZNY_CTR'), null);
-  assert.equal(airportOf('EGL_TWR'), null);
+  assert.equal(airportOf('SY_TWR'), 'YSSY', 'Australian two-letter callsigns');
+  assert.equal(airportOf('ML_APP'), 'YMML');
+  assert.equal(airportOf('XX_TWR'), null, 'an unknown two-letter prefix names no airport');
 });
 
 test('vatsim: unknown or malformed entries are dropped, not guessed', () => {

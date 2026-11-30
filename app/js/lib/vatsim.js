@@ -24,6 +24,9 @@ const FACILITY = [
   { suffix: 'ATIS', kind: 'atis', rank: 0, label: 'ATIS' },
 ];
 
+const ALASKA_HAWAII = new Set(['ANC', 'FAI', 'JNU', 'KTN', 'HNL', 'OGG', 'KOA', 'LIH', 'ITO', 'GUM']);
+// Australian major airports use two-letter callsigns (SY_TWR, ML_APP).
+const AUSTRALIA = { SY: 'YSSY', ML: 'YMML', BN: 'YBBN', PH: 'YPPH', AD: 'YPAD', CS: 'YBCS', CB: 'YSCB', OL: 'YBCG', DN: 'YPDN', HB: 'YMHB', AV: 'YMAV', TL: 'YBTL' };
 const TOP_LEVEL_PREFIXES = new Set(['ZAB', 'ZAU', 'ZBW', 'ZDC', 'ZDV', 'ZFW', 'ZHU', 'ZID', 'ZJX', 'ZKC', 'ZLA', 'ZLC', 'ZMA', 'ZME', 'ZMP', 'ZNY', 'ZOA', 'ZOB', 'ZSE', 'ZTL']);
 
 /** Facility from a callsign such as "EGLL_TWR" or "LFMM_APP". Null for anything else. */
@@ -39,8 +42,15 @@ export function airportOf(callsign) {
   const parts = String(callsign || '').toUpperCase().split('_');
   if (parts.length < 2) return null;
   const prefix = parts[0];
-  if (!/^[A-Z]{4}$/.test(prefix) || TOP_LEVEL_PREFIXES.has(prefix)) return null;
-  return prefix;
+  if (TOP_LEVEL_PREFIXES.has(prefix)) return null;
+  // Centres and flight service (LON_CTR, LON_S_CTR) cover airspace, not an airport.
+  if (/^(CTR|FSS)$/.test(parts[parts.length - 1])) return null;
+  if (/^[A-Z]{4}$/.test(prefix)) return prefix;
+  // US facilities use the 3-letter FAA code (JFK_TWR, LAX_GND, SEA_APP): the
+  // airport is the K-prefixed ICAO. Alaska and Hawaii (ANC, HNL) are P-prefixed.
+  if (AUSTRALIA[prefix]) return AUSTRALIA[prefix];
+  if (/^[A-Z]{3}$/.test(prefix)) return (ALASKA_HAWAII.has(prefix) ? 'P' : 'K') + prefix;
+  return null;
 }
 
 /** Parse the feed's controller list into controllers this model can use. */

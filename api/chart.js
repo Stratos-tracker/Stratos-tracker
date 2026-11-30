@@ -19,7 +19,8 @@
 import { EAIP_SOURCES, franceChartUrl, francePdfUrl, isEaipPdfName, uaeChartUrl } from '../app/js/lib/eaip.js';
 import { airmateDocument } from './airmate.js';
 
-const ALLOWED_FILE = /^[A-Z0-9]{1,12}\.PDF$/;
+// FAA names continuation sheets with an underscore (00582HAROB_C.PDF); still no dots or slashes.
+const ALLOWED_FILE = /^[A-Z0-9][A-Z0-9_]{0,23}\.PDF$/;
 const ALLOWED_CYCLE = /^\d{4}$/;
 const ALLOWED_EAIP_CYCLE = /^\d{6}$/;
 const ALLOWED_ICAO = /^[A-Z]{4}$/;

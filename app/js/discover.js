@@ -376,7 +376,7 @@ function bindControls() {
     renderCategories(); renderDurations(); renderDifficulty(); renderSelectors();
     const host = document.getElementById('results');
     if (host) {
-      host.innerHTML = '<div class="empty notice"><div><strong>Preferences reset.</strong><br>Pick a mood and press Find My Adventure.</div></div>';
+      host.innerHTML = '<div class="empty notice"><div><strong>Preferences reset.</strong><br>Choose a flight type and press Find flights.</div></div>';
     }
     try { localStorage.removeItem(PREFS_KEY); } catch (_) { /* private mode */ }
     toast('Preferences reset.', '');
