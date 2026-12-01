@@ -818,7 +818,7 @@ const $=s=>document.querySelector(s),R=Math.PI/180,SZ=256,WARP=30,CRUISE=145;
 const TX={on:false,a:null,pts:[],legs:[]};// taxi route state (see txGraph)
 /* Resource profile (Settings → Resource profile). Recording is unaffected. */
 const RP=(()=>{let m='normal';try{m=localStorage.getItem('stratos.resourceMode')||'normal'}catch(_){}
-const P={normal:{fps:60,trail:900,wt:6000,tiles:true},low:{fps:30,trail:350,wt:12000,tiles:true},minimal:{fps:15,trail:0,wt:20000,tiles:false}};
+const P={normal:{fps:60,trail:900,wt:10000,tiles:true},low:{fps:30,trail:350,wt:12000,tiles:true},minimal:{fps:15,trail:0,wt:20000,tiles:false}};
 return{...(P[m]||P.normal),mode:m}})();
 let deskStatus=null;
 try{if(window.stratosDesktop){window.stratosDesktop.getStatus().then(v=>{deskStatus=v}).catch(()=>{});window.stratosDesktop.onStatus(v=>{deskStatus=v})}}catch(_){}
@@ -3303,11 +3303,11 @@ function routeProg(){let best=1e9,acc=0,at=0;for(let i=0;i<route.length-1;i++){c
 /* VATSIM online ATC for an airport: confirmed positions and inferred centers (lib/vatsim.js). */
 const VATSIM_URL='https://data.vatsim.net/v3/vatsim-data.json',VATSIM_TTL=15000;
 let vatsimFeed=null,vatsimAt=0;
-async function loadVatsim(){if(vatsimFeed&&Date.now()-vatsimAt<VATSIM_TTL)return vatsimFeed;try{const r=await fetch(location.protocol=='https:'?'/api/traffic?url='+encodeURIComponent(VATSIM_URL):VATSIM_URL);if(!r.ok)throw new Error('HTTP '+r.status);vatsimFeed=await r.json();vatsimAt=Date.now();return vatsimFeed}catch(e){vatsimFeed={error:e.message||'unreachable'};vatsimAt=Date.now();return vatsimFeed}}
+async function loadVatsim(){if(vatsimFeed&&(Date.now()-vatsimAt<VATSIM_TTL||(document.hidden&&!vatsimFeed.error)))return vatsimFeed;try{let r=await fetch(VATSIM_URL).catch(()=>null);if(!r||!r.ok)r=await fetch(location.protocol=='https:'?'/api/traffic?url='+encodeURIComponent(VATSIM_URL):VATSIM_URL);if(!r.ok)throw new Error('HTTP '+r.status);vatsimFeed=await r.json();vatsimAt=Date.now();return vatsimFeed}catch(e){vatsimFeed={error:e.message||'unreachable'};vatsimAt=Date.now();return vatsimFeed}}
 /* IVAO's public tracker, polled the same way. VATSIM keeps its own feed for the ATC layer. */
 const IVAO_URL='https://api.ivao.aero/v2/tracker/whazzup';
 let ivaoFeed=null,ivaoAt=0;
-async function loadIvao(){if(ivaoFeed&&Date.now()-ivaoAt<VATSIM_TTL)return ivaoFeed;try{const r=await fetch(location.protocol=='https:'?'/api/traffic?url='+encodeURIComponent(IVAO_URL):IVAO_URL);if(!r.ok)throw new Error('HTTP '+r.status);ivaoFeed=await r.json();ivaoAt=Date.now();return ivaoFeed}catch(e){ivaoFeed={error:e.message||'unreachable'};ivaoAt=Date.now();return ivaoFeed}}
+async function loadIvao(){if(ivaoFeed&&(Date.now()-ivaoAt<VATSIM_TTL||(document.hidden&&!ivaoFeed.error)))return ivaoFeed;try{let r=await fetch(IVAO_URL).catch(()=>null);if(!r||!r.ok)r=await fetch(location.protocol=='https:'?'/api/traffic?url='+encodeURIComponent(IVAO_URL):IVAO_URL);if(!r.ok)throw new Error('HTTP '+r.status);ivaoFeed=await r.json();ivaoAt=Date.now();return ivaoFeed}catch(e){ivaoFeed={error:e.message||'unreachable'};ivaoAt=Date.now();return ivaoFeed}}
 function netFeed(){return TRS=='ivao'?ivaoFeed:vatsimFeed}
 function netAt(){return TRS=='ivao'?ivaoAt:vatsimAt}
 function loadNet(){return TRS=='ivao'?loadIvao():loadVatsim()}
@@ -3704,7 +3704,7 @@ EX.push([[26,40.8],[29,41],[36,41.5],[41,41],[41.5,43],[37.5,45],[39,47],[40,47.
 const AIP={Y:['Australia AIP','https://www.airservicesaustralia.com/aip/aip.asp'],NZ:['New Zealand AIP','https://www.aip.net.nz'],SB:['Brazil AIS','https://aisweb.decea.mil.br'],SD:['Brazil AIS','https://aisweb.decea.mil.br'],SI:['Brazil AIS','https://aisweb.decea.mil.br'],SJ:['Brazil AIS','https://aisweb.decea.mil.br'],SN:['Brazil AIS','https://aisweb.decea.mil.br'],SS:['Brazil AIS','https://aisweb.decea.mil.br'],SW:['Brazil AIS','https://aisweb.decea.mil.br'],VI:['India AIP','https://aim-india.aai.gov.in'],RJ:['Japan AIP','https://www.aisjapan.mlit.go.jp'],RO:['Japan AIP','https://www.aisjapan.mlit.go.jp']};
 {const trs=document.getElementById('trs');if(trs){trs.value=TRS;trs.onchange=()=>applyTrafficSource(trs.value,true)}}
 if(TRS!='adsb')startVatsimTraffic();else wtPoll();
-setInterval(()=>{if(TRS=='adsb')wtPoll()},RP.wt);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TRS=='adsb')wtPoll()});
+setInterval(()=>{if(TRS=='adsb'&&!document.hidden)wtPoll()},RP.wt);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TRS=='adsb')wtPoll()});
 loadOA();
 if(location.protocol=='http:')connect(location.origin);
 else if(location.protocol=='file:')connect('http://127.0.0.1:8765');

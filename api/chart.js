@@ -165,7 +165,7 @@ export default async function handler(req, res) {
     res.setHeader('X-Chart-Attribution', headerText(target.credit));
     // The cycle is part of the URL, so a document never changes in place.
     // A ChartFox document was read with one user's sign-in: no shared cache.
-    res.setHeader('Cache-Control', target.private ? 'private, no-store' : 'public, max-age=31536000, immutable');
+    res.setHeader('Cache-Control', target.private ? 'private, no-store' : 'public, max-age=31536000, s-maxage=31536000, immutable');
     res.status(200).send(buffer);
   } catch (error) {
     fail(res, 502, 'upstream',
