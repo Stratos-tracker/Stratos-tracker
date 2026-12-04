@@ -52,7 +52,7 @@
     },
     {
       "source": "/app/(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }, { "key": "Cache-Control", "value": "no-cache" }]
     },
     {
       "source": "/(.*)",
