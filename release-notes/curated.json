@@ -1,4 +1,26 @@
 {
+  "2.4.20": {
+    "summary": "A new corner tracking card, winds aloft back online, hold-short alerts, shareable flights, Discord flight posts and a monthly leaderboard.",
+    "changelog": {
+      "features": [
+        "Share any logged flight: one click copies a link that opens your route on a map with flight time, distance, max altitude and landing rate.",
+        "Post finished flights to your own Discord server by pasting a webhook in Logbook → Profile → Community.",
+        "A monthly leaderboard in the Logbook for most hours, smoothest landing and most flights. It is opt-in and shows usernames only.",
+        "The Ground Chart warns \"HOLD SHORT\" as you approach the next holding point on your taxi route."
+      ],
+      "improvements": [
+        "The live flight panel is now a compact card in the top-right corner, with a progress bar for the trip and runway and QNH for both airports.",
+        "The website runs on Cloudflare, so it stays up as more pilots join."
+      ],
+      "fixes": [
+        "Winds aloft work again: NOAA retired its winds tables, so Stratos now uses the GFS forecast from Open-Meteo at the same levels."
+      ],
+      "performance": [],
+      "ui": [],
+      "compatibility": [],
+      "other": []
+    }
+  },
   "2.4.19": {
     "summary": "An App Store in the EFB, rebuilt Charts, VATSIM Radar-style ATC on the map, a real pilot logbook and a cleaner, more professional look.",
     "changelog": {
@@ -257,30 +279,6 @@
         "The top-bar Go Premium button is gone. Stratos is free, and a Support Stratos button appears only when a support page is set."
       ],
       "compatibility": [],
-      "other": []
-    }
-  },
-  "2.2.2": {
-    "summary": "Route Finder now finds any real airline flight, not just those airborne, with airport filters and a flight-time slider. Desktop updates now prompt on launch and install inside the app.",
-    "changelog": {
-      "features": [
-        "Route Finder searches every known real airline route; FLYING NOW limits it to flights airborne right now.",
-        "Route Finder filters by departure and arrival airport."
-      ],
-      "improvements": [
-        "Flight time is a slider from 30 minutes to 21 hours.",
-        "On Windows, Update Now downloads the new version, checks its published checksum, installs it and reopens Stratos."
-      ],
-      "fixes": [
-        "The desktop app now detects new releases: it read the version file packaged with itself and always thought it was current."
-      ],
-      "performance": [],
-      "ui": [
-        "Removed the DIRECT TO button from the EFB and Flight Deck, and the TRK button from the Flight Deck."
-      ],
-      "compatibility": [
-        "Installs of 2.2.1 or older must update to 2.2.2 by hand once; later updates are offered in the app."
-      ],
       "other": []
     }
   },

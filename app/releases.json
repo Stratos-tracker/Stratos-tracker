@@ -3,59 +3,56 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.19",
-    "releasedAt": "2026-11-30",
+    "version": "2.4.20",
+    "releasedAt": "2026-12-04",
     "severity": "normal",
-    "summary": "An App Store in the EFB, rebuilt Charts, VATSIM Radar-style ATC on the map, a real pilot logbook and a cleaner, more professional look.",
+    "summary": "A new corner tracking card, winds aloft back online, hold-short alerts, shareable flights, Discord flight posts and a monthly leaderboard.",
     "changelog": {
       "features": [
-        "EFB App Store with 12 apps to install: Descent Planner, Holding Calculator, Crosswind, VATSIM Live, Flight School, Career Mode, Landing Analyzer and more.",
-        "Flight School has 99 questions, and every new round gives you 10 you have not seen yet.",
-        "The live panel on the Flight Deck shows your departure and arrival with the planned runway, the QNH from the latest METAR and a Weather button for each.",
-        "A Flight tab in the Flight Deck sidebar opens your OFP briefing, and a bottom bar gives one-tap Airport and Charts shortcuts for your departure and arrival."
+        "Share any logged flight: one click copies a link that opens your route on a map with flight time, distance, max altitude and landing rate.",
+        "Post finished flights to your own Discord server by pasting a webhook in Logbook → Profile → Community.",
+        "A monthly leaderboard in the Logbook for most hours, smoothest landing and most flights. It is opt-in and shows usernames only.",
+        "The Ground Chart warns \"HOLD SHORT\" as you approach the next holding point on your taxi route."
       ],
       "improvements": [
-        "Charts is rebuilt in a FliteDeck-style layout: airports on the left, STAR/APP/TAXI/SID tabs, runway filters and a chart viewer with zoom, pins and night mode.",
-        "VATSIM controllers on the map now look like VATSIM Radar: coloured D, R, G, T and A boxes over each airport and an orange ring for approach.",
-        "VATSIM coverage is more accurate: US, Alaska, Hawaii and Australian callsigns (JFK_TWR, ANC_APP, ML_TWR) now count for their airports.",
-        "The Logbook Flights tab is laid out like a pilot logbook: date, departure and arrival with UTC times, aircraft, total time, landings, remarks and page totals."
+        "The live flight panel is now a compact card in the top-right corner, with a progress bar for the trip and runway and QNH for both airports.",
+        "The website runs on Cloudflare, so it stays up as more pilots join."
       ],
       "fixes": [
-        "FAA charts whose file names contain an underscore no longer fail with error 502.",
-        "The satellite imagery credit no longer sits under the compass."
+        "Winds aloft work again: NOAA retired its winds tables, so Stratos now uses the GFS forecast from Open-Meteo at the same levels."
       ],
       "performance": [],
-      "ui": [
-        "A calmer, more professional look: smaller traffic icons, a flat compass, muted app tiles, line icons instead of emoji and plainer wording on Explore.",
-        "The Flight Deck sidebar shows a label under each icon, with Profile & settings at the bottom."
-      ],
+      "ui": [],
       "compatibility": [],
       "other": []
-    },
-    "downloads": {
-      "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.19/Stratos-Setup.exe",
-        "sha256": "08387d20d3591d5f21a1f50867e9610a1f478b74d27378124696103fa9dfda67",
-        "size": 119745455
-      },
-      "mac-arm64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.19/Stratos-2.4.19-mac-arm64.dmg",
-        "sha256": "d4a09d45368a11b0ca87727690c227912c10591ca9397049bd5c4b7ea184a645",
-        "size": 137944872
-      },
-      "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.19/Stratos-2.4.19-mac-x64.dmg",
-        "sha256": "e40ae30a81114e54ecb0eb4c0abe792b79d382f85a216901b69597c669aa54ad",
-        "size": 143373525
-      },
-      "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.19/Stratos-2.4.19-linux-x64.AppImage",
-        "sha256": "61b0ee8e054b691f28ec877ec46f238ccbcc257fe2d1f7319aea101ad71ae954",
-        "size": 160998208
-      }
     }
   },
   "releases": [
+    {
+      "version": "2.4.20",
+      "releasedAt": "2026-12-04",
+      "severity": "normal",
+      "summary": "A new corner tracking card, winds aloft back online, hold-short alerts, shareable flights, Discord flight posts and a monthly leaderboard.",
+      "changelog": {
+        "features": [
+          "Share any logged flight: one click copies a link that opens your route on a map with flight time, distance, max altitude and landing rate.",
+          "Post finished flights to your own Discord server by pasting a webhook in Logbook → Profile → Community.",
+          "A monthly leaderboard in the Logbook for most hours, smoothest landing and most flights. It is opt-in and shows usernames only.",
+          "The Ground Chart warns \"HOLD SHORT\" as you approach the next holding point on your taxi route."
+        ],
+        "improvements": [
+          "The live flight panel is now a compact card in the top-right corner, with a progress bar for the trip and runway and QNH for both airports.",
+          "The website runs on Cloudflare, so it stays up as more pilots join."
+        ],
+        "fixes": [
+          "Winds aloft work again: NOAA retired its winds tables, so Stratos now uses the GFS forecast from Open-Meteo at the same levels."
+        ],
+        "performance": [],
+        "ui": [],
+        "compatibility": [],
+        "other": []
+      }
+    },
     {
       "version": "2.4.19",
       "releasedAt": "2026-11-30",
@@ -1312,55 +1309,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.3/Stratos-2.2.3-linux-x64.AppImage",
           "sha256": "fd7cf6f37c60050b4b1fe649c69a8f9f7c7934dccc323b459d70f255fa1d65c8",
           "size": 158918199
-        }
-      }
-    },
-    {
-      "version": "2.2.2",
-      "releasedAt": "2026-11-15",
-      "severity": "normal",
-      "summary": "Route Finder now finds any real airline flight, not just those airborne, with airport filters and a flight-time slider. Desktop updates now prompt on launch and install inside the app.",
-      "changelog": {
-        "features": [
-          "Route Finder searches every known real airline route; FLYING NOW limits it to flights airborne right now.",
-          "Route Finder filters by departure and arrival airport."
-        ],
-        "improvements": [
-          "Flight time is a slider from 30 minutes to 21 hours.",
-          "On Windows, Update Now downloads the new version, checks its published checksum, installs it and reopens Stratos."
-        ],
-        "fixes": [
-          "The desktop app now detects new releases: it read the version file packaged with itself and always thought it was current."
-        ],
-        "performance": [],
-        "ui": [
-          "Removed the DIRECT TO button from the EFB and Flight Deck, and the TRK button from the Flight Deck."
-        ],
-        "compatibility": [
-          "Installs of 2.2.1 or older must update to 2.2.2 by hand once; later updates are offered in the app."
-        ],
-        "other": []
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.2/Stratos-Setup.exe",
-          "sha256": "1176024f6b877474992c824e4f68f400f4d48e0944f1c58a41567d3ad20b4b26",
-          "size": 118972667
-        },
-        "mac-arm64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.2/Stratos-2.2.2-mac-arm64.dmg",
-          "sha256": "0a257fde78dec8efc38bbade7e162465cfa0cce5a92c8a9c0b318b826242bd00",
-          "size": 137572631
-        },
-        "mac-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.2/Stratos-2.2.2-mac-x64.dmg",
-          "sha256": "e47e317eed181d00e6288091707e853802d7ef01727c2db530b11750e62c2198",
-          "size": 142965044
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.2/Stratos-2.2.2-linux-x64.AppImage",
-          "sha256": "49f7e8546b1424617ed8ee365a60e363dcae8f90b130a6a4de1f7c06fdbb5323",
-          "size": 158914103
         }
       }
     }
