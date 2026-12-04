@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS users (
   prefs             TEXT NOT NULL DEFAULT '{}',
   email_verified_at INTEGER,
   terms_at          INTEGER NOT NULL DEFAULT 0,
+  pro_until         INTEGER NOT NULL DEFAULT 0,
+  stripe_customer   TEXT,
   failed_attempts   INTEGER NOT NULL DEFAULT 0,
   locked_until      INTEGER NOT NULL DEFAULT 0,
   created_at        INTEGER NOT NULL,
@@ -82,3 +84,5 @@ CREATE TABLE IF NOT EXISTS live_tickets (
   expires_at INTEGER NOT NULL,
   used_at    INTEGER
 );
+
+CREATE INDEX IF NOT EXISTS users_stripe_customer ON users(stripe_customer);

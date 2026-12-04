@@ -114,7 +114,7 @@ export function rememberUser(user) {
   } catch (_) { /* private mode */ }
 }
 
-async function request(path, { method = 'GET', body, auth = true, base = apiBase() } = {}) {
+export async function request(path, { method = 'GET', body, auth = true, base = apiBase() } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const token = savedToken();

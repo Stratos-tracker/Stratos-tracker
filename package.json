@@ -22,7 +22,8 @@
     "electron": "^37.2.0",
     "electron-builder": "^26.0.12",
     "js-yaml": "^4.3.2",
-    "linkedom": "^0.18.12"
+    "linkedom": "^0.18.12",
+    "wrangler": "^4.171.0"
   },
   "engines": {
     "node": ">=20"

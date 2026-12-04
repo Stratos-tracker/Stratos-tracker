@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-ui="new"><head><meta name="google-site-verification" content="XKDdOg6JlR51vfE1F6f55J3rZuq3D6lwzNUdK4eiSEo" /><meta charset="utf-8"><script>/* Embedded in the EFB's Navigator: the bag draws its own bar and sections, so the Flight Deck's rail and top bar step aside. */try{if(/[?&]embed=efb(&|$)/.test(location.search))document.documentElement.classList.add('embed-efb')}catch(_){}</script><style>.embed-efb #tabs,.embed-efb #appbar,.embed-efb [data-rail-toggle]{display:none!important}.embed-efb .app-shell{grid-template-columns:0 minmax(0,1fr)!important}.embed-efb .app-main{margin-left:0!important}</style>
+<html lang="en" data-ui="new"><head><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><meta name="google-site-verification" content="XKDdOg6JlR51vfE1F6f55J3rZuq3D6lwzNUdK4eiSEo" /><meta charset="utf-8"><script>/* Embedded in the EFB's Navigator: the bag draws its own bar and sections, so the Flight Deck's rail and top bar step aside. */try{if(/[?&]embed=efb(&|$)/.test(location.search))document.documentElement.classList.add('embed-efb')}catch(_){}</script><style>.embed-efb #tabs,.embed-efb #appbar,.embed-efb [data-rail-toggle]{display:none!important}.embed-efb .app-shell{grid-template-columns:0 minmax(0,1fr)!important}.embed-efb .app-main{margin-left:0!important}</style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <!-- Before the Phone Mode script: until this is parsed a phone reports a 980 px desktop viewport, and the width test would fail. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -33,7 +33,7 @@
 <style>
 :root{--bg:#bcd6e4;--land:#efe9d6;--coast:#5c7b8b;--grid:rgba(40,70,90,.16);--ap:#c2410c;--nav:#0f766e;--route:#6d28d9;--own:#e11d48;--txt:#28292c;--ui:rgba(255,253,246,.94);--ui2:#e6e0cd;--mut:#5d6b73;--trf:#1d4ed8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 :root[data-theme=contrast]{--bg:#000;--land:#0d0d0d;--coast:#fff;--grid:rgba(255,255,255,.3);--ap:#ff0;--nav:#0ff;--route:#f0f;--own:#fff;--txt:#fff;--ui:#000;--ui2:#333;--mut:#ddd;--trf:#7f7;color-scheme:dark}
-html,body{height:100%;min-height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1.35 "Trebuchet MS","Segoe UI",system-ui,sans-serif;overscroll-behavior:none}
+html,body{height:100%;min-height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 "Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;overscroll-behavior:none}
 #app{position:relative;height:100vh;height:100dvh;min-height:320px;overflow:hidden;isolation:isolate}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #map3d{z-index:1;background:#08090c}
@@ -823,7 +823,7 @@ return{...(P[m]||P.normal),mode:m}})();
 let deskStatus=null;
 try{if(window.stratosDesktop){window.stratosDesktop.getStatus().then(v=>{deskStatus=v}).catch(()=>{});window.stratosDesktop.onStatus(v=>{deskStatus=v})}}catch(_){}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-N.length=0;const TRL=new Map(),CH={on:false,pg:'paper',a:null,prev:null},TS={ok:0,err:0},TC=new Map(),MS={sat:{n:'Satellite',m:18,a:'Imagery (c) Esri, Maxar, Earthstar Geographics'},tr:{n:'Terrain',m:17,a:'(c) OpenStreetMap contributors, SRTM | style (c) OpenTopoMap (CC-BY-SA)'},world:{n:'World',m:18,a:'Natural Earth (public domain)'},vfr:{n:'VFR',m:18,vec:'vfr',a:'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors · Terrain: AWS Terrain Tiles (Mapzen)'},lowifr:{n:'Low IFR',m:18,vec:'ifrlo',a:'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors'},highifr:{n:'High IFR',m:18,vec:'ifrhi',a:'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors'}},CHART_TILE_CAP=1600,CHART_TILE_CACHE=1700;const live={on:false,d:null,es:null,at:0,seen:0};
+N.length=0;const TRL=new Map(),CH={on:false,pg:'paper',a:null,prev:null},TS={ok:0,err:0},TC=new Map(),MS={sat:{n:'Satellite',m:18,a:'Imagery (c) Esri, Maxar, Earthstar Geographics'},tr:{n:'Terrain',m:17,a:'(c) OpenStreetMap contributors, SRTM | style (c) OpenTopoMap (CC-BY-SA)'},world:{n:'World',m:18,a:'Natural Earth (public domain)'},vfr:{n:'VFR',m:18,vec:'vfr',a:'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors · Terrain: AWS Terrain Tiles (Mapzen)'},lowifr:{n:'Low IFR',m:18,vec:'ifrlo',a:'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors'},highifr:{n:'High IFR',m:18,vec:'ifrhi',a:'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors'},night:{n:'Night',m:18,vec:'night',a:'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors'}},CHART_TILE_CAP=1600,CHART_TILE_CACHE=1700;const live={on:false,d:null,es:null,at:0,seen:0};
 const EX=[[[-123,49],[-125,50],[-130,54.5],[-133,58],[-137,59],[-141,60],[-141,69.6],[-135,69],[-128,70],[-115,68.5],[-105,68],[-95,71],[-90,69],[-85,70],[-82,66],[-87,64],[-94,60],[-93,57],[-85,55.5],[-82,53],[-79,51.5],[-79,55],[-77,60],[-70,59],[-65,60],[-61,56],[-56,52],[-60,50],[-65,49.2],[-66,48],[-61,46],[-64,45],[-66,44.5],[-67,45],[-70,47],[-71.5,45],[-75,45],[-79,43.3],[-83,42],[-82.5,45.3],[-84.5,46.5],[-88,48],[-95,49]],[[-59,47.6],[-56,51.6],[-53,47],[-55,46.9]],
 [[-9.5,43],[-9,37],[-6,36.2],[-2,36.7],[0,38.5],[3,42.5],[7,43.7],[9,44.4],[10,44],[12.5,41.5],[16,38],[18.5,40],[16,41.9],[12.5,44.5],[13.7,45.6],[15,44],[19,41.5],[21,39],[23,36.5],[24,38],[23.5,40.5],[26,40.8],[29,41],[28,43.5],[30,45.3],[33,46],[37,47],[40,47.5],[40,56],[40,60.5],[30,60.5],[28,60.5],[23.5,59.2],[21,57],[20,54.5],[18,54.8],[14,54],[10.5,54.3],[8.5,57],[8.2,55],[8.7,54],[7,53.5],[5,53],[4,51.5],[2,51],[1.5,50.2],[-1.5,49.7],[-1.5,48.7],[-4.5,48.5],[-2,47],[-1.2,46],[-1.8,43.5]],
 [[8,58],[5,59],[5,62],[12,66],[18,70],[28,71],[31,70],[30,67],[30,61],[28,60.5],[23,60],[21.5,61],[21.5,63],[25,65.5],[22,65.8],[18,62.5],[17.5,60.5],[19,59.5],[16.5,56.5],[14,55.5],[12.5,56],[11,58],[10.5,59.5]],
@@ -833,7 +833,7 @@ const RL={KSFO:[11870,8650],KOAK:[10520],KSJC:[11000],KSAC:[8600],KRNO:[11002],K
 function pairs(a){const o=[];a.rw.forEach(n=>{if(!o.some(p=>p[0]==n||p[1]==n))o.push([n,(n+17)%36+1])});return o}
 function liveOk(){return live.on&&live.d&&live.d.lat!=null&&live.d.age<3&&performance.now()-live.at<3000}
 const cv=$('#map'),cx=cv.getContext('2d');let W,H,dpr,C={};
-const V={lon:-119.5,lat:38.8,z:6,fol:false,mode:'plane',gz:1,gs:'vector'},L={apt:1,nav:1,trf:1,grid:0,rte:1,procSid:1,procStar:1,procApproach:1,procMissed:0,wxrain:0,wxwind:0,wxturb:0,wxsig:0,ifrlo:0,ifrhi:0,atc:0,dn:0,wxapt:0,faavfr:0,faatac:0,faalo:0,faahi:0,asp:0,cfx:1,style:(function(){try{const s=localStorage.getItem('dl.style')||'sat';return MS[s]?s:'sat'}catch(e){return'sat'}})()};
+const V={lon:-119.5,lat:38.8,z:6,fol:false,mode:'plane',gz:1,gs:'vector'},L={apt:1,nav:1,trf:1,grid:0,rte:1,procSid:1,procStar:1,procApproach:1,procMissed:0,wxrain:0,wxwind:0,wxturb:0,wxsig:0,ifrlo:0,ifrhi:0,atc:0,dn:0,wxapt:0,faavfr:0,faatac:0,faalo:0,faahi:0,asp:0,cfx:1,style:(function(){try{const s=localStorage.getItem('dl.style')||'night';return MS[s]?s:'night'}catch(e){return'sat'}})()};
 let plan=false,panel=null,sel=null,route=[],trav=0,own={lat:0,lon:0,hdg:0,alt:0,vs:0};
 const MAP_DEFAULTS={color:'#e040fb',size:1.35,halo:false,trail:true,trailWidth:1,icon:'triangle'};
 function readMapPrefs(){try{const raw=JSON.parse(localStorage.getItem('stratos.mapSettings')||'null')||{};const col=typeof raw.color==='string'&&/^#[0-9a-f]{6}$/i.test(raw.color.trim())?raw.color.trim():MAP_DEFAULTS.color;const size=Number(raw.size);const width=Number(raw.trailWidth);return{color:col,size:Number.isFinite(size)?Math.min(2,Math.max(.7,size)):MAP_DEFAULTS.size,halo:typeof raw.halo==='boolean'?raw.halo:MAP_DEFAULTS.halo,trail:typeof raw.trail==='boolean'?raw.trail:MAP_DEFAULTS.trail,trailWidth:Number.isFinite(width)?Math.min(2,Math.max(.5,width)):MAP_DEFAULTS.trailWidth,icon:raw.icon==='aircraft'?'aircraft':'triangle'}}catch(_){return{...MAP_DEFAULTS}}}
@@ -1413,7 +1413,7 @@ const MKL=[],MKW=new Map(),NTP=new Map();
    roughly one and a half times that width at every zoom, so a fix reads as a
    mark on the line rather than a thickening of it. */
 function mkR(){return V.z>=12?16:V.z>=9.5?15:V.z>=7.5?13.8:V.z>=5.5?12.4:11.2}
-function mkLightBg(){if(!CH.on&&V.mode!=='globe'&&MS[L.style]&&MS[L.style].vec)return true;const t=document.documentElement.dataset.theme;return !DKM()&&t!='night'&&t!='contrast'}
+function mkLightBg(){if(!CH.on&&V.mode!=='globe'&&MS[L.style]&&MS[L.style].vec)return MS[L.style].vec!=='night';const t=document.documentElement.dataset.theme;return !DKM()&&t!='night'&&t!='contrast'}
 function mkColor(kind){const p=mkLightBg()?MKD:MKN;return p[kind]||p.wp}
 function mkPen(c,w){cx.strokeStyle=c;cx.lineWidth=w;cx.lineCap='round';cx.lineJoin='round';cx.beginPath()}
 function mkDot(x,y,c,r){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
@@ -2485,7 +2485,7 @@ function TILED(){if(!RP.tiles)return false;if(CH.on)return CH.pg=='sat'&&!(TS.ok
    chart: labels must be light with a dark halo, and the night marker palette is
    the readable one. An outlines globe is vector land, so it follows the theme. */
 function SAT(){return V.mode==='globe'?globePicture():TILED()}
-function DKM(){return V.mode==='globe'?globePicture():(TILED()&&L.style=='sat')}
+function DKM(){return V.mode==='globe'?globePicture():((TILED()&&(L.style=='sat'||L.style=='tr'))||L.style=='night')}
 /* Airport diagram colours: grey aprons, lighter taxiway pavement under yellow
    centrelines, dark runways on a brown strip and blue-violet terminals. */
 const GND={apron:'#8f949a',twy:'#b3b7bc',rwy:'#43474d',strip:'#8a6b62',term:'#4b4f8c'};
@@ -2652,7 +2652,10 @@ function vecSync(){
   if(VB._sw!==W||VB._sh!==H){VB._sw=W;VB._sh=H;VB.resize()}
   VB.jumpTo({center:[wrapLon(V.lon),V.lat],zoom:Math.max(0,V.z-1),bearing:0,pitch:0});
   return true}
-function drawTiles(){const l=L.style,shown=tl(l);const tx=(MS[l]||MS.sat).a||'';cx.font='10px sans-serif';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.65)';cx.textAlign='right';cx.strokeText(tx,W-8,H-84);cx.fillStyle='#fff';cx.fillText(tx,W-8,H-84);cx.textAlign='left';if(!shown){cx.font='600 12px system-ui,sans-serif';cx.textAlign='center';cx.fillStyle='#dbe7f2';cx.fillText('Zoom in to load this chart',W/2,H/2);cx.textAlign='left'}}
+/* Navigraph-style imagery grade: desaturate, then darken toward a cool navy, so
+   water goes deep and terrain recedes behind the traffic, route and labels. */
+function gradeImagery(){cx.save();cx.globalCompositeOperation='saturation';cx.fillStyle='rgba(128,128,128,.55)';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='multiply';cx.fillStyle='#55657a';cx.fillRect(0,0,W,H);cx.restore()}
+function drawTiles(){const l=L.style,shown=tl(l);if(l=='sat'||l=='tr')gradeImagery();const tx=(MS[l]||MS.sat).a||'';cx.font='10px sans-serif';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.65)';cx.textAlign='right';cx.strokeText(tx,W-8,H-84);cx.fillStyle='#fff';cx.fillText(tx,W-8,H-84);cx.textAlign='left';if(!shown){cx.font='600 12px system-ui,sans-serif';cx.textAlign='center';cx.fillStyle='#dbe7f2';cx.fillText('Zoom in to load this chart',W/2,H/2);cx.textAlign='left'}}
 function msUi(){const e=$('#ms');if(!e)return;e.innerHTML=Object.keys(MS).map(k=>'<button data-ms="'+k+'" class="'+(L.style==k?'on':'')+'">'+MS[k].n+'</button>').join('');const note=$('#msnote');if(note){const chart=!!(MS[L.style]&&MS[L.style].z);note.hidden=!chart;note.textContent=chart?'FAA raster charts cover the U.S. only. Zoom in to load the chart where needed.':''}const a=$('#attr');if(a&&!viewT3&&V.mode!=='globe')a.textContent=(MS[L.style]||MS.sat).a||'© OpenStreetMap contributors'}
 $('#ms').onclick=e=>{const k=e.target.dataset&&e.target.dataset.ms;if(!k)return;L.style=k;try{localStorage.setItem('dl.style',k)}catch(_){}{const pre={lowifr:'ifrlo',highifr:'ifrhi'}[k];if(pre&&!L[pre]){const b=document.querySelector('[data-l="'+pre+'"]');if(b)b.click()}}if(MS[k]&&MS[k].z){if(viewT3)setT3(false);if(V.mode==='globe')globeMode('plane')}TS.err=0;msUi()};
 msUi();

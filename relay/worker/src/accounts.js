@@ -21,6 +21,7 @@
  *   account's row.
  */
 
+import { priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
 import {
   ApiError,
   SESSION_TTL_MS,
@@ -100,10 +101,12 @@ function userView(row) {
     emailVerified: Boolean(row.email_verified_at),
     createdAt: row.created_at,
     prefs: safeParse(row.prefs, {}),
+    pro: Number(row.pro_until) > Date.now(),
+    proUntil: Number(row.pro_until) || 0,
   };
 }
 
-const USER_COLUMNS = 'u.id, u.email, u.username, u.name, u.avatar, u.prefs, u.email_verified_at, u.created_at';
+const USER_COLUMNS = 'u.id, u.email, u.username, u.name, u.avatar, u.prefs, u.email_verified_at, u.created_at, u.pro_until, u.stripe_customer';
 
 async function authenticate(request, env) {
   const db = requireDb(env);
@@ -302,6 +305,9 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     || path === '/api/flights/sync'
     || path === '/api/prefs'
     || path === '/api/leaderboard'
+    || path === '/api/billing/checkout'
+    || path === '/api/billing/portal'
+    || path === '/api/billing/webhook'
     || path === '/api/bridge/presence'
     || path === '/api/bridge/discover'
     || path === '/api/live'
@@ -676,6 +682,57 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       if (encoded.length > MAX_PREFS_BYTES) throw new ApiError(413, 'Those preferences are too large to sync.');
       await db.prepare('UPDATE users SET prefs = ?, updated_at = ? WHERE id = ?').bind(encoded, Date.now(), user.id).run();
       return json(200, { ok: true, prefs }, cors);
+    }
+
+    // ── Stratos Pro (Stripe) ───────────────────────────────────────
+    if (path === '/api/billing/checkout' && method === 'POST') {
+      const { user } = await authenticate(request, env);
+      const body = await readJson(request);
+      if (!['monthly', 'yearly'].includes(body.plan)) throw new ApiError(400, 'Choose the monthly or yearly plan.');
+      const price = priceFor(env, body.plan);
+      if (!price || !env.STRIPE_SECRET_KEY) throw new ApiError(503, 'Stratos Pro is not open for sign-ups yet. Check back soon.');
+      const base = appBase(env);
+      const session = await stripe(env, '/checkout/sessions', {
+        mode: 'subscription',
+        client_reference_id: user.id,
+        ...(user.stripe_customer ? { customer: user.stripe_customer } : { customer_email: user.email }),
+        line_items: { 0: { price, quantity: 1 } },
+        allow_promotion_codes: 'true',
+        subscription_data: { metadata: { user_id: user.id } },
+        success_url: `${base}/app/pro.html?done=1`,
+        cancel_url: `${base}/app/pro.html`,
+      }).catch(e => { throw new ApiError(e.status || 502, e.message); });
+      return json(200, { ok: true, url: session.url }, cors);
+    }
+
+    if (path === '/api/billing/portal' && method === 'POST') {
+      const { user } = await authenticate(request, env);
+      if (!user.stripe_customer) throw new ApiError(404, 'There is no Stratos Pro subscription on this account yet.');
+      const base = appBase(env);
+      const portal = await stripe(env, '/billing_portal/sessions', { customer: user.stripe_customer, return_url: `${base}/app/pro.html` })
+        .catch(e => { throw new ApiError(e.status || 502, e.message); });
+      return json(200, { ok: true, url: portal.url }, cors);
+    }
+
+    if (path === '/api/billing/webhook' && method === 'POST') {
+      const payload = await request.text();
+      if (!(await verifyStripeSignature(payload, request.headers.get('stripe-signature'), env.STRIPE_WEBHOOK_SECRET))) {
+        throw new ApiError(400, 'Invalid signature.');
+      }
+      const event = safeParse(payload, null);
+      const obj = event && event.data && event.data.object;
+      if (event && obj) {
+        if (event.type === 'checkout.session.completed' && obj.client_reference_id && obj.customer) {
+          await db.prepare('UPDATE users SET stripe_customer = ?, updated_at = ? WHERE id = ?').bind(String(obj.customer), Date.now(), String(obj.client_reference_id)).run();
+        }
+        if (/^customer\.subscription\.(created|updated|deleted)$/.test(event.type) && obj.customer) {
+          const until = event.type.endsWith('deleted') ? 0 : proUntilFor(obj);
+          const userId = obj.metadata && obj.metadata.user_id;
+          if (userId) await db.prepare('UPDATE users SET stripe_customer = COALESCE(stripe_customer, ?), pro_until = ?, updated_at = ? WHERE id = ?').bind(String(obj.customer), until, Date.now(), String(userId)).run();
+          else await db.prepare('UPDATE users SET pro_until = ?, updated_at = ? WHERE stripe_customer = ?').bind(until, Date.now(), String(obj.customer)).run();
+        }
+      }
+      return json(200, { ok: true, received: true }, {});
     }
 
     // ── Leaderboard (public; opt-in pilots only, usernames only) ───

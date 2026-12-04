@@ -1718,7 +1718,7 @@ test('the flat map drops retired base styles and the side-panel toggle', async (
   }
   assert.ok(!page.includes('id="bPanels"'), 'the side-panel toggle is gone');
   assert.ok(!page.includes('panelsToggle'), 'and so is its handler');
-  assert.match(page, /return MS\[s\]\?s:'sat'/, 'a retired saved style falls back to Satellite');
+  assert.match(page, /return MS\[s\]\?s:'night'/, 'a retired saved style falls back to the Night chart');
 });
 
 test('the dev server answers the satellite tile proxy the page asks for', async () => {

@@ -45,6 +45,9 @@ database_id = "935237dd-1df2-459e-989d-15b65bea8cb7"
 # The site's own origins and the local dev server are listed so a production
 # deployment can be locked down without editing code.
 ALLOWED_ORIGINS = "*"
+# Stripe TEST-mode price IDs; replace with LIVE IDs before a live-mode rollout.
+STRIPE_PRICE_MONTHLY = "price_1UiobmK3uO6uoNiJpUBJspy5"
+STRIPE_PRICE_YEARLY = "price_1UiobmK3uO6uoNiJmhGoS4ka"
 # Where verification and reset links point. Must be the public site.
 APP_BASE_URL = "https://www.stratos-tracker.com"
 # PBKDF2 work factor. workerd refuses anything above 100000, so this is the

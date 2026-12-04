@@ -47,5 +47,5 @@ test('the IFR maps are quiet: no relief or roads, High barer than Low', () => {
 test('choosing an IFR display brings its airways, and one map swaps styles', () => {
   assert.ok(page.includes("const pre={lowifr:'ifrlo',highifr:'ifrhi'}[k];"), 'IFR presets turn on their airway layer');
   assert.ok(page.includes('VB.setStyle(window.VFRSTYLE.styleFor(kind))'), 'one MapLibre map is reused across displays');
-  assert.ok(page.includes("if(!CH.on&&V.mode!=='globe'&&MS[L.style]&&MS[L.style].vec)return true;"), 'labels treat the vector displays as light maps');
+  assert.ok(page.includes("if(!CH.on&&V.mode!=='globe'&&MS[L.style]&&MS[L.style].vec)return MS[L.style].vec!=='night';"), 'labels treat the vector displays as light maps, except the dark Night chart');
 });

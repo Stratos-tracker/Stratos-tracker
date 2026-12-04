@@ -16,6 +16,7 @@ import {
   loadRoute, loadRouteMeta, onLive, onPlanChange, DEFAULT_PREFS, flightPhase, refreshPlan,
 } from './efb/common.js';
 import { displayVersion } from './lib/version.js';
+import { needsPro, isPro, proGateHtml, refreshPro } from './pro.js';
 import { airlineText, applyAirline, resolveAirline } from './lib/airlines.js';
 import { airlineMark } from './data/airline-marks.js';
 import { HOME_LAYOUT_KEY, WIDGETS, readLayout, offsetLabel, airportTime, flightProgress, fits, placeAll, sizeOf, photoSteps } from './efb/homewidgets.js';
@@ -1265,6 +1266,7 @@ async function openApp(id, params = new URLSearchParams()) {
   setPageHead(app);
   document.title = `${app.title} · Stratos EFB`;
   if (dom.body) dom.body.scrollTop = 0;
+  if (needsPro(app) && !isPro()) { if (dom.body) dom.body.innerHTML = proGateHtml(app.title); refreshPro().then(pro => { if (pro && state.app === app.id) { state.app = null; openApp(app.id, params); } }); return; }
 
   const ctx = {
     params,

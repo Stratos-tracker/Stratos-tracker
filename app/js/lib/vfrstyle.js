@@ -111,17 +111,21 @@ export function vfrStyle() {
  * land, soft blue water, thin coastlines and borders and the main place names
  * only, so airways, fixes and airspace on top are what stands out. Low shows
  * towns and state borders; High, for the cruise, leaves them out. */
-export function ifrStyle(level = 'low') {
+export function ifrStyle(level = 'low', night = false) {
   const low = level !== 'high';
-  const label = { 'text-color': '#6b7785', 'text-halo-color': 'rgba(255,255,255,.85)', 'text-halo-width': 1.2 };
+  // Night: the same chart in a dark cockpit palette, so traffic and route read first.
+  const c = night
+    ? { land: '#0f141b', landHi: '#0f141b', water: '#0a1722', coast: '#27445a', border: '#3a4756', state: '#26313d', towns: '#151c25', text: '#566270', halo: 'rgba(8,11,15,.9)' }
+    : { land: '#f3f3ef', landHi: '#eef1f4', water: '#d3e7f2', coast: '#8fb4ca', border: '#a3adb8', state: '#c3c9d0', towns: '#e6e1d0', text: '#6b7785', halo: 'rgba(255,255,255,.85)' };
+  const label = { 'text-color': c.text, 'text-halo-color': c.halo, 'text-halo-width': 1.2 };
   const layers = [
-    { id: 'land', type: 'background', paint: { 'background-color': low ? '#f3f3ef' : '#eef1f4' } },
-    { id: 'water', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': '#d3e7f2' } },
-    { id: 'coast', type: 'line', source: 'osm', 'source-layer': 'water', paint: { 'line-color': '#8fb4ca', 'line-width': zoom(3, 0.4, 10, 1) } },
+    { id: 'land', type: 'background', paint: { 'background-color': low ? c.land : c.landHi } },
+    { id: 'water', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': c.water } },
+    { id: 'coast', type: 'line', source: 'osm', 'source-layer': 'water', paint: { 'line-color': c.coast, 'line-width': zoom(3, 0.4, 10, 1) } },
     {
       id: 'borders-country', type: 'line', source: 'osm', 'source-layer': 'boundary',
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
-      paint: { 'line-color': '#a3adb8', 'line-width': zoom(3, 0.6, 10, 1.2) },
+      paint: { 'line-color': c.border, 'line-width': zoom(3, 0.6, 10, 1.2) },
     },
     { id: 'cities', type: 'symbol', source: 'osm', 'source-layer': 'place', minzoom: 4, filter: ['==', ['get', 'class'], 'city'], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': zoom(4, 10, 10, 12.5) }, paint: label },
   ];
@@ -129,19 +133,19 @@ export function ifrStyle(level = 'low') {
     layers.splice(1, 0, {
       id: 'towns', type: 'fill', source: 'osm', 'source-layer': 'landuse', minzoom: 7,
       filter: ['match', ['get', 'class'], ['residential', 'commercial', 'industrial', 'retail'], true, false],
-      paint: { 'fill-color': '#e6e1d0', 'fill-opacity': 0.8 },
+      paint: { 'fill-color': c.towns, 'fill-opacity': 0.8 },
     });
     layers.splice(4, 0, {
       id: 'borders-state', type: 'line', source: 'osm', 'source-layer': 'boundary', minzoom: 5,
       filter: ['all', ['==', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]],
-      paint: { 'line-color': '#c3c9d0', 'line-width': 0.7, 'line-dasharray': [3, 3] },
+      paint: { 'line-color': c.state, 'line-width': 0.7, 'line-dasharray': [3, 3] },
     });
     layers.push({ id: 'towns-names', type: 'symbol', source: 'osm', 'source-layer': 'place', minzoom: 8, filter: ['==', ['get', 'class'], 'town'], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 10.5 }, paint: label });
   }
-  return { version: 8, name: low ? 'Stratos IFR Low' : 'Stratos IFR High', glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: { osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers };
+  return { version: 8, name: night ? 'Stratos Night' : low ? 'Stratos IFR Low' : 'Stratos IFR High', glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: { osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers };
 }
 
-/** The style for a vector map display: 'vfr', 'ifrlo' or 'ifrhi'. */
+/** The style for a vector map display: 'vfr', 'ifrlo', 'ifrhi' or 'night'. */
 export function styleFor(kind) {
-  return kind === 'ifrlo' ? ifrStyle('low') : kind === 'ifrhi' ? ifrStyle('high') : vfrStyle();
+  return kind === 'night' ? ifrStyle('low', true) : kind === 'ifrlo' ? ifrStyle('low') : kind === 'ifrhi' ? ifrStyle('high') : vfrStyle();
 }

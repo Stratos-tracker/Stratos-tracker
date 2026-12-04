@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratos Pro</title>
+<meta name="description" content="Stratos Pro adds Route Finder, Performance, Weight & Balance, Fuel, the App Store apps and live aircraft on charts.">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  :root { --bg: #070a0f; --panel: #0e131a; --line: rgba(255,255,255,.08); --ink: #e9eef4; --mute: #8b97a6; --blue: #4c9bff; --green: #4ade80; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(900px 500px at 50% -10%, rgba(76,155,255,.16), transparent), var(--bg); color: var(--ink); font: 16px/1.5 Inter, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 16px 56px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; }
+  header a { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: .18em; }
+  header img { width: 32px; height: 32px; border-radius: 8px; }
+  header .back { font-weight: 600; letter-spacing: 0; color: var(--mute); }
+  .hero { text-align: center; margin-bottom: 36px; }
+  .tag { display: inline-block; padding: 4px 10px; border-radius: 6px; background: linear-gradient(135deg, #4c9bff, #7c5cff); font: 800 12px ui-monospace, Consolas, monospace; letter-spacing: .14em; }
+  h1 { margin: 14px 0 8px; font-size: clamp(32px, 6vw, 48px); line-height: 1.1; letter-spacing: -.02em; }
+  .lead { margin: 0 auto; max-width: 600px; color: var(--mute); font-size: 18px; }
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 700px; margin: 0 auto 40px; }
+  .plan { position: relative; padding: 24px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+  .plan.best { border-color: rgba(76,155,255,.6); box-shadow: 0 0 0 1px rgba(76,155,255,.3) inset; }
+  .plan .badge { position: absolute; top: -11px; right: 16px; padding: 3px 10px; border-radius: 999px; background: var(--blue); font-size: 12px; font-weight: 700; }
+  .plan h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .1em; }
+  .price { margin: 8px 0 2px; font-size: 40px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .price small { font-size: 16px; font-weight: 500; color: var(--mute); }
+  .sub { margin: 0 0 18px; color: var(--mute); font-size: 14px; min-height: 21px; }
+  button.buy { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--blue); color: #fff; font: 700 16px Inter, system-ui, sans-serif; cursor: pointer; }
+  button.buy:hover { background: #3d8bf0; }
+  button.buy:disabled { opacity: .5; cursor: progress; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; max-width: 760px; margin: 0 auto 32px; padding: 0; list-style: none; }
+  .features li { display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+  .features svg { flex: none; margin-top: 2px; }
+  .features b { display: block; }
+  .features span { color: var(--mute); font-size: 14px; }
+  .free { max-width: 760px; margin: 0 auto; padding: 16px 18px; border-radius: 12px; border: 1px dashed var(--line); color: var(--mute); font-size: 14px; text-align: center; }
+  .status { max-width: 700px; margin: 0 auto 28px; padding: 14px 18px; border-radius: 12px; background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.35); text-align: center; }
+  .status.err { background: rgba(248,113,113,.1); border-color: rgba(248,113,113,.35); }
+  .status button { margin-left: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: none; color: var(--ink); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+  .fine { margin-top: 24px; text-align: center; color: #66717e; font-size: 13px; }
+  .fine a { color: var(--mute); }
+  @media (max-width: 640px) { .plans, .features { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header><a href="index.html"><img src="icon-192.png" alt="">STRATOS</a><a class="back" href="index.html">Back to Flight Deck</a></header>
+  <section class="hero">
+    <span class="tag">PRO</span>
+    <h1>Airline-grade planning,<br>for the price of a coffee.</h1>
+    <p class="lead">Tracking, the map, your logbook, charts and briefing stay free. Pro adds the planning depth.</p>
+  </section>
+  <div id="status" role="status" aria-live="polite"></div>
+  <section class="plans" aria-label="Plans">
+    <div class="plan"><h2>Monthly</h2><div class="price">$4.99<small> /month</small></div><p class="sub">Cancel any time.</p><button class="buy" data-plan="monthly" type="button">Get Pro monthly</button></div>
+    <div class="plan best"><span class="badge">Save 42%</span><h2>Yearly</h2><div class="price">$34.99<small> /year</small></div><p class="sub">$2.92 a month, billed yearly.</p><button class="buy" data-plan="yearly" type="button">Get Pro yearly</button></div>
+  </section>
+  <ul class="features" aria-label="What Pro adds">
+    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Live aircraft on charts</b><span>Your plane moving on the real approach and arrival plates.</span></div></li>
+    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Route Finder</b><span>Real routes between any two airports.</span></div></li>
+    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Performance, Weight &amp; Balance, Fuel</b><span>Takeoff and landing numbers, loading and fuel planning.</span></div></li>
+    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>All App Store apps</b><span>Descent, Holding, Crosswind, VATSIM Live, Career and more.</span></div></li>
+    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Cabin announcements</b><span>Boarding, safety and arrival audio, timed to your flight.</span></div></li>
+    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Supports Stratos</b><span>Keeps the free tools free for everyone.</span></div></li>
+  </ul>
+  <p class="free">Free forever: live tracking, the map and traffic, VATSIM ATC, the logbook and flight sharing, FAA and European charts, briefing and SimBrief import.</p>
+  <p class="fine">Payments are handled by Stripe; Stratos never sees your card. Manage or cancel any time from this page. Prices in USD. <a href="terms.html">Terms</a></p>
+</main>
+<script type="module">
+import { savedToken, savedUser } from './js/account/api.js';
+import { isPro, refreshPro, startCheckout, openPortal } from './js/pro.js';
+const status = document.getElementById('status');
+const say = (html, err) => { status.className = 'status' + (err ? ' err' : ''); status.innerHTML = html; };
+async function render() {
+  const pro = savedToken() ? await refreshPro() : false;
+  if (pro) {
+    const until = new Date(Number(savedUser().proUntil)).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    say(`You have Stratos Pro — renews or ends on ${until}.<button type="button" id="manage">Manage subscription</button>`);
+    document.getElementById('manage').onclick = () => openPortal().catch(e => say(e.message, true));
+    document.querySelectorAll('button.buy').forEach(b => { b.disabled = true; b.textContent = 'You have Pro'; });
+  } else if (new URLSearchParams(location.search).has('done')) {
+    say('Thanks! Your payment went through — Pro unlocks as soon as Stripe confirms it (usually a few seconds).');
+    setTimeout(render, 4000);
+  }
+}
+document.querySelectorAll('button.buy').forEach(b => b.addEventListener('click', async () => {
+  if (!savedToken()) { location.href = `login.html?next=${encodeURIComponent('/app/pro.html')}`; return; }
+  b.disabled = true; const label = b.textContent; b.textContent = 'Opening checkout…';
+  try { await startCheckout(b.dataset.plan); } catch (e) { say(e.message || 'Checkout could not start.', true); b.disabled = false; b.textContent = label; }
+}));
+render();
+</script>
+</body>
+</html>
