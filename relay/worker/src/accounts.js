@@ -271,6 +271,23 @@ async function liveSnapshot(env, userId) {
  * The router. Returns null for a path it does not own, so the Worker can pass
  * that request to the existing relay Durable Object unchanged.
  */
+/** The UTC millisecond range of a YYYY-MM month (the current month when empty), or null if malformed. */
+export function monthRange(value, now = Date.now()) {
+  const d = new Date(now), m = /^(\d{4})-(\d{2})$/.exec(value || `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+  if (!m || +m[2] < 1 || +m[2] > 12) return null;
+  return { month: `${m[1]}-${m[2]}`, from: Date.UTC(+m[1], +m[2] - 1, 1), to: Date.UTC(+m[1], +m[2], 1) };
+}
+
+/** Top-10 tables from per-pilot rows: most hours, most flights, smoothest landing (closest to 0 fpm). */
+export function leaderboardTables(rows, top = 10) {
+  const list = rows.map(r => ({ pilot: String(r.pilot || ''), flights: Number(r.flights) || 0, hours: Math.round((Number(r.secs) || 0) / 360) / 10, nm: Math.round(Number(r.nm) || 0), bestVs: r.best_vs == null ? null : Math.round(Number(r.best_vs)) }));
+  return {
+    hours: [...list].sort((a, b) => b.hours - a.hours).slice(0, top),
+    flights: [...list].sort((a, b) => b.flights - a.flights || b.hours - a.hours).slice(0, top),
+    smoothest: list.filter(x => x.bestVs != null).sort((a, b) => b.bestVs - a.bestVs).slice(0, top),
+  };
+}
+
 export async function handleAccountApi(request, env, url, cors = {}) {
   const method = request.method.toUpperCase();
   const path = url.pathname;
@@ -284,6 +301,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     || path === '/api/flights'
     || path === '/api/flights/sync'
     || path === '/api/prefs'
+    || path === '/api/leaderboard'
     || path === '/api/bridge/presence'
     || path === '/api/bridge/discover'
     || path === '/api/live'
@@ -658,6 +676,21 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       if (encoded.length > MAX_PREFS_BYTES) throw new ApiError(413, 'Those preferences are too large to sync.');
       await db.prepare('UPDATE users SET prefs = ?, updated_at = ? WHERE id = ?').bind(encoded, Date.now(), user.id).run();
       return json(200, { ok: true, prefs }, cors);
+    }
+
+    // ── Leaderboard (public; opt-in pilots only, usernames only) ───
+    if (path === '/api/leaderboard' && method === 'GET') {
+      const range = monthRange(url.searchParams.get('month'));
+      if (!range) throw new ApiError(400, 'month must be YYYY-MM.');
+      const rows = await db.prepare(
+        `SELECT u.username AS pilot, COUNT(*) AS flights, SUM(f.duration_sec) AS secs, SUM(f.distance_nm) AS nm,
+                MAX(CASE WHEN CAST(json_extract(f.data, '$.landing.vsFpm') AS REAL) BETWEEN -1500 AND -20
+                         THEN CAST(json_extract(f.data, '$.landing.vsFpm') AS REAL) END) AS best_vs
+           FROM flights f JOIN users u ON u.id = f.user_id
+          WHERE json_extract(u.prefs, '$.leaderboard') = 1 AND f.ended_at >= ? AND f.ended_at < ?
+          GROUP BY u.id`,
+      ).bind(range.from, range.to).all();
+      return json(200, { ok: true, month: range.month, ...leaderboardTables(rows.results || []) }, { ...cors, 'Cache-Control': 'public, max-age=300' });
     }
 
     // ── Logbook ────────────────────────────────────────────────────

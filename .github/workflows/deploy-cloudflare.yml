@@ -1,0 +1,42 @@
+name: Deploy site (Cloudflare Pages)
+
+# The website lives on Cloudflare Pages (project "stratos-tracker", serving
+# stratos-tracker.com). Every push to main runs the test suite and, only if it
+# passes, rebuilds cloudflare/public and deploys it. A failing test therefore
+# never reaches users, and a release can never leave the site behind.
+#
+# Needs two repository secrets:
+#   CLOUDFLARE_API_TOKEN  – an API token with "Cloudflare Pages: Edit"
+#   CLOUDFLARE_ACCOUNT_ID – the account that owns the Pages project
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Test
+        run: node --test tests/*.test.mjs
+      - name: Build
+        run: node cloudflare/build.mjs
+      - name: Deploy
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@3 pages deploy public --project-name stratos-tracker --branch main --commit-dirty=true

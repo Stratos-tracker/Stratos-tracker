@@ -3428,3 +3428,9 @@ body:has(.as) .efb-page-head { display: none; }
 .hi-tile::after { display: none; }
 .hi-tile svg { filter: none; }
 .home-mark { opacity: .18; }
+
+/* Ground chart: hold-short warning as the aircraft nears the next holding point. */
+.gc-holdalert { margin: 8px 0 0; padding: 10px 14px; border-radius: 10px; background: #b91c1c; color: #fff; font: 800 15px ui-monospace, Consolas, monospace; letter-spacing: .06em; text-align: center; animation: gc-hold-pulse 1s ease-in-out infinite alternate; }
+.gc-holdalert[hidden] { display: none; }
+@keyframes gc-hold-pulse { from { box-shadow: 0 0 0 0 rgba(239, 68, 68, .6); } to { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } }
+@media (prefers-reduced-motion: reduce) { .gc-holdalert { animation: none; } }

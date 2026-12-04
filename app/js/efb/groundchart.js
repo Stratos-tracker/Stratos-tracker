@@ -24,6 +24,14 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 /** "Taxiway B" and "twy b" are both taxiway B. */
 const cleanRef = ref => String(ref || '').replace(/^(taxiway|twy)\s+/i, '').trim();
 
+/** The hold-short warning for the next holding point on the route, once it is within `withinM` metres. */
+export function holdAlert(holds, withinM = 200) {
+  const next = (holds || [])[0];
+  if (!next || !(next.alongM <= withinM)) return '';
+  const name = next.ref ? `HOLD SHORT ${String(next.ref).toUpperCase()}` : 'HOLD SHORT';
+  return `${name} · ${Math.max(0, Math.round(next.alongM / 10) * 10)} m`;
+}
+
 /** The distinct taxiway names on the chart, in natural order (A, A1, A2, B, …). */
 export function taxiwayNames(local) {
   const names = new Set();
@@ -143,6 +151,7 @@ export class GroundChart {
     container.innerHTML = `
       <div class="gc-head">
         <div class="gc-title"><b>Ground chart</b><span class="gc-status" data-gc-status>Loading the charted geometry…</span></div>
+        <div class="gc-holdalert" data-gc-holdalert role="alert" hidden></div>
         <div class="gc-tools">
           <label class="gc-find"><span aria-hidden="true">&#8981;</span><input data-gc-find list="gc-twys-${esc(airport.id)}" placeholder="Find taxiway" aria-label="Find a taxiway by name" autocomplete="off" spellcheck="false"></label>
           <datalist id="gc-twys-${esc(airport.id)}" data-gc-list></datalist>
@@ -170,6 +179,7 @@ export class GroundChart {
     this.tip = container.querySelector('.gc-tip');
     this.empty = container.querySelector('.gc-empty');
     this.statusEl = container.querySelector('[data-gc-status]');
+    this.holdAlertEl = container.querySelector('[data-gc-holdalert]');
     this.findEl = container.querySelector('[data-gc-find]');
     this.found = new Set();
     this.findEl.addEventListener('input', () => { if (!this.findEl.value.trim()) this.findTaxiway(''); });
@@ -248,6 +258,12 @@ export class GroundChart {
     }
 
     this.load();
+  }
+
+  showHoldAlert(text) {
+    if (!this.holdAlertEl) return;
+    this.holdAlertEl.hidden = !text;
+    if (this.holdAlertEl.textContent !== (text || '')) this.holdAlertEl.textContent = text || '';
   }
 
   setStatus(text) {
@@ -427,6 +443,7 @@ export class GroundChart {
     const unnamed = this.routeHoldList.length - refs.length;
     if (unnamed) refs.push(`${unnamed} unnamed`);
     if (this.baseStatus) this.setStatus(refs.length ? `${this.baseStatus} · Hold short: ${refs.join(', ')}` : this.baseStatus);
+    this.showHoldAlert(holdAlert(this.routeHoldList));
     this.requestDraw();
   }
 

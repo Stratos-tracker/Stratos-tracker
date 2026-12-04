@@ -301,6 +301,7 @@ a { color: var(--acc); }
   <button class="tab-btn" data-tab="aircraft" onclick="switchTab(this)">Aircraft</button>
   <button class="tab-btn" data-tab="airports" onclick="switchTab(this)">Airports</button>
   <button class="tab-btn" data-tab="achievements" onclick="switchTab(this)">Achievements</button>
+  <button class="tab-btn" data-tab="leaderboard" onclick="switchTab(this)">Leaderboard</button>
   <button class="tab-btn" data-tab="profile" onclick="switchTab(this)">Profile</button>
   <button class="tab-btn tab-export" type="button" onclick="exportCSV()">Export CSV</button>
 </div>
@@ -331,6 +332,9 @@ a { color: var(--acc); }
     </div>
     <div id="flight-list"></div>
   </div>
+
+  <!-- Leaderboard tab -->
+  <div id="tab-leaderboard" class="tab-panel" style="display:none"><div id="leaderboard-section"></div></div>
 
   <!-- Aircraft tab -->
   <div id="tab-aircraft" class="tab-panel" style="display:none">
@@ -599,6 +603,7 @@ async function completeFlight(f) {
   // Refresh UI
   await loadAndRender();
   showToast('Flight logged: ' + (f.depAirport || '?') + ' → ' + (f.arrAirport || '?'));
+  postToDiscord(f);
 }
 
 function trackDistance(track) {
@@ -700,6 +705,7 @@ async function syncBridgeLogbook(base, quiet) {
       if (!flight || !flight.id) continue;
       if (known.has(flight.id)) continue;
       await dbPut('flights', { ...flight, recordedBy: flight.recordedBy || 'bridge' });
+      postToDiscord(flight);
       known.add(flight.id);
       added++;
     }
@@ -882,6 +888,7 @@ function renderActiveTab() {
     case 'airports':     renderAirportsTab(); break;
     case 'achievements': renderAchievements(); break;
     case 'profile':      renderProfileTab(); break;
+    case 'leaderboard':  renderLeaderboard(); break;
   }
 }
 
@@ -1131,6 +1138,19 @@ function renderProfileTab() {
     </div>
 
     <div class="section" style="margin-top:12px">
+      <h2>Community</h2>
+      <label>Discord webhook (optional): post each finished flight to your server
+        <input id="p-discord" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">
+      </label>
+      <div style="font-size:12px;color:var(--mut);margin:-4px 0 10px">In Discord: Server Settings → Integrations → Webhooks → New Webhook → Copy URL. It stays in this browser and posts only to that channel, while this page is open.</div>
+      <button class="save-btn" onclick="saveDiscordWebhook()">Save Discord webhook</button>
+      <label style="display:flex;align-items:center;gap:10px;margin-top:14px;cursor:pointer">
+        <input type="checkbox" id="p-leaderboard" onchange="setLeaderboardOptIn(this.checked)" style="width:auto">
+        <span>Show my username on the monthly leaderboard <span id="p-leaderboard-note" style="color:var(--mut);font-size:12px"></span></span>
+      </label>
+    </div>
+
+    <div class="section" style="margin-top:12px">
       <h2>Privacy</h2>
       <p style="font-size:13px;color:var(--mut);margin:0 0 10px">This profile and your logbook are stored only in this browser. Stratos does not upload them. Public profile links are not enabled in this build because there is no account system.</p>
       <div style="margin-top:10px;font-size:12px;color:var(--mut)">
@@ -1145,6 +1165,54 @@ function renderProfileTab() {
         <button class="topbar-btn" onclick="clearAllFlights()" style="flex:1;color:var(--red)">Clear All Flights</button>
       </div>
     </div>`;
+  fillCommunity();
+}
+
+/* ── Community: share links, Discord, leaderboard ── */
+const community = () => import('./js/community.js');
+const account = () => import('./js/account/api.js');
+async function shareFlight(id) {
+  const f = allFlights.find(x => x.id === id); if (!f) return;
+  try {
+    const url = await (await community()).flightShareUrl(f);
+    try { await navigator.clipboard.writeText(url); showToast('Share link copied.'); }
+    catch (_) { prompt('Copy this link:', url); }
+  } catch (e) { showToast('Could not make a share link: ' + (e.message || e)); }
+}
+async function postToDiscord(f) {
+  try { if (await (await community()).postFlightToDiscord(f)) showToast('Posted to Discord.'); } catch (_) { /* a failed post never blocks logging */ }
+}
+async function saveDiscordWebhook() {
+  try { (await community()).setDiscordWebhook(document.getElementById('p-discord').value); showToast(document.getElementById('p-discord').value.trim() ? 'Discord webhook saved.' : 'Discord posting turned off.'); }
+  catch (e) { showToast(e.message); }
+}
+async function fillCommunity() {
+  const c = await community(), a = await account(), box = document.getElementById('p-leaderboard'), note = document.getElementById('p-leaderboard-note');
+  const hook = document.getElementById('p-discord'); if (hook) hook.value = c.discordWebhook();
+  if (!box) return;
+  if (!a.savedToken()) { box.disabled = true; note.textContent = '(sign in to take part)'; return; }
+  try { const { prefs } = await a.getPrefs(); box.checked = Boolean(prefs && prefs.leaderboard); } catch (_) { note.textContent = '(could not reach your account)'; }
+}
+async function setLeaderboardOptIn(on) {
+  try { const a = await account(); const { prefs } = await a.getPrefs(); await a.putPrefs({ ...(prefs || {}), leaderboard: on ? 1 : 0 }); showToast(on ? 'You are on the leaderboard.' : 'You are off the leaderboard.'); }
+  catch (e) { showToast('Could not update your account: ' + (e.message || e)); document.getElementById('p-leaderboard').checked = !on; }
+}
+async function renderLeaderboard() {
+  const el = document.getElementById('leaderboard-section'), month = new Date().toISOString().slice(0, 7);
+  el.innerHTML = '<div class="section"><h2>Leaderboard</h2><p style="color:var(--mut)">Loading…</p></div>';
+  try {
+    const base = (await account()).apiBase();
+    const r = await fetch(`${base}/api/leaderboard?month=${month}`); const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'unavailable');
+    const table = (title, rows, cell) => `<div class="section" style="margin-top:12px"><h2>${title}</h2>${rows.length ? `<table class="lb-table"><tbody>${rows.map((x, i) => `<tr><td class="lb-num" style="width:40px">${i + 1}</td><td class="lb-place">${escHtml(x.pilot)}</td><td class="lb-num">${cell(x)}</td></tr>`).join('')}</tbody></table>` : '<p style="color:var(--mut);margin:0">No pilots yet this month. Be the first: turn it on under Profile → Community.</p>'}</div>`;
+    const label = new Date(month + '-01T00:00:00Z').toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    el.innerHTML = `<div class="section"><h2>Leaderboard · ${escHtml(label)}</h2><p style="color:var(--mut);margin:0">Pilots who opted in, ranked on flights synced to their Stratos account this month. Usernames only.</p></div>`
+      + table('Most hours', d.hours, x => x.hours.toFixed(1) + ' h')
+      + table('Smoothest landing', d.smoothest, x => x.bestVs + ' fpm')
+      + table('Most flights', d.flights, x => x.flights);
+  } catch (e) {
+    el.innerHTML = `<div class="section"><h2>Leaderboard</h2><p style="color:var(--mut)">The leaderboard could not be loaded (${escHtml(e.message || e)}).</p></div>`;
+  }
 }
 
 function saveProfileForm() {
@@ -1211,6 +1279,7 @@ function openFlight(id) {
     </div>` : ''}
     <div style="display:flex;gap:8px;margin-top:14px">
       ${replayable ? `<button onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${f.id}')" style="flex:1;background:var(--acc);border:1px solid var(--acc);border-radius:8px;color:#04212b;font:inherit;font-weight:700;padding:10px;cursor:pointer">Replay flight</button>` : ''}
+      <button onclick="shareFlight('${f.id}')" style="flex:1;background:rgba(76,155,255,.12);border:1px solid rgba(76,155,255,.35);border-radius:8px;color:#8cc0ff;font:inherit;font-weight:700;padding:10px;cursor:pointer">Share flight</button>
       <button onclick="deleteFlight('${f.id}')" style="flex:1;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;color:var(--red);font:inherit;padding:10px;cursor:pointer">Delete flight</button>
     </div>`;
   document.getElementById('detail-panel').classList.add('show');

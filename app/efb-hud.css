@@ -844,3 +844,49 @@ html[data-ui="new"] #rose .rose-hub { fill: #c9d1db; stroke: #0f1216; }
 #tel .tel-apt a { margin-left: auto; padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .12); color: #c5ced8; font: 600 11px "Segoe UI", system-ui, sans-serif; text-decoration: none; }
 #tel .tel-apt a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
 
+
+/* ── Live panel · Corner Card (desktop) ──────────────────────────────────
+   A compact card in the top-right corner instead of a strip along the bottom:
+   status, the six instruments large, the trip with its progress, runway and
+   QNH for both ends, then clock and chrono; the rest stays behind MORE. */
+.tel-bar { display: none; }
+@media (min-width: 900px) {
+  html[data-ui="new"] #tel, #tel { left: auto; right: 12px; top: 12px; bottom: auto; width: 344px; max-width: none; margin: 0; transform: none; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(15, 17, 21, .95); box-shadow: 0 18px 44px rgba(0, 0, 0, .5); }
+  #tel .tel-state { padding: 14px 16px 4px; border: 0; background: none; }
+  #tel .tel-state .tel-k { display: none; }
+  #tel .tel-state b { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  #tel .tel-state #tSTd { display: block; width: 100%; margin-top: 2px; font-size: 11.5px; color: #8b97a5; }
+  html[data-ui="new"] #tel .tel-main, #tel .tel-main { grid-template-columns: 1fr 1fr; gap: 12px 10px; padding: 10px 16px 14px; }
+  html[data-ui="new"] #tel .tel-cell, #tel .tel-cell { display: grid; justify-items: start; padding: 0; border: 0; background: none; text-align: left; }
+  #tel .tel-cell .tel-k { order: 1; font-size: 10px; letter-spacing: .14em; color: #7f8b99; }
+  html[data-ui="new"] #tel .tel-cell b, #tel .tel-cell b { order: 2; font: 600 25px ui-monospace, Consolas, monospace; line-height: 1.15; }
+  #tel .tel-cell .tel-u { display: none; }
+  #tel .tel-wind b { font-size: 21px !important; }
+  html[data-ui="new"] #tel .tel-route, #tel .tel-route { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 12px 16px 6px; border-top: 1px solid rgba(255, 255, 255, .07); font-size: 11.5px; }
+  #tel #tRT { width: 100%; margin: 0 0 2px; font: 700 15px ui-monospace, Consolas, monospace; letter-spacing: .04em; color: #e8f1fa; }
+  #tel .tel-bar { display: block; height: 3px; margin: 2px 16px 10px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+  #tel .tel-bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: #4c9bff; }
+  #tel .tel-apts:not([hidden]) { grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(255, 255, 255, .07); }
+  #tel .tel-apt { display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 2px 8px; padding: 10px 16px; font-size: 11px; }
+  #tel .tel-apt + .tel-apt { border-left: 1px solid rgba(255, 255, 255, .07); }
+  #tel .tel-apt > b { font-size: 13px; }
+  #tel .tel-apt .tel-v { grid-column: 1 / -1; }
+  #tel .tel-apt a { grid-column: 1 / -1; justify-self: start; margin: 4px 0 0; padding: 0; border: 0; color: #8cc0ff; }
+  html[data-ui="new"] #tel .tel-status, #tel .tel-status { flex-wrap: wrap; gap: 6px; padding: 8px 12px 10px; border-top: 1px solid rgba(255, 255, 255, .07); }
+  #tel:not(.open) .tel-status .tel-pill { display: none; }
+  html[data-ui="new"] #tel .tel-extra, #tel .tel-extra { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  /* keep the plan panel and the right-edge buttons clear of the card while live */
+  html[data-ui="new"] .live #sheet { right: 368px; }
+  html[data-ui="new"] .live #p3dctl { right: 368px; }
+}
+@media (min-width: 900px) {
+  html[data-ui="new"] #tel .tel-cell, #tel .tel-cell { align-items: flex-start !important; justify-items: start !important; text-align: left !important; flex-direction: column; }
+  html[data-ui="new"] #tel .tel-route, #tel .tel-route { justify-content: flex-start !important; text-align: left; }
+  #tel .tel-route .tel-v { border-left: 0 !important; padding-left: 0 !important; }
+  html[data-ui="new"] .live #fab, html[data-ui="new"].tel-open #fab { right: 368px; }
+}
+@media (min-width: 900px) {
+  #tel .tel-cell > * { align-self: flex-start !important; text-align: left !important; width: auto !important; }
+  html[data-ui="new"] .live #attr, html[data-ui="new"] .live #online { bottom: 12px !important; }
+}
+@media (min-width: 900px) { html[data-ui="new"] #tel .tel-cell, #tel .tel-cell { justify-content: start !important; align-content: start; } }

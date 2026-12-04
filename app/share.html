@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared flight · Stratos</title>
+<meta name="description" content="A flight logged with Stratos, the free flight-simulator companion for X-Plane and MSFS.">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg: #070a0f; --panel: #0e131a; --line: rgba(255,255,255,.08); --ink: #e9eef4; --mute: #8b97a6; --blue: #4c9bff; --green: #4ade80; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  header img { width: 34px; height: 34px; border-radius: 9px; }
+  header b { letter-spacing: .18em; font-size: 15px; }
+  h1 { margin: 0 0 4px; font: 800 34px ui-monospace, Consolas, monospace; letter-spacing: .03em; }
+  .sub { color: var(--mute); margin-bottom: 16px; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); background: #0b1018; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat span { display: block; font-size: 11px; letter-spacing: .12em; color: var(--mute); text-transform: uppercase; }
+  .stat b { display: block; margin-top: 4px; font: 700 21px ui-monospace, Consolas, monospace; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 16px 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+  .cta a { padding: 11px 18px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 700; text-decoration: none; }
+  .err { padding: 30px; text-align: center; color: var(--mute); }
+  @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1 { font-size: 27px; } }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icon-192.png" alt=""><b>STRATOS</b></header>
+  <div id="out"><p class="err">Loading the flight…</p></div>
+  <div class="cta"><span>Track, chart and log your own flights. Free for X-Plane &amp; MSFS.</span><a href="/">Get Stratos</a></div>
+</main>
+<script src="js/data/world.js"></script>
+<script type="module">
+import { decodeShare } from './js/community.js';
+const out = document.getElementById('out');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const hm = sec => `${Math.floor(sec / 3600)}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')}`;
+
+function draw(cv, pts) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, R = Math.PI / 180;
+  const merc = lat => Math.log(Math.tan(Math.PI / 4 + lat * R / 2)) / R;
+  let x0 = Math.min(...pts.map(p => p[1])), x1 = Math.max(...pts.map(p => p[1])), y0 = Math.min(...pts.map(p => merc(p[0]))), y1 = Math.max(...pts.map(p => merc(p[0])));
+  const pad = Math.max(1.5, (x1 - x0) * .15, (y1 - y0) * .15); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  const s = Math.min(W / (x1 - x0), H / (y1 - y0)), ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
+  const P = (lat, lon) => [ox + (lon - x0) * s, H - oy - (merc(lat) - y0) * s];
+  g.fillStyle = '#0b1018'; g.fillRect(0, 0, W, H);
+  g.beginPath();
+  for (const c of (globalThis.STRATOS_WORLD || { countries: [] }).countries) for (const r of c.p) { for (let i = 0; i < r.length; i += 2) { const [x, y] = P(r[i + 1], r[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); }
+  g.fillStyle = '#141c27'; g.fill(); g.strokeStyle = 'rgba(140,170,200,.25)'; g.lineWidth = 1.5; g.stroke();
+  g.beginPath(); pts.forEach((p, i) => { const [x, y] = P(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = 'rgba(76,155,255,.9)'; g.shadowBlur = 16; g.strokeStyle = '#4c9bff'; g.lineWidth = 5; g.stroke(); g.shadowBlur = 0;
+  for (const p of [pts[0], pts.at(-1)]) { const [x, y] = P(p[0], p[1]); g.beginPath(); g.arc(x, y, 8, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#4c9bff'; g.stroke(); }
+}
+
+try {
+  const token = location.hash.slice(1);
+  if (!token) throw new Error('This link has no flight in it.');
+  const d = await decodeShare(token);
+  document.title = `${d.d || '?'} → ${d.a || '?'} · Stratos`;
+  const vs = d.vs == null ? '—' : `${d.vs} fpm`;
+  out.innerHTML = `<h1>${esc(d.d || '?')} → ${esc(d.a || '?')}</h1>
+    <div class="sub">${esc([d.c, d.t, d.r].filter(Boolean).join(' · '))}${d.s ? ' · ' + new Date(d.s).toUTCString().slice(5, 16) : ''}</div>
+    <canvas id="map" width="1440" height="820" role="img" aria-label="Map of the flown route"></canvas>
+    <div class="stats">
+      <div class="stat"><span>Flight time</span><b>${d.du ? hm(d.du) : '—'}</b></div>
+      <div class="stat"><span>Distance</span><b>${d.nm ? d.nm + ' nm' : '—'}</b></div>
+      <div class="stat"><span>Max altitude</span><b>${d.mx ? 'FL' + String(d.mx * 1).padStart(3, '0') : '—'}</b></div>
+      <div class="stat"><span>Landing</span><b style="color:${d.vs != null && d.vs >= -150 ? 'var(--green)' : 'inherit'}">${vs}</b></div>
+    </div>`;
+  if (d.p.length > 1) draw(document.getElementById('map'), d.p); else document.getElementById('map').remove();
+} catch (e) {
+  out.innerHTML = `<p class="err">${esc(e.message || 'This flight link could not be opened.')}</p>`;
+}
+</script>
+</body>
+</html>
