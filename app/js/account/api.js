@@ -107,6 +107,7 @@ export function rememberUser(user) {
       localStorage.setItem(USER_KEY, JSON.stringify({
         username: user.username || '',
         email: user.email || '',
+        proUntil: Number(user.proUntil) || 0, // display only; the server enforces Pro
       }));
     } else {
       localStorage.removeItem(USER_KEY);
