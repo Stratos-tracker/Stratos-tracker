@@ -1,0 +1,52 @@
+/* Cloudflare Pages Functions entry for /api/*. Runs the same Vercel-style handlers in ../../../api
+   unchanged, through a small req/res shim, so the site behaves the same on either host. */
+import sigmets from '../../../api/_sigmets.js';
+import chart from '../../../api/chart.js';
+import charts from '../../../api/charts.js';
+import download from '../../../api/download.js';
+import ourairports from '../../../api/ourairports.js';
+import photo from '../../../api/photo.js';
+import procedures from '../../../api/procedures.js';
+import runways from '../../../api/runways.js';
+import sectors from '../../../api/sectors.js';
+import traffic from '../../../api/traffic.js';
+import weather from '../../../api/weather.js';
+import winds from '../../../api/winds.js';
+
+const HANDLERS = { chart, charts, download, ourairports, photo, procedures, runways, sectors, traffic, weather, winds, _sigmets: sigmets };
+
+export async function onRequest(ctx) {
+  const url = new URL(ctx.request.url);
+  let name = url.pathname.replace(/^\/api\/?/, '').split('/')[0];
+  // vercel.json rewrite: /api/sigmets → /api/weather?type=sigmets
+  if (name === 'sigmets') { name = 'weather'; url.searchParams.set('type', 'sigmets'); }
+  const handler = HANDLERS[name];
+  if (!handler) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+
+  // CIFP files are static assets here, not files on disk.
+  globalThis.STRATOS_READ_CIFP = async code => {
+    const r = await ctx.env.ASSETS.fetch(new URL(`/navdata/cifp/${code}.json`, url));
+    if (!r.ok) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+    return r.text();
+  };
+
+  const query = {};
+  for (const [k, v] of url.searchParams) query[k] = k in query ? [].concat(query[k], v) : v;
+  const req = { method: ctx.request.method, query, headers: Object.fromEntries(ctx.request.headers), url: url.pathname + url.search };
+
+  const headers = new Headers();
+  let body = null, done;
+  const finished = new Promise(r => { done = r; });
+  const res = {
+    statusCode: 200,
+    setHeader(k, v) { headers.set(k, Array.isArray(v) ? v.join(', ') : String(v)); return res; },
+    getHeader(k) { return headers.get(k); },
+    status(c) { res.statusCode = c; return res; },
+    json(b) { if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json; charset=utf-8'); body = JSON.stringify(b); done(); return res; },
+    send(b) { body = b; done(); return res; },
+    end(b) { body = b == null ? null : b; done(); return res; },
+  };
+  await Promise.race([handler(req, res).then(() => done()), finished]);
+  await finished;
+  return new Response(body, { status: res.statusCode, headers });
+}

@@ -17,10 +17,11 @@ import { fileURLToPath } from 'node:url';
 
 // Vercel runs from the project root; a local server may be started from any
 // folder, so the dataset beside this file is used when the cwd has none.
-const DATA_DIR = [
-  path.join(process.cwd(), 'navdata', 'cifp'),
-  fileURLToPath(new URL('../navdata/cifp', import.meta.url)),
-].find(dir => existsSync(dir)) || path.join(process.cwd(), 'navdata', 'cifp');
+// On Cloudflare there is no disk: the Pages adapter sets STRATOS_READ_CIFP and import.meta.url may not be a file URL.
+let DATA_DIR = path.join(process.cwd(), 'navdata', 'cifp');
+try {
+  DATA_DIR = [DATA_DIR, fileURLToPath(new URL('../navdata/cifp', import.meta.url))].find(dir => existsSync(dir)) || DATA_DIR;
+} catch (_) { /* not a file system */ }
 const CODE = /^[A-Z0-9]{4}$/;
 
 /* Vercel hands the handler a plain ServerResponse; the local dev server hands
@@ -41,8 +42,9 @@ function json(res, status, body, cache) {
 }
 
 async function readAirport(code) {
-  const file = path.join(DATA_DIR, `${code}.json`);
-  const text = await fs.readFile(file, 'utf8');
+  const text = globalThis.STRATOS_READ_CIFP
+    ? await globalThis.STRATOS_READ_CIFP(code)
+    : await fs.readFile(path.join(DATA_DIR, `${code}.json`), 'utf8');
   const payload = JSON.parse(text);
   if (!payload || payload.ok !== true) throw new Error('malformed');
   return payload;
