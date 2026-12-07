@@ -545,6 +545,8 @@ jobs:
 
       # Tell the Discord server. A missing secret or a Discord outage never fails the release.
       - name: Announce on Discord
+        # A release commit with [skip discord] in its message is published quietly.
+        if: ${{ !contains(github.event.head_commit.message, '[skip discord]') }}
         continue-on-error: true
         env:
           DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}

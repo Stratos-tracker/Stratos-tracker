@@ -1148,6 +1148,10 @@ function renderProfileTab() {
         <input type="checkbox" id="p-leaderboard" onchange="setLeaderboardOptIn(this.checked)" style="width:auto">
         <span>Show my username on the monthly leaderboard <span id="p-leaderboard-note" style="color:var(--mut);font-size:12px"></span></span>
       </label>
+      <label style="display:flex;align-items:center;gap:10px;margin-top:10px;cursor:pointer">
+        <input type="checkbox" id="p-publiclive" onchange="setPublicLive(this.checked)" style="width:auto">
+        <span>Show my flight on the Stratos traffic map <span style="color:var(--mut);font-size:12px">(callsign, type, route and position; never your registration)</span></span>
+      </label>
     </div>
 
     <div class="section" style="margin-top:12px">
@@ -1190,8 +1194,13 @@ async function fillCommunity() {
   const c = await community(), a = await account(), box = document.getElementById('p-leaderboard'), note = document.getElementById('p-leaderboard-note');
   const hook = document.getElementById('p-discord'); if (hook) hook.value = c.discordWebhook();
   if (!box) return;
-  if (!a.savedToken()) { box.disabled = true; note.textContent = '(sign in to take part)'; return; }
-  try { const { prefs } = await a.getPrefs(); box.checked = Boolean(prefs && prefs.leaderboard); } catch (_) { note.textContent = '(could not reach your account)'; }
+  if (!a.savedToken()) { box.disabled = true; const pub = document.getElementById('p-publiclive'); if (pub) pub.disabled = true; note.textContent = '(sign in to take part)'; return; }
+  const pub = document.getElementById('p-publiclive');
+  try { const { prefs } = await a.getPrefs(); box.checked = Boolean(prefs && prefs.leaderboard); if (pub) pub.checked = Boolean(prefs && prefs.publicLive); } catch (_) { note.textContent = '(could not reach your account)'; }
+}
+async function setPublicLive(on) {
+  try { const a = await account(); const { prefs } = await a.getPrefs(); await a.putPrefs({ ...(prefs || {}), publicLive: on ? 1 : 0 }); showToast(on ? 'Your flight shows on the Stratos traffic map.' : 'Your flight is off the Stratos traffic map.'); }
+  catch (e) { showToast('Could not update your account: ' + (e.message || e)); document.getElementById('p-publiclive').checked = !on; }
 }
 async function setLeaderboardOptIn(on) {
   try { const a = await account(); const { prefs } = await a.getPrefs(); await a.putPrefs({ ...(prefs || {}), leaderboard: on ? 1 : 0 }); showToast(on ? 'You are on the leaderboard.' : 'You are off the leaderboard.'); }

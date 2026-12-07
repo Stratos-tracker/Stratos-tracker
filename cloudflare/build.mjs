@@ -2,6 +2,7 @@
 // Deploy: cd cloudflare && npx wrangler pages deploy public --project-name stratos-tracker
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const OUT = path.join(ROOT, 'cloudflare', 'public');
@@ -12,6 +13,15 @@ const copy = rel => { const src = path.join(ROOT, rel); if (fs.existsSync(src)) 
 ['index.html', 'logbook.html', 'weather.html', 'robots.txt', 'sitemap.xml', 'logo.png', 'images', 'app', 'data', 'navdata/cifp']
   .forEach(copy);
 for (const f of fs.readdirSync(ROOT)) if (/^google.*\.html$/.test(f)) copy(f);
+
+// The desktop app's web update manifest, hashed before the analytics tag goes in
+// (the app strips the tag from what it downloads, so the hashes match its copy).
+{
+  const { buildManifest } = createRequire(import.meta.url)('../electron-webupdate.cjs');
+  const version = (fs.readFileSync(path.join(ROOT, 'app/js/lib/version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
+  const shell = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+  fs.writeFileSync(path.join(OUT, 'app', 'web-manifest.json'), JSON.stringify(buildManifest(path.join(OUT, 'app'), { version, shell })));
+}
 
 // Google Analytics (consent-gated) on every hosted page; the desktop app's copy stays without it.
 const TAG = '<script src="/app/analytics.js" defer></script>';

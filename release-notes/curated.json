@@ -1,4 +1,22 @@
 {
+  "2.4.22": {
+    "summary": "Multi-source live traffic, including other Stratos pilots, and desktop updates that arrive with a reload instead of a reinstall.",
+    "changelog": {
+      "features": [
+        "Pick as many traffic sources as you like at once: VATSIM, IVAO, adsb.fi, adsb.lol, OpenSky and Stratos.",
+        "Stratos traffic: see other Stratos pilots who chose to share their flight. Turn it on for yours in Flights → Community.",
+        "Desktop updates now download in the background and apply with a reload. No more reinstalling for every release."
+      ],
+      "improvements": [
+        "The traffic panel is simpler: the separate Trails layer is gone. A selected aircraft still shows its own trail."
+      ],
+      "fixes": [],
+      "performance": [],
+      "ui": [],
+      "compatibility": [],
+      "other": []
+    }
+  },
   "2.4.21": {
     "summary": "A new Night chart and a cleaner, more professional look, Stratos Pro (free while it launches) and Google Analytics with your consent.",
     "changelog": {
@@ -302,27 +320,6 @@
       ],
       "compatibility": [],
       "other": []
-    }
-  },
-  "2.2.4": {
-    "summary": "A new performance calculator: V1/VR/V2, FLEX and flaps for takeoff, VAPP, autobrake and stopping point for landing, drawn on a to-scale runway. Weight & Balance uplinks its weights to it.",
-    "changelog": {
-      "features": [
-        "Performance: takeoff speeds, FLEX or assumed temperature and the best flap setting; landing VAPP, autobrake and stopping distance with the 1.15 factor.",
-        "A to-scale runway diagram with V1 and VR, the 35 ft and stop flags, the stopping distance and the runway margin.",
-        "Weight & Balance can uplink its takeoff and landing weights to Performance."
-      ],
-      "improvements": [
-        "Performance profiles for the A319, A320, A320neo, A330-900, A350-900, A380, 737-800, 737 MAX 8 and 787-9.",
-        "Results update as you type, with a wind compass, weight gauge and density altitude."
-      ],
-      "fixes": [],
-      "performance": [],
-      "ui": [],
-      "compatibility": [],
-      "other": [
-        "Speeds and distances are Stratos estimates for simulator use, not certified performance."
-      ]
     }
   },
   "2.2.5": {

@@ -3,53 +3,48 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.21",
+    "version": "2.4.22",
     "releasedAt": "2026-12-07",
     "severity": "normal",
-    "summary": "A new Night chart and a cleaner, more professional look, Stratos Pro (free while it launches) and Google Analytics with your consent.",
+    "summary": "Multi-source live traffic, including other Stratos pilots, and desktop updates that arrive with a reload instead of a reinstall.",
     "changelog": {
       "features": [
-        "A new default Night chart: a dark, quiet vector map that keeps airways, airports and traffic easy to read.",
-        "Stratos Pro is coming: Route Finder, Performance, Weight & Balance, Fuel, Cabin, the App Store apps and live aircraft on charts. All of it stays free while Pro launches."
+        "Pick as many traffic sources as you like at once: VATSIM, IVAO, adsb.fi, adsb.lol, OpenSky and Stratos.",
+        "Stratos traffic: see other Stratos pilots who chose to share their flight. Turn it on for yours in Flights → Community.",
+        "Desktop updates now download in the background and apply with a reload. No more reinstalling for every release."
       ],
       "improvements": [
-        "The tracking card now shows your SID and STAR beside each runway, straight from your SimBrief plan.",
-        "A cleaner, more professional look with the Inter typeface across the app.",
-        "Satellite and Terrain imagery are graded darker so labels and routes stand out.",
-        "Website updates now reach you on your next visit instead of up to four hours later."
+        "The traffic panel is simpler: the separate Trails layer is gone. A selected aircraft still shows its own trail."
       ],
       "fixes": [],
       "performance": [],
       "ui": [],
       "compatibility": [],
-      "other": [
-        "Stratos asks once whether it may use Google Analytics to see which features pilots use. Nothing is sent if you decline."
-      ]
-    },
-    "downloads": {
-      "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-Setup.exe",
-        "sha256": "395914db3f445d68c65241ce8b5e493bdc5181bbc86dd6d2dd11fa631e8feace",
-        "size": 119786553
-      },
-      "mac-arm64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-2.4.21-mac-arm64.dmg",
-        "sha256": "0bf6323a932b5553721e82e68721bf18d90d42bef261c9a980b602701159a848",
-        "size": 138007653
-      },
-      "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-2.4.21-mac-x64.dmg",
-        "sha256": "e58a06c19ae5ec970c519f0b02a0e265c4f0f0d3590797d96c972b26bb4b342f",
-        "size": 143410198
-      },
-      "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-2.4.21-linux-x64.AppImage",
-        "sha256": "5e255876b34f83778e2262b7e05e6770254afd914ecb7ed11f9909f7edfa8db1",
-        "size": 161047566
-      }
+      "other": []
     }
   },
   "releases": [
+    {
+      "version": "2.4.22",
+      "releasedAt": "2026-12-07",
+      "severity": "normal",
+      "summary": "Multi-source live traffic, including other Stratos pilots, and desktop updates that arrive with a reload instead of a reinstall.",
+      "changelog": {
+        "features": [
+          "Pick as many traffic sources as you like at once: VATSIM, IVAO, adsb.fi, adsb.lol, OpenSky and Stratos.",
+          "Stratos traffic: see other Stratos pilots who chose to share their flight. Turn it on for yours in Flights → Community.",
+          "Desktop updates now download in the background and apply with a reload. No more reinstalling for every release."
+        ],
+        "improvements": [
+          "The traffic panel is simpler: the separate Trails layer is gone. A selected aircraft still shows its own trail."
+        ],
+        "fixes": [],
+        "performance": [],
+        "ui": [],
+        "compatibility": [],
+        "other": []
+      }
+    },
     {
       "version": "2.4.21",
       "releasedAt": "2026-12-07",
@@ -1313,52 +1308,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.5/Stratos-2.2.5-linux-x64.AppImage",
           "sha256": "e09f52f4f404947adccf316bc9084a4a59ba5585fe7d6be3556fd24f79d60433",
           "size": 158938338
-        }
-      }
-    },
-    {
-      "version": "2.2.4",
-      "releasedAt": "2026-11-15",
-      "severity": "normal",
-      "summary": "A new performance calculator: V1/VR/V2, FLEX and flaps for takeoff, VAPP, autobrake and stopping point for landing, drawn on a to-scale runway. Weight & Balance uplinks its weights to it.",
-      "changelog": {
-        "features": [
-          "Performance: takeoff speeds, FLEX or assumed temperature and the best flap setting; landing VAPP, autobrake and stopping distance with the 1.15 factor.",
-          "A to-scale runway diagram with V1 and VR, the 35 ft and stop flags, the stopping distance and the runway margin.",
-          "Weight & Balance can uplink its takeoff and landing weights to Performance."
-        ],
-        "improvements": [
-          "Performance profiles for the A319, A320, A320neo, A330-900, A350-900, A380, 737-800, 737 MAX 8 and 787-9.",
-          "Results update as you type, with a wind compass, weight gauge and density altitude."
-        ],
-        "fixes": [],
-        "performance": [],
-        "ui": [],
-        "compatibility": [],
-        "other": [
-          "Speeds and distances are Stratos estimates for simulator use, not certified performance."
-        ]
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.4/Stratos-Setup.exe",
-          "sha256": "4eadb9d8a137861daa82e9aff54076d3d61cb92635588ac1bec96d0b46d9bf32",
-          "size": 119003159
-        },
-        "mac-arm64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.4/Stratos-2.2.4-mac-arm64.dmg",
-          "sha256": "c8013404725c18cc58117c8f76e208fbcf9a8f7f3cffe3a82fa855153f74519f",
-          "size": 137537622
-        },
-        "mac-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.4/Stratos-2.2.4-mac-x64.dmg",
-          "sha256": "bea97e3c0b85ad2e040fe81203ebcc62707e1c228e6e959217333daab5672d28",
-          "size": 143009740
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.4/Stratos-2.2.4-linux-x64.AppImage",
-          "sha256": "a225ba9bd5cc319e33b51160d20f00f1de5bb353a0bb43f64b27481bac4faf7a",
-          "size": 158939220
         }
       }
     }

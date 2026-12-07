@@ -1,60 +1,32 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.21",
+  "latestVersion": "2.4.22",
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-07",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-Setup.exe",
-      "sha256": "395914db3f445d68c65241ce8b5e493bdc5181bbc86dd6d2dd11fa631e8feace",
-      "size": 119786553
-    },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-2.4.21-mac-arm64.dmg",
-      "sha256": "0bf6323a932b5553721e82e68721bf18d90d42bef261c9a980b602701159a848",
-      "size": 138007653
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-2.4.21-mac-x64.dmg",
-      "sha256": "e58a06c19ae5ec970c519f0b02a0e265c4f0f0d3590797d96c972b26bb4b342f",
-      "size": 143410198
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.21/Stratos-2.4.21-linux-x64.AppImage",
-      "sha256": "5e255876b34f83778e2262b7e05e6770254afd914ecb7ed11f9909f7edfa8db1",
-      "size": 161047566
-    }
-  },
-  "summary": "A new Night chart and a cleaner, more professional look, Stratos Pro (free while it launches) and Google Analytics with your consent.",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "Multi-source live traffic, including other Stratos pilots, and desktop updates that arrive with a reload instead of a reinstall.",
   "reason": "",
   "releaseNotes": [
-    "A new default Night chart: a dark, quiet vector map that keeps airways, airports and traffic easy to read.",
-    "Stratos Pro is coming: Route Finder, Performance, Weight & Balance, Fuel, Cabin, the App Store apps and live aircraft on charts. All of it stays free while Pro launches.",
-    "The tracking card now shows your SID and STAR beside each runway, straight from your SimBrief plan.",
-    "A cleaner, more professional look with the Inter typeface across the app.",
-    "Satellite and Terrain imagery are graded darker so labels and routes stand out.",
-    "Website updates now reach you on your next visit instead of up to four hours later.",
-    "Stratos asks once whether it may use Google Analytics to see which features pilots use. Nothing is sent if you decline."
+    "Pick as many traffic sources as you like at once: VATSIM, IVAO, adsb.fi, adsb.lol, OpenSky and Stratos.",
+    "Stratos traffic: see other Stratos pilots who chose to share their flight. Turn it on for yours in Flights → Community.",
+    "Desktop updates now download in the background and apply with a reload. No more reinstalling for every release.",
+    "The traffic panel is simpler: the separate Trails layer is gone. A selected aircraft still shows its own trail."
   ],
   "notes": {
     "features": [
-      "A new default Night chart: a dark, quiet vector map that keeps airways, airports and traffic easy to read.",
-      "Stratos Pro is coming: Route Finder, Performance, Weight & Balance, Fuel, Cabin, the App Store apps and live aircraft on charts. All of it stays free while Pro launches."
+      "Pick as many traffic sources as you like at once: VATSIM, IVAO, adsb.fi, adsb.lol, OpenSky and Stratos.",
+      "Stratos traffic: see other Stratos pilots who chose to share their flight. Turn it on for yours in Flights → Community.",
+      "Desktop updates now download in the background and apply with a reload. No more reinstalling for every release."
     ],
     "improvements": [
-      "The tracking card now shows your SID and STAR beside each runway, straight from your SimBrief plan.",
-      "A cleaner, more professional look with the Inter typeface across the app.",
-      "Satellite and Terrain imagery are graded darker so labels and routes stand out.",
-      "Website updates now reach you on your next visit instead of up to four hours later."
+      "The traffic panel is simpler: the separate Trails layer is gone. A selected aircraft still shows its own trail."
     ],
     "fixes": [],
     "performance": [],
     "ui": [],
     "compatibility": [],
-    "other": [
-      "Stratos asks once whether it may use Google Analytics to see which features pilots use. Nothing is sent if you decline."
-    ]
+    "other": []
   }
 }

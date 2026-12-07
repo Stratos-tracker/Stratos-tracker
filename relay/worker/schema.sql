@@ -86,3 +86,18 @@ CREATE TABLE IF NOT EXISTS live_tickets (
 );
 
 CREATE INDEX IF NOT EXISTS users_stripe_customer ON users(stripe_customer);
+
+CREATE TABLE IF NOT EXISTS live_public (
+  user_id    TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  callsign   TEXT NOT NULL DEFAULT '',
+  type       TEXT NOT NULL DEFAULT '',
+  dep        TEXT NOT NULL DEFAULT '',
+  dest       TEXT NOT NULL DEFAULT '',
+  lat        REAL NOT NULL,
+  lon        REAL NOT NULL,
+  alt        REAL,
+  gs         REAL,
+  hdg        REAL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS live_public_updated ON live_public(updated_at);

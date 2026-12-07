@@ -162,6 +162,17 @@ export function cleanSnapshot(body) {
   return snapshot;
 }
 
+/** The fields of a live snapshot that an opted-in pilot shares on the public map, or null. */
+export function publicLiveRow(snap) {
+  const t = snap && snap.telemetry, n = v => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null);
+  const lat = n(t && t.lat), lon = n(t && t.lon);
+  if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const s = (v, max) => String(v || '').replace(/[^\w\- ]/g, '').slice(0, max).toUpperCase();
+  const a = snap.aircraft || {}, r = snap.route || {};
+  return { callsign: s(snap.callsign, 16), type: s(a.icao || a.type, 8), dep: s(r.dep, 8), dest: s(r.dest, 8),
+    lat, lon, alt: n(t.alt), gs: n(t.gs), hdg: n(t.trk != null ? t.trk : t.hdg) };
+}
+
 export class AccountLive {
   constructor(state, env) {
     this.state = state;

@@ -39,7 +39,9 @@ test('the map offers the new layers and keeps their state', () => {
     assert.ok(page.includes(`${key}:!!L.${key}`), `${label} is remembered`);
   }
   assert.match(page, /drawFaaCharts\(\);drawAirspaces\(\);drawWeather\(\);drawDayNight\(\);drawAirportWx\(\);/, 'FAA charts and airspaces under the weather, stations on top');
-  assert.match(page, /<option value="ivao">IVAO/, 'IVAO is a traffic source');
+  for (const id of ['vatsim', 'ivao', 'adsbfi', 'adsblol', 'opensky', 'stratos']) assert.ok(page.includes(`['${id}',`), `${id} is a traffic source`);
+  assert.match(page, /TRS\.add\(id\);else TRS\.delete\(id\)/, 'several sources can be on at once');
+  assert.ok(!page.includes('data-l="trl"'), 'the all-trails layer is gone');
   assert.match(page, /window\.VATSIM\.parseIvaoPilots\(feed\)/);
   assert.ok(page.includes('FAA Aeronautical Information Services (public domain)'), 'the charts are credited');
 });

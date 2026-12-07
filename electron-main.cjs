@@ -5,6 +5,8 @@ const http = require('node:http');
 const net = require('node:net');
 const { spawn, spawnSync } = require('node:child_process');
 const crypto = require('node:crypto');
+const { pathToFileURL, fileURLToPath } = require('node:url');
+const { createWebUpdater } = require('./electron-webupdate.cjs');
 
 // Optional at runtime: a build that somehow shipped without the dependency still
 // opens, it just cannot update itself.
@@ -38,6 +40,58 @@ const LAUNCH_RECHECK_MS = 20 * 60 * 1000;
 const LAUNCH_WINDOW_MS = 10 * 60 * 1000;
 
 let mainWindow = null;
+
+// ── Web updates ──────────────────────────────────────────────────────
+// The pages come from the newest verified copy of the site's /app/ (see
+// electron-webupdate.cjs), so a deploy is a reload, not a reinstall. Only a
+// packaged build updates itself; `npm start` always runs the checkout's files.
+// STRATOS_WEB_UPDATES=0 turns it off.
+const WEB_UPDATES = process.env.STRATOS_WEB_UPDATES !== '0' && (app.isPackaged || process.env.STRATOS_WEB_UPDATES === '1');
+const WEB_CHECK_MS = 30 * 60 * 1000;
+let webUpdater = null;
+let webLoaded = null; // { root, version, build } the window is showing
+let webReady = null;  // a verified copy waiting for a reload
+function webUpdates() {
+  if (!webUpdater) webUpdater = createWebUpdater({ dir: path.join(app.getPath('userData'), 'web'), bundled: path.join(__dirname, 'app'), shellVersion: app.getVersion(), log: line => note(line) });
+  return webUpdater;
+}
+function pageRoot() {
+  if (!webLoaded) webLoaded = WEB_UPDATES ? webUpdates().current() : { root: path.join(__dirname, 'app'), version: app.getVersion(), build: '' };
+  return webLoaded;
+}
+let webChecking = false;
+async function checkWebUpdate() {
+  if (!WEB_UPDATES || webChecking) return;
+  webChecking = true;
+  try {
+    const ready = await webUpdates().check(pageRoot().root);
+    if (ready) {
+      webReady = ready;
+      webUpdates().cleanup(pageRoot().root, ready.root);
+      for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send('webupdate:ready', { version: ready.version });
+    }
+  } catch (error) {
+    note(`Web update skipped: ${error && error.message ? error.message : error}`);
+  } finally {
+    webChecking = false;
+  }
+}
+/** Reload the window from the staged copy, on the same page it was showing. */
+function applyWebUpdate() {
+  if (!webReady || !mainWindow || mainWindow.isDestroyed()) return false;
+  const from = pageRoot().root;
+  let rel = 'index.html', hash = '';
+  try {
+    const url = new URL(mainWindow.webContents.getURL());
+    hash = url.hash.replace(/^#/, '');
+    const r = path.relative(from, fileURLToPath(url));
+    if (r && !r.startsWith('..') && !path.isAbsolute(r) && fs.existsSync(path.join(webReady.root, r))) rel = r;
+  } catch (_) { /* not a file page; open the map */ }
+  webLoaded = { root: webReady.root, version: webReady.version, build: webReady.build };
+  webReady = null;
+  mainWindow.loadURL(pathToFileURL(path.join(webLoaded.root, rel)).href + (hash ? '#' + hash : ''));
+  return true;
+}
 let bridgeChild = null;
 let bridgeOwned = false;
 let bridgeStarting = false;
@@ -397,7 +451,8 @@ function writeSmokeReceipt(payload, exitCode) {
 function updateStatus() {
   return {
     supported: Boolean(app.isPackaged && autoUpdater),
-    currentVersion: app.getVersion(),
+    currentVersion: pageRoot().version,
+    shellVersion: app.getVersion(),
     downloaded: Boolean(updateState.downloadedVersion),
     version: updateState.downloadedVersion || updateState.availableVersion || app.getVersion(),
     availableVersion: updateState.availableVersion,
@@ -568,7 +623,7 @@ function createWindow() {
 
   const window = mainWindow;
   const contents = window.webContents;
-  const index = path.join(__dirname, 'app', 'index.html');
+  const index = path.join(pageRoot().root, 'index.html');
 
   contents.on('before-input-event', (event, input) => {
     if (input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && String(input.key).toLowerCase() === 'i'))) {
@@ -646,6 +701,8 @@ ipcMain.handle('bridge:stop', async () => {
   return { ok: true };
 });
 ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('webupdate:status', () => ({ enabled: WEB_UPDATES, version: pageRoot().version, shellVersion: app.getVersion(), ready: webReady ? webReady.version : null }));
+ipcMain.handle('webupdate:apply', () => applyWebUpdate());
 ipcMain.handle('bridge:diagnostics', () => diagnostics());
 
 // ── Premium entitlement ──────────────────────────────────────────────
@@ -890,8 +947,13 @@ if (!gotLock) {
 
     setState('starting', 'Starting the simulator bridge…');
     startBridge();
+    if (WEB_UPDATES) webUpdates().cleanup(pageRoot().root);
     createWindow();
     startAutoUpdate();
+    if (WEB_UPDATES) {
+      setTimeout(checkWebUpdate, 5000).unref?.();
+      setInterval(checkWebUpdate, WEB_CHECK_MS).unref?.();
+    }
     clearInterval(probeTimer);
     probeTimer = setInterval(async () => {
       if (quitting) return;

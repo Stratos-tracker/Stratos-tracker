@@ -65,6 +65,22 @@ never touched.
 Downloads are chosen by platform: `windows`, `mac-arm64`, `mac-x64`,
 `linux-x64`, falling back to the manifest's `downloadUrl`.
 
+## Web updates (desktop, no reinstall)
+
+The desktop app's pages come from the site. Every site build publishes
+`app/web-manifest.json` (a sha256 per file, the web version and the installer
+line it was built for, e.g. `2.4`). Every 30 minutes the app downloads the files
+that changed into `<userData>/web/<build>/` and checks each one against its hash.
+It then shows **A new Stratos build is ready → Reload now**. The next launch uses
+the new copy anyway. Code is `electron-webupdate.cjs`.
+
+- A release on the same line (2.4.x on a 2.4 install) never asks for the
+  installer; it arrives this way.
+- **Bridge, `electron-main.cjs` or preload changes need the installer: bump the
+  minor (2.5.0).** A manifest for another line is ignored, so a 2.4 install
+  keeps its pages until the user installs 2.5.
+- `STRATOS_WEB_UPDATES=0` turns it off; `npm start` never updates itself.
+
 ## Publishing a release
 
 1. Bump the version in one place:

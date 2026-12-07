@@ -22,6 +22,7 @@
  */
 
 import { isStratosSubscription, priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
+import { publicLiveRow } from './live.js';
 import {
   ApiError,
   SESSION_TTL_MS,
@@ -315,7 +316,8 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     || path === '/api/live/ingest'
     || path === '/api/live/ticket'
     || path === '/api/live/ws'
-    || path === '/api/live/clear';
+    || path === '/api/live/clear'
+    || path === '/api/live/public';
   if (!isAccountPath) return null;
 
   try {
@@ -905,13 +907,40 @@ export async function handleAccountApi(request, env, url, cors = {}) {
         body: raw,
       }));
       const payload = await forwarded.json();
+      // Opted-in pilots also appear on the public Stratos traffic layer (at most one write per 10 s).
+      if (forwarded.ok && safeParse(user.prefs, {}).publicLive) {
+        const row = publicLiveRow(safeParse(raw, null));
+        if (row) {
+          const now = Date.now();
+          await db.prepare(
+            `INSERT INTO live_public (user_id, callsign, type, dep, dest, lat, lon, alt, gs, hdg, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(user_id) DO UPDATE SET callsign = excluded.callsign, type = excluded.type, dep = excluded.dep,
+               dest = excluded.dest, lat = excluded.lat, lon = excluded.lon, alt = excluded.alt, gs = excluded.gs,
+               hdg = excluded.hdg, updated_at = excluded.updated_at
+             WHERE live_public.updated_at < ?`,
+          ).bind(user.id, row.callsign, row.type, row.dep, row.dest, row.lat, row.lon, row.alt, row.gs, row.hdg, now, now - 10000).run();
+        }
+      }
       return json(forwarded.status, payload, cors);
+    }
+
+    // ── Public Stratos traffic (opt-in pilots only, last 2 minutes) ─
+    if (path === '/api/live/public' && method === 'GET') {
+      const rows = await db.prepare(
+        `SELECT u.username AS pilot, l.callsign, l.type, l.dep, l.dest, l.lat, l.lon, l.alt, l.gs, l.hdg, l.updated_at AS at
+           FROM live_public l JOIN users u ON u.id = l.user_id
+          WHERE json_extract(u.prefs, '$.publicLive') = 1 AND l.updated_at > ?
+          LIMIT 2000`,
+      ).bind(Date.now() - 120000).all();
+      return json(200, { ok: true, pilots: rows.results || [] }, { ...cors, 'Cache-Control': 'public, max-age=10' });
     }
 
     if (path === '/api/live/clear' && method === 'POST') {
       const { user } = await authenticate(request, env);
       const stub = liveStub(env, user.id);
       const forwarded = await stub.fetch(new Request('https://live.internal/clear', { method: 'POST' }));
+      await db.prepare('DELETE FROM live_public WHERE user_id = ?').bind(user.id).run();
       return json(forwarded.status, await forwarded.json(), cors);
     }
 

@@ -725,8 +725,16 @@ export function initAppUpdates({ desktop = null, installedVersion = APP_VERSION,
     document.body.appendChild(banner);
   };
 
+  // Desktop: a release on the same installer line (2.4.x on 2.4) arrives as a
+  // web update and a reload, so it never asks for the installer.
+  let web = null;
+  desktop?.getWebUpdateStatus?.().then(s => { web = s; if (s && s.ready) { state.webReady = true; notifyBuild(); } }).catch(() => {});
+  const webOff = desktop?.onWebUpdate?.(() => { state.webReady = true; notifyBuild(); });
+  const line = v => String(v || '').split('.').slice(0, 2).join('.');
+
   const announce = result => {
     if (!result || result.state !== 'available' || !result.release) return;
+    if (web && web.enabled && line(result.release.version) === line(web.shellVersion)) return;
     if (result.cached && result.error) return;
     const dismissed = readDismissed();
     if (!shouldPrompt(result.release, { installedVersion, dismissed })) return;
@@ -815,6 +823,10 @@ export function initAppUpdates({ desktop = null, installedVersion = APP_VERSION,
   };
 
   const applyBuild = async () => {
+    if (state.webReady && desktop?.applyWebUpdate) {
+      state.webReady = false;
+      if (await desktop.applyWebUpdate().catch(() => false)) return;
+    }
     if (state.registration?.waiting) {
       await activateServiceWorker(state.registration);
       location.reload();
@@ -847,6 +859,7 @@ export function initAppUpdates({ desktop = null, installedVersion = APP_VERSION,
       if (state.timer) clearInterval(state.timer);
       state.timer = null;
       progressOff?.();
+      webOff?.();
     },
   };
   try { window.StratosUpdates = api; } catch (_) { /* frozen window */ }

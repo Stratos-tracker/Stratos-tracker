@@ -1273,7 +1273,7 @@ test('a clicked aircraft shows its own recorded trail, from every traffic source
   // ADS-B traffic is recorded as it polls.
   assert.match(page, /trlAdd\(o\.hx\|\|o\.id,o\.lat,o\.lon,o\.alt,400\)/, 'every polled aircraft appends a position');
   // VATSIM used to replace its objects on each refresh and record nothing.
-  const vatsim = page.slice(page.indexOf('function vatsimTraffic()'), page.indexOf('function vatsimHtml('));
+  const vatsim = page.slice(page.indexOf('function vatsimTraffic('), page.indexOf('function vatsimHtml('));
   assert.match(vatsim, /trlAdd\(p\.id,p\.lat,p\.lon,p\.alt,400\)/, 'every VATSIM pilot appends a position');
   assert.match(vatsim, /known\.get\(id\)/, 'the existing object is reused, so an open card and its trail survive a refresh');
   assert.match(vatsim, /sel\.source==src&&!out\.includes\(sel\)/, 'a selected pilot stays selectable when it leaves the view');
@@ -1288,7 +1288,7 @@ test('observed traffic positions go to the bridge, so a trail outlives the page'
   assert.match(page, /fetch\('\/traffic\/trail\?hex='\+encodeURIComponent\(key\)/, 'a clicked aircraft asks the bridge for its path');
   assert.match(page, /TRL\.set\(key,\[...older,\.\.\.have\]\)/, 'the history is prepended, never drawn out of order');
   assert.match(page, /if\(best\.k=='trf'\)\{best\._trackAt=Date\.now\(\);tk=true;setFol\(false\);trafficBackfill\(best\)/, 'a tap on an aircraft backfills its trail');
-  assert.match(page, /if\(best\.source=='vatsim'\)loadVatsim\(\)\.then\(vatsimTraffic\)/, 'a VATSIM selection refreshes its filed route');
+  assert.match(page, /if\(best\.source=='vatsim'\|\|best\.source=='ivao'\)refreshNets\(\)\}/, 'a VATSIM or IVAO selection refreshes its filed route');
   assert.match(page, /trafficPost\(\)\}$/m, 'the VATSIM refresh posts the positions it just saw');
 });
 
