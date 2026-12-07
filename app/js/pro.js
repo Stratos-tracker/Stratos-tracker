@@ -9,6 +9,10 @@ export const PRO_APPS = new Set(['routes', 'performance', 'weightbalance', 'fuel
 export const PRICES = { monthly: '$4.99', yearly: '$34.99' };
 
 export const isPro = (user = savedUser()) => Boolean(user && Number(user.proUntil) > Date.now());
+/** Payments are not open yet, so Pro features are free for everyone. Set true to lock them again. */
+export const PRO_LOCKED = false;
+/** Whether this pilot can use Pro features right now. */
+export const hasPro = () => !PRO_LOCKED || isPro();
 export const needsPro = app => Boolean(app && (app.store || PRO_APPS.has(app.id)));
 
 /** Refreshes the cached account (and so Pro status) in the background. */

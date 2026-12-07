@@ -28,7 +28,7 @@ import {
 import { inferPhase } from '../lib/checklists.js';
 import { MiniMap } from '../minimap.js';
 import { licenceFor, accessFor } from '../lib/chartdir.js';
-import { isPro } from '../pro.js';
+import { hasPro } from '../pro.js';
 import { chartCoverage } from '../lib/chartproviders.js';
 import {
   chartCacheKey, isPdfBytes, officialChartUrl, readChartCache,
@@ -799,7 +799,7 @@ export async function mount(root, ctx) {
   async function syncOwnship() {
     const v = viewer;
     // Live aircraft on charts is a Stratos Pro feature.
-    if (!v || !telemetry || !isPro()) { if (v) v.setMarker(null); return; }
+    if (!v || !telemetry || !hasPro()) { if (v) v.setMarker(null); return; }
     const code = String((selected && selected.icao) || icao).toUpperCase();
     if (!ownRefs || ownRefs.icao !== code) ownRefs = { icao: code, refs: await plateReferences(code).catch(() => new Map()) };
     const labels = await v.pageLabels();
