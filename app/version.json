@@ -1,39 +1,37 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.20",
+  "latestVersion": "2.4.21",
   "minimumSupportedVersion": "",
   "mandatory": false,
-  "releaseDate": "2026-12-04",
+  "releaseDate": "2026-12-07",
   "downloadUrl": "",
   "downloads": {},
-  "summary": "A new corner tracking card, winds aloft back online, hold-short alerts, shareable flights, Discord flight posts and a monthly leaderboard.",
+  "summary": "A new Night chart and a cleaner, more professional look, Stratos Pro (free while it launches) and Google Analytics with your consent.",
   "reason": "",
   "releaseNotes": [
-    "Share any logged flight: one click copies a link that opens your route on a map with flight time, distance, max altitude and landing rate.",
-    "Post finished flights to your own Discord server by pasting a webhook in Logbook → Profile → Community.",
-    "A monthly leaderboard in the Logbook for most hours, smoothest landing and most flights. It is opt-in and shows usernames only.",
-    "The Ground Chart warns \"HOLD SHORT\" as you approach the next holding point on your taxi route.",
-    "The live flight panel is now a compact card in the top-right corner, with a progress bar for the trip and runway and QNH for both airports.",
-    "The website runs on Cloudflare, so it stays up as more pilots join.",
-    "Winds aloft work again: NOAA retired its winds tables, so Stratos now uses the GFS forecast from Open-Meteo at the same levels."
+    "A new default Night chart: a dark, quiet vector map that keeps airways, airports and traffic easy to read.",
+    "Stratos Pro is coming: Route Finder, Performance, Weight & Balance, Fuel, Cabin, the App Store apps and live aircraft on charts. All of it stays free while Pro launches.",
+    "A cleaner, more professional look with the Inter typeface across the app.",
+    "Satellite and Terrain imagery are graded darker so labels and routes stand out.",
+    "Website updates now reach you on your next visit instead of up to four hours later.",
+    "Stratos asks once whether it may use Google Analytics to see which features pilots use. Nothing is sent if you decline."
   ],
   "notes": {
     "features": [
-      "Share any logged flight: one click copies a link that opens your route on a map with flight time, distance, max altitude and landing rate.",
-      "Post finished flights to your own Discord server by pasting a webhook in Logbook → Profile → Community.",
-      "A monthly leaderboard in the Logbook for most hours, smoothest landing and most flights. It is opt-in and shows usernames only.",
-      "The Ground Chart warns \"HOLD SHORT\" as you approach the next holding point on your taxi route."
+      "A new default Night chart: a dark, quiet vector map that keeps airways, airports and traffic easy to read.",
+      "Stratos Pro is coming: Route Finder, Performance, Weight & Balance, Fuel, Cabin, the App Store apps and live aircraft on charts. All of it stays free while Pro launches."
     ],
     "improvements": [
-      "The live flight panel is now a compact card in the top-right corner, with a progress bar for the trip and runway and QNH for both airports.",
-      "The website runs on Cloudflare, so it stays up as more pilots join."
+      "A cleaner, more professional look with the Inter typeface across the app.",
+      "Satellite and Terrain imagery are graded darker so labels and routes stand out.",
+      "Website updates now reach you on your next visit instead of up to four hours later."
     ],
-    "fixes": [
-      "Winds aloft work again: NOAA retired its winds tables, so Stratos now uses the GFS forecast from Open-Meteo at the same levels."
-    ],
+    "fixes": [],
     "performance": [],
     "ui": [],
     "compatibility": [],
-    "other": []
+    "other": [
+      "Stratos asks once whether it may use Google Analytics to see which features pilots use. Nothing is sent if you decline."
+    ]
   }
 }
