@@ -76,6 +76,28 @@
         "ui": [],
         "compatibility": [],
         "other": []
+      },
+      "downloads": {
+        "windows": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.20/Stratos-Setup.exe",
+          "sha256": "67bd221cdbbf251084dc518be6b75e769dfc259bbdd5e4158e9880ca296b1585",
+          "size": 119765309
+        },
+        "mac-arm64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.20/Stratos-2.4.20-mac-arm64.dmg",
+          "sha256": "4c905c21b17d7df25fb728f5905fb82f3b3c8de59cebd3743e50c0400b3351ad",
+          "size": 137963885
+        },
+        "mac-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.20/Stratos-2.4.20-mac-x64.dmg",
+          "sha256": "d6df88ee29d371504bde0d5199882f665ed285904abb7333ac409a3099082e06",
+          "size": 143397288
+        },
+        "linux-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.20/Stratos-2.4.20-linux-x64.AppImage",
+          "sha256": "711b05b602c3b3a042ffab42e1470b49b6244408369e6114d3e01469e52dbd12",
+          "size": 161022619
+        }
       }
     },
     {
