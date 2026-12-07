@@ -308,6 +308,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     || path === '/api/billing/checkout'
     || path === '/api/billing/portal'
     || path === '/api/billing/webhook'
+    || path === '/api/telemetry/launch'
     || path === '/api/bridge/presence'
     || path === '/api/bridge/discover'
     || path === '/api/live'
@@ -712,6 +713,23 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       const portal = await stripe(env, '/billing_portal/sessions', { customer: user.stripe_customer, return_url: `${base}/app/pro.html` })
         .catch(e => { throw new ApiError(e.status || 502, e.message); });
       return json(200, { ok: true, url: portal.url }, cors);
+    }
+
+    // ── Desktop launch → Google Analytics (Measurement Protocol) ───
+    // The app only calls this after the pilot accepted analytics; the GA secret stays here.
+    if (path === '/api/telemetry/launch' && method === 'POST') {
+      const body = await readJson(request);
+      const cid = String(body.cid || '');
+      if (!/^\d{1,12}\.\d{1,12}$/.test(cid)) throw new ApiError(400, 'Bad client id.');
+      if (env.GA_API_SECRET) {
+        await fetch(`https://www.google-analytics.com/mp/collect?measurement_id=G-YXEVM7XW7R&api_secret=${encodeURIComponent(env.GA_API_SECRET)}`, {
+          method: 'POST',
+          body: JSON.stringify({ client_id: cid, events: [{ name: 'desktop_launch', params: {
+            app_version: text(body.version, 20), platform: text(body.platform, 30), engagement_time_msec: 1,
+          } }] }),
+        }).catch(() => {});
+      }
+      return json(200, { ok: true }, cors);
     }
 
     if (path === '/api/billing/webhook' && method === 'POST') {

@@ -20,7 +20,7 @@ const tagPages = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
   if (e.isDirectory()) return tagPages(p);
   if (!e.name.endsWith('.html') || /^google/.test(e.name)) return;
   const html = fs.readFileSync(p, 'utf8');
-  if (html.includes('</head>') && !html.includes(TAG)) fs.writeFileSync(p, html.replace('</head>', TAG + '</head>'));
+  if (html.includes('</head>') && !html.includes('analytics.js"')) fs.writeFileSync(p, html.replace('</head>', TAG + '</head>'));
 });
 tagPages(OUT);
 

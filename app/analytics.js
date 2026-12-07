@@ -2,9 +2,26 @@
  * The Cloudflare build adds this script to every page of the hosted site. */
 (function () {
   var ID = 'G-YXEVM7XW7R', KEY = 'stratos.analytics';
-  if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  var desktop = location.protocol === 'file:';
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+
+  // The desktop app runs from file:, where gtag cannot keep cookies: it reports one
+  // launch per start to the account server, which forwards it to GA.
+  function launch() {
+    try { if (sessionStorage.getItem('stratos.launched')) return; sessionStorage.setItem('stratos.launched', '1'); } catch (_) {}
+    var cid; try { cid = localStorage.getItem('stratos.cid'); if (!cid) { cid = Math.floor(Math.random() * 1e9) + '.' + Math.floor(Date.now() / 1000); localStorage.setItem('stratos.cid', cid); } } catch (_) { cid = '0.' + Date.now(); }
+    var send = function (version) {
+      fetch('https://stratos-relay.jadhariri108.workers.dev/api/telemetry/launch', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cid: cid, version: String(version || ''), platform: navigator.platform || '' }),
+      }).catch(function () {});
+    };
+    var d = window.stratosDesktop;
+    if (d && d.getVersion) d.getVersion().then(send, function () { send(''); }); else send('');
+  }
 
   function load() {
+    if (desktop) return launch();
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { dataLayer.push(arguments); };
     gtag('js', new Date());
