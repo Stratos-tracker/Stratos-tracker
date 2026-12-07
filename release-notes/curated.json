@@ -303,22 +303,6 @@
       "other": []
     }
   },
-  "2.2.3": {
-    "summary": "Route Finder shows the aircraft type for every flight.",
-    "changelog": {
-      "features": [
-        "Every Route Finder flight shows its aircraft type: the exact one when that flight was seen in today’s live traffic, otherwise the airline’s typical type for the distance, marked TYPICAL."
-      ],
-      "improvements": [
-        "Choosing an aircraft in Route Finder skips flights seen today on a different type."
-      ],
-      "fixes": [],
-      "performance": [],
-      "ui": [],
-      "compatibility": [],
-      "other": []
-    }
-  },
   "2.2.4": {
     "summary": "A new performance calculator: V1/VR/V2, FLEX and flaps for takeoff, VAPP, autobrake and stopping point for landing, drawn on a to-scale runway. Weight & Balance uplinks its weights to it.",
     "changelog": {
