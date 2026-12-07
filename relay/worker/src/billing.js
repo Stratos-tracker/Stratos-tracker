@@ -69,6 +69,12 @@ export async function stripe(env, path, body) {
   return data;
 }
 
+/** True when a subscription is for a Stratos Pro price (the account sells other products too). */
+export function isStratosSubscription(env, sub) {
+  const ours = [env.STRIPE_PRICE_MONTHLY, env.STRIPE_PRICE_YEARLY].filter(Boolean);
+  return ((sub && sub.items && sub.items.data) || []).some(i => i.price && ours.includes(i.price.id));
+}
+
 export function priceFor(env, plan) {
   return plan === 'yearly' ? env.STRIPE_PRICE_YEARLY : plan === 'monthly' ? env.STRIPE_PRICE_MONTHLY : null;
 }

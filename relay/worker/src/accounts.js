@@ -21,7 +21,7 @@
  *   account's row.
  */
 
-import { priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
+import { isStratosSubscription, priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
 import {
   ApiError,
   SESSION_TTL_MS,
@@ -725,7 +725,8 @@ export async function handleAccountApi(request, env, url, cors = {}) {
         if (event.type === 'checkout.session.completed' && obj.client_reference_id && obj.customer) {
           await db.prepare('UPDATE users SET stripe_customer = ?, updated_at = ? WHERE id = ?').bind(String(obj.customer), Date.now(), String(obj.client_reference_id)).run();
         }
-        if (/^customer\.subscription\.(created|updated|deleted)$/.test(event.type) && obj.customer) {
+        // The Stripe account also sells other products (Purseward): only Stratos prices touch Pro.
+        if (/^customer\.subscription\.(created|updated|deleted)$/.test(event.type) && obj.customer && isStratosSubscription(env, obj)) {
           const until = event.type.endsWith('deleted') ? 0 : proUntilFor(obj);
           const userId = obj.metadata && obj.metadata.user_id;
           if (userId) await db.prepare('UPDATE users SET stripe_customer = COALESCE(stripe_customer, ?), pro_until = ?, updated_at = ? WHERE id = ?').bind(String(obj.customer), until, Date.now(), String(userId)).run();

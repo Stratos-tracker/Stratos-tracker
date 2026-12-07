@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { formEncode, verifyStripeSignature, proUntilFor, priceFor } from '../relay/worker/src/billing.js';
+import { formEncode, verifyStripeSignature, proUntilFor, priceFor, isStratosSubscription } from '../relay/worker/src/billing.js';
 
 const secret = 'whsec_test_secret';
 const sign = (body, t) => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}`;
@@ -26,4 +26,13 @@ test('Pro lasts until the period end only while the subscription is live', () =>
   assert.equal(proUntilFor({ status: 'canceled', current_period_end: 1_900_000_000 }), 0);
   assert.equal(priceFor({ STRIPE_PRICE_MONTHLY: 'm', STRIPE_PRICE_YEARLY: 'y' }, 'yearly'), 'y');
   assert.equal(priceFor({}, 'lifetime'), null);
+});
+
+test('only Stratos prices count: another product on the same Stripe account never grants Pro', () => {
+  const env = { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y' };
+  const sub = id => ({ items: { data: [{ price: { id } }] } });
+  assert.equal(isStratosSubscription(env, sub('price_y')), true);
+  assert.equal(isStratosSubscription(env, sub('price_purseward')), false);
+  assert.equal(isStratosSubscription(env, {}), false);
+  assert.equal(isStratosSubscription({}, sub(undefined)), false, 'unset prices match nothing');
 });
