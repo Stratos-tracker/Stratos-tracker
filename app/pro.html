@@ -75,10 +75,15 @@
 import { savedToken, savedUser } from './js/account/api.js';
 import { isPro, refreshPro, startCheckout, openPortal } from './js/pro.js';
 const status = document.getElementById('status');
+// GA events; gtag only exists after the visitor accepted analytics.
+const PLANS = { monthly: 4.99, yearly: 34.99 };
+const track = (name, plan) => window.gtag && PLANS[plan] && gtag('event', name, { currency: 'USD', value: PLANS[plan], items: [{ item_id: 'pro_' + plan, item_name: 'Stratos Pro ' + plan, price: PLANS[plan], quantity: 1 }] });
 const say = (html, err) => { status.className = 'status' + (err ? ' err' : ''); status.innerHTML = html; };
 async function render() {
   const pro = savedToken() ? await refreshPro() : false;
   if (pro) {
+    const plan = sessionStorage.getItem('stratos.proPlan');
+    if (plan && new URLSearchParams(location.search).has('done')) { sessionStorage.removeItem('stratos.proPlan'); track('purchase', plan); }
     const until = new Date(Number(savedUser().proUntil)).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
     say(`You have Stratos Pro — renews or ends on ${until}.<button type="button" id="manage">Manage subscription</button>`);
     document.getElementById('manage').onclick = () => openPortal().catch(e => say(e.message, true));
@@ -90,6 +95,7 @@ async function render() {
 }
 document.querySelectorAll('button.buy').forEach(b => b.addEventListener('click', async () => {
   if (!savedToken()) { location.href = `login.html?next=${encodeURIComponent('/app/pro.html')}`; return; }
+  track('begin_checkout', b.dataset.plan); sessionStorage.setItem('stratos.proPlan', b.dataset.plan);
   b.disabled = true; const label = b.textContent; b.textContent = 'Opening checkout…';
   try { await startCheckout(b.dataset.plan); } catch (e) { say(e.message || 'Checkout could not start.', true); b.disabled = false; b.textContent = label; }
 }));
