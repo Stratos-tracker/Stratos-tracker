@@ -13,6 +13,17 @@ const copy = rel => { const src = path.join(ROOT, rel); if (fs.existsSync(src)) 
   .forEach(copy);
 for (const f of fs.readdirSync(ROOT)) if (/^google.*\.html$/.test(f)) copy(f);
 
+// Google Analytics (consent-gated) on every hosted page; the desktop app's copy stays without it.
+const TAG = '<script src="/app/analytics.js" defer></script>';
+const tagPages = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+  const p = path.join(d, e.name);
+  if (e.isDirectory()) return tagPages(p);
+  if (!e.name.endsWith('.html') || /^google/.test(e.name)) return;
+  const html = fs.readFileSync(p, 'utf8');
+  if (html.includes('</head>') && !html.includes(TAG)) fs.writeFileSync(p, html.replace('</head>', TAG + '</head>'));
+});
+tagPages(OUT);
+
 // vercel.json → Cloudflare _headers and _redirects
 const vc = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const toCf = src => src.replace(/\(\.\*\)/g, '*').replace(/:path\*/g, '*');
