@@ -4,8 +4,24 @@
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-07",
-  "downloadUrl": "",
-  "downloads": {},
+  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-Setup.exe",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-Setup.exe",
+      "sha256": "c28b308a0c767ee941697bfba750d4a2e557736d1aa81dccbf1eee1098c37eae",
+      "size": 119790753
+    },
+    "mac-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-2.4.22-mac-x64.dmg",
+      "sha256": "999fe1adfbbb3520432aff49c9200ac91979ce8872a94b34214fd536046aadd9",
+      "size": 143422964
+    },
+    "linux-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-2.4.22-linux-x64.AppImage",
+      "sha256": "95f09e88f86f686a05d86403bd1016550203fe094fe04a5d8e0ae2fadfa3f190",
+      "size": 161051059
+    }
+  },
   "summary": "Multi-source live traffic, including other Stratos pilots, and desktop updates that arrive with a reload instead of a reinstall.",
   "reason": "",
   "releaseNotes": [
