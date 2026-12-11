@@ -4,8 +4,29 @@
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-11",
-  "downloadUrl": "",
-  "downloads": {},
+  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-Setup.exe",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-Setup.exe",
+      "sha256": "c445db150c97720654b188e536b5889a6e0d89a55904253ee2d810e9f5d4db43",
+      "size": 119213477
+    },
+    "mac-arm64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-2.4.23-mac-arm64.dmg",
+      "sha256": "1ff83949d8fc02a8d7ef895e1185afe5b39bce36c1a05c27ab900fedc029aefb",
+      "size": 137436439
+    },
+    "mac-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-2.4.23-mac-x64.dmg",
+      "sha256": "626bc05a98bf61f505caff88b74e151d0f3e1651aaaf1bb1a2b41c341a7d3913",
+      "size": 142858403
+    },
+    "linux-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-2.4.23-linux-x64.AppImage",
+      "sha256": "a34d1d752d68d005a3cf3015a5cd02057b0ceeecde59e4b37f6f8ab83f6bbd0b",
+      "size": 160485727
+    }
+  },
   "summary": "A calmer slate and blue look, airports drawn like airport diagrams, Direct-to that keeps the rest of your route, and a working ChartFox sign-in.",
   "reason": "",
   "releaseNotes": [
