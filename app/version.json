@@ -1,48 +1,47 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.22",
+  "latestVersion": "2.4.23",
   "minimumSupportedVersion": "",
   "mandatory": false,
-  "releaseDate": "2026-12-07",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-Setup.exe",
-      "sha256": "c28b308a0c767ee941697bfba750d4a2e557736d1aa81dccbf1eee1098c37eae",
-      "size": 119790753
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-2.4.22-mac-x64.dmg",
-      "sha256": "999fe1adfbbb3520432aff49c9200ac91979ce8872a94b34214fd536046aadd9",
-      "size": 143422964
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-2.4.22-linux-x64.AppImage",
-      "sha256": "95f09e88f86f686a05d86403bd1016550203fe094fe04a5d8e0ae2fadfa3f190",
-      "size": 161051059
-    }
-  },
-  "summary": "Multi-source live traffic, including other Stratos pilots, and desktop updates that arrive with a reload instead of a reinstall.",
+  "releaseDate": "2026-12-11",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "A calmer slate and blue look, airports drawn like airport diagrams, Direct-to that keeps the rest of your route, and a working ChartFox sign-in.",
   "reason": "",
   "releaseNotes": [
-    "Pick as many traffic sources as you like at once: VATSIM, IVAO, adsb.fi, adsb.lol, OpenSky and Stratos.",
-    "Stratos traffic: see other Stratos pilots who chose to share their flight. Turn it on for yours in Flights → Community.",
-    "Desktop updates now download in the background and apply with a reload. No more reinstalling for every release.",
-    "The traffic panel is simpler: the separate Trails layer is gone. A selected aircraft still shows its own trail."
+    "Airports now show as a gray area like an airport diagram chart, with flat gray pavement, thin taxiway centre lines and small gate tags.",
+    "You can delete your account yourself in Settings, Delete account.",
+    "Direct-to now skips only the waypoints before the one you pick. That waypoint and everything after it stay in your route, like a real FMS.",
+    "Aircraft on the map, globe and flight overview use new silhouettes, picked by aircraft family.",
+    "Quieter navaids on the map and flat tiles on the EFB home screen.",
+    "Clicking the map no longer leaves it stuck dragging with the mouse.",
+    "Sign in with ChartFox works again instead of showing a Not found page.",
+    "New slate and route blue colours across the map, the EFB, the phone layout and Settings.",
+    "Stratos no longer loads fonts from Google. Sign-up now asks you to confirm you are 13 or older.",
+    "The Pro page, the Terms and the Privacy Policy now spell out automatic renewal, refunds, children and how to contact us about privacy."
   ],
   "notes": {
     "features": [
-      "Pick as many traffic sources as you like at once: VATSIM, IVAO, adsb.fi, adsb.lol, OpenSky and Stratos.",
-      "Stratos traffic: see other Stratos pilots who chose to share their flight. Turn it on for yours in Flights → Community.",
-      "Desktop updates now download in the background and apply with a reload. No more reinstalling for every release."
+      "Airports now show as a gray area like an airport diagram chart, with flat gray pavement, thin taxiway centre lines and small gate tags.",
+      "You can delete your account yourself in Settings, Delete account."
     ],
     "improvements": [
-      "The traffic panel is simpler: the separate Trails layer is gone. A selected aircraft still shows its own trail."
+      "Direct-to now skips only the waypoints before the one you pick. That waypoint and everything after it stay in your route, like a real FMS.",
+      "Aircraft on the map, globe and flight overview use new silhouettes, picked by aircraft family.",
+      "Quieter navaids on the map and flat tiles on the EFB home screen."
     ],
-    "fixes": [],
+    "fixes": [
+      "Clicking the map no longer leaves it stuck dragging with the mouse.",
+      "Sign in with ChartFox works again instead of showing a Not found page."
+    ],
     "performance": [],
-    "ui": [],
-    "compatibility": [],
+    "ui": [
+      "New slate and route blue colours across the map, the EFB, the phone layout and Settings."
+    ],
+    "compatibility": [
+      "Stratos no longer loads fonts from Google. Sign-up now asks you to confirm you are 13 or older.",
+      "The Pro page, the Terms and the Privacy Policy now spell out automatic renewal, refunds, children and how to contact us about privacy."
+    ],
     "other": []
   }
 }

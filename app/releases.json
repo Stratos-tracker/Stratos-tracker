@@ -3,44 +3,66 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.22",
-    "releasedAt": "2026-12-07",
+    "version": "2.4.23",
+    "releasedAt": "2026-12-11",
     "severity": "normal",
-    "summary": "Multi-source live traffic, including other Stratos pilots, and desktop updates that arrive with a reload instead of a reinstall.",
+    "summary": "A calmer slate and blue look, airports drawn like airport diagrams, Direct-to that keeps the rest of your route, and a working ChartFox sign-in.",
     "changelog": {
       "features": [
-        "Pick as many traffic sources as you like at once: VATSIM, IVAO, adsb.fi, adsb.lol, OpenSky and Stratos.",
-        "Stratos traffic: see other Stratos pilots who chose to share their flight. Turn it on for yours in Flights → Community.",
-        "Desktop updates now download in the background and apply with a reload. No more reinstalling for every release."
+        "Airports now show as a gray area like an airport diagram chart, with flat gray pavement, thin taxiway centre lines and small gate tags.",
+        "You can delete your account yourself in Settings, Delete account."
       ],
       "improvements": [
-        "The traffic panel is simpler: the separate Trails layer is gone. A selected aircraft still shows its own trail."
+        "Direct-to now skips only the waypoints before the one you pick. That waypoint and everything after it stay in your route, like a real FMS.",
+        "Aircraft on the map, globe and flight overview use new silhouettes, picked by aircraft family.",
+        "Quieter navaids on the map and flat tiles on the EFB home screen."
       ],
-      "fixes": [],
+      "fixes": [
+        "Clicking the map no longer leaves it stuck dragging with the mouse.",
+        "Sign in with ChartFox works again instead of showing a Not found page."
+      ],
       "performance": [],
-      "ui": [],
-      "compatibility": [],
+      "ui": [
+        "New slate and route blue colours across the map, the EFB, the phone layout and Settings."
+      ],
+      "compatibility": [
+        "Stratos no longer loads fonts from Google. Sign-up now asks you to confirm you are 13 or older.",
+        "The Pro page, the Terms and the Privacy Policy now spell out automatic renewal, refunds, children and how to contact us about privacy."
+      ],
       "other": []
-    },
-    "downloads": {
-      "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-Setup.exe",
-        "sha256": "c28b308a0c767ee941697bfba750d4a2e557736d1aa81dccbf1eee1098c37eae",
-        "size": 119790753
-      },
-      "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-2.4.22-mac-x64.dmg",
-        "sha256": "999fe1adfbbb3520432aff49c9200ac91979ce8872a94b34214fd536046aadd9",
-        "size": 143422964
-      },
-      "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.22/Stratos-2.4.22-linux-x64.AppImage",
-        "sha256": "95f09e88f86f686a05d86403bd1016550203fe094fe04a5d8e0ae2fadfa3f190",
-        "size": 161051059
-      }
     }
   },
   "releases": [
+    {
+      "version": "2.4.23",
+      "releasedAt": "2026-12-11",
+      "severity": "normal",
+      "summary": "A calmer slate and blue look, airports drawn like airport diagrams, Direct-to that keeps the rest of your route, and a working ChartFox sign-in.",
+      "changelog": {
+        "features": [
+          "Airports now show as a gray area like an airport diagram chart, with flat gray pavement, thin taxiway centre lines and small gate tags.",
+          "You can delete your account yourself in Settings, Delete account."
+        ],
+        "improvements": [
+          "Direct-to now skips only the waypoints before the one you pick. That waypoint and everything after it stay in your route, like a real FMS.",
+          "Aircraft on the map, globe and flight overview use new silhouettes, picked by aircraft family.",
+          "Quieter navaids on the map and flat tiles on the EFB home screen."
+        ],
+        "fixes": [
+          "Clicking the map no longer leaves it stuck dragging with the mouse.",
+          "Sign in with ChartFox works again instead of showing a Not found page."
+        ],
+        "performance": [],
+        "ui": [
+          "New slate and route blue colours across the map, the EFB, the phone layout and Settings."
+        ],
+        "compatibility": [
+          "Stratos no longer loads fonts from Google. Sign-up now asks you to confirm you are 13 or older.",
+          "The Pro page, the Terms and the Privacy Policy now spell out automatic renewal, refunds, children and how to contact us about privacy."
+        ],
+        "other": []
+      }
+    },
     {
       "version": "2.4.22",
       "releasedAt": "2026-12-07",
@@ -1297,51 +1319,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.6/Stratos-2.2.6-linux-x64.AppImage",
           "sha256": "f509b6be6235cfa07a3eb44cf1b814e2c3bea072b97b4751b6437aeaee0e35b6",
           "size": 158934276
-        }
-      }
-    },
-    {
-      "version": "2.2.5",
-      "releasedAt": "2026-11-15",
-      "severity": "normal",
-      "summary": "A new graphite look across Stratos and an iPadOS-style EFB home screen with flight and clock widgets.",
-      "changelog": {
-        "features": [
-          "EFB home: an iPadOS-style layout with glass widgets for the flight and a UTC clock beside the app grid, and a frosted dock."
-        ],
-        "improvements": [
-          "A graphite night theme across the EFB, Flight Deck and Profile pages: neutral surfaces, one blue accent, a magenta route and tighter corners.",
-          "The Settings colour board documents the new palette."
-        ],
-        "fixes": [
-          "The phone flight panel no longer shows the heading with a doubled degree sign.",
-          "The A320 checklist no longer says Stratos does not compute performance."
-        ],
-        "performance": [],
-        "ui": [],
-        "compatibility": [],
-        "other": []
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.5/Stratos-Setup.exe",
-          "sha256": "620062969a9548929ec3e40b5b14297a25380a68be2b5b09553271af1b8419bf",
-          "size": 119006567
-        },
-        "mac-arm64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.5/Stratos-2.2.5-mac-arm64.dmg",
-          "sha256": "bde81559878ced5e4e108a5b7a46cf60444eb2148508afebf95eaff7b9d1daa1",
-          "size": 137541978
-        },
-        "mac-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.5/Stratos-2.2.5-mac-x64.dmg",
-          "sha256": "fd8d53b7e0ec62e07ba1f6bbade9e5cc04ca3c9de2c58f959f690575c0efe810",
-          "size": 143003258
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.5/Stratos-2.2.5-linux-x64.AppImage",
-          "sha256": "e09f52f4f404947adccf316bc9084a4a59ba5585fe7d6be3556fd24f79d60433",
-          "size": 158938338
         }
       }
     }
