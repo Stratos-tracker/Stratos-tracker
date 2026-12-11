@@ -341,7 +341,8 @@ test('planner: editing helpers and saved routes', () => {
   ];
   assert.deepEqual(moveWaypoint(route, 2, 1).map(p => p.id), ['A', 'C', 'B']);
   assert.deepEqual(removeWaypoint(route, 1).map(p => p.id), ['A', 'C']);
-  assert.deepEqual(directTo(route, 1).map(p => p.id), ['A', 'B']);
+  assert.deepEqual(directTo(route, 1).map(p => p.id), ['A', 'B', 'C'], 'waypoints after the target stay');
+  assert.deepEqual(directTo(route, 2).map(p => p.id), ['A', 'C'], 'waypoints before the target are skipped');
   const saved = createSavedRoute('', route);
   assert.equal(saved.name, 'A → C');
   assert.equal(renameSavedRoute(saved, 'Coast run').name, 'Coast run');

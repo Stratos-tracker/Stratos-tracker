@@ -1874,9 +1874,10 @@ requestAnimationFrame(function loop(t){
 });
 /* interaction */
 let drag=null,pinch=null;
-cv.onpointerdown=e=>{V.in=null;V.tz=null;V.anchor=null;cv.setPointerCapture(e.pointerId);drag={startX:e.clientX,startY:e.clientY,startLon:V.lon,startLat:V.lat,m:0,t:performance.now(),px:e.clientX,py:e.clientY,wp:plan&&!CH.on?wpAt(e.clientX,e.clientY):-1}};
-cv.onpointermove=e=>{if(!drag||pinch)return;const nw=performance.now();if(drag.t){const k=Math.max(1,nw-drag.t);drag.vx=(e.clientX-drag.px)/k*1000;drag.vy=(e.clientY-drag.py)/k*1000}drag.t=nw;drag.px=e.clientX;drag.py=e.clientY;const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;drag.m=Math.max(drag.m,Math.hypot(dx,dy));if(drag.wp>=0&&drag.m>4){moveWp(drag.wp,e.clientX,e.clientY);return}if(drag.m>4){setFol(false);tk=false;if(V.mode==='globe'){GV.moved=performance.now();const g=globeModule(),c=g&&g.orbitBy({lat:drag.startLat,lon:drag.startLon},dx,dy,globeR());if(c){V.lon=wrapLon(c.lon);V.lat=c.lat}}else{const c0=wpx(drag.startLon,drag.startLat,V.z),p=wun(c0[0]-dx,c0[1]-dy,V.z);V.lon=wrapLon(p[0]);V.lat=p[1]}}};
-cv.onpointerup=e=>{if(drag&&drag.wp>=0&&drag.m>4){moveWp(drag.wp,e.clientX,e.clientY);save();render();drag=null;return}if(drag&&drag.m>4&&drag.vx!=null&&performance.now()-drag.t<90)V.in=[drag.vx,drag.vy];if(drag&&drag.m<=4&&!pinch&&drag.wp>=0&&route[drag.wp]){wpIdx=drag.wp;openRouteCard({kind:'wp',index:drag.wp},e.clientX,e.clientY)}else if(drag&&drag.m<=4&&!pinch)tap(e.clientX,e.clientY);drag=null};
+cv.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;V.in=null;V.tz=null;V.anchor=null;cv.setPointerCapture(e.pointerId);drag={startX:e.clientX,startY:e.clientY,startLon:V.lon,startLat:V.lat,m:0,t:performance.now(),px:e.clientX,py:e.clientY,wp:plan&&!CH.on?wpAt(e.clientX,e.clientY):-1}};
+cv.onpointermove=e=>{if(!drag||pinch)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){drag=null;return}const nw=performance.now();if(drag.t){const k=Math.max(1,nw-drag.t);drag.vx=(e.clientX-drag.px)/k*1000;drag.vy=(e.clientY-drag.py)/k*1000}drag.t=nw;drag.px=e.clientX;drag.py=e.clientY;const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;drag.m=Math.max(drag.m,Math.hypot(dx,dy));if(drag.wp>=0&&drag.m>4){moveWp(drag.wp,e.clientX,e.clientY);return}if(drag.m>4){setFol(false);tk=false;if(V.mode==='globe'){GV.moved=performance.now();const g=globeModule(),c=g&&g.orbitBy({lat:drag.startLat,lon:drag.startLon},dx,dy,globeR());if(c){V.lon=wrapLon(c.lon);V.lat=c.lat}}else{const c0=wpx(drag.startLon,drag.startLat,V.z),p=wun(c0[0]-dx,c0[1]-dy,V.z);V.lon=wrapLon(p[0]);V.lat=p[1]}}};
+cv.onpointerup=e=>{const d=drag;drag=null;if(!d)return;if(d.wp>=0&&d.m>4){moveWp(d.wp,e.clientX,e.clientY);save();render();return}if(d.m>4&&d.vx!=null&&performance.now()-d.t<90)V.in=[d.vx,d.vy];if(d.m<=4&&!pinch&&d.wp>=0&&route[d.wp]){wpIdx=d.wp;openRouteCard({kind:'wp',index:d.wp},e.clientX,e.clientY)}else if(d.m<=4&&!pinch)tap(e.clientX,e.clientY)};
+cv.onpointercancel=cv.onlostpointercapture=()=>{drag=null};
 cv.addEventListener('touchstart',e=>{if(e.touches.length==2){drag=null;V.in=null;V.tz=null;V.anchor=null;const t1=e.touches[0],t2=e.touches[1],d=Math.max(1,Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY)),mx=(t1.clientX+t2.clientX)/2,my=(t1.clientY+t2.clientY)/2,c=wpx(V.lon,V.lat,V.z);pinch={d,mx,my,z:V.z,gz:V.gz,geo:wun(c[0]+mx-W/2,c[1]+my-H/2,V.z)}}},{passive:true});
 cv.addEventListener('touchmove',e=>{if(e.touches.length==2){const t1=e.touches[0],t2=e.touches[1],d=Math.max(1,Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY)),mx=(t1.clientX+t2.clientX)/2,my=(t1.clientY+t2.clientY)/2;if(!pinch){const c=wpx(V.lon,V.lat,V.z);pinch={d,mx,my,z:V.z,gz:V.gz,geo:wun(c[0]+mx-W/2,c[1]+my-H/2,V.z)};return}setFol(false);tk=false;if(V.mode==='globe'){const target=Math.max(1,Math.min(MAXGZ,(pinch.gz||1)*(d/pinch.d)));globeZoomAbout(mx,my,target/V.gz);return}const newZ=Math.max(2.5,Math.min(17.5,pinch.z+Math.log2(d/pinch.d))),pNew=wpx(pinch.geo[0],pinch.geo[1],newZ),dx=mx-W/2,dy=my-H/2,cNew=[pNew[0]-dx,pNew[1]-dy],p=wun(cNew[0],cNew[1],newZ);V.lon=wrapLon(p[0]);V.lat=p[1];V.z=newZ}},{passive:true});
 cv.addEventListener('touchend',e=>{if(e.touches.length<2){pinch=null;drag=null}});
@@ -2163,7 +2164,7 @@ function routeCardHtml(){
     +'<div class="wc-btns">'
     +'<button type="button" data-wc="up"'+(i>0?'':' disabled')+'>Move up</button>'
     +'<button type="button" data-wc="down"'+(i<last?'':' disabled')+'>Move down</button>'
-    +'<button type="button" data-wc="direct" title="Drop the intermediate waypoints and fly direct to this point"'+(i>0&&i<last?'':' disabled')+'>Direct</button>'
+    +'<button type="button" data-wc="direct" title="Skip the waypoints before this point and fly direct to it; the rest of the route stays"'+(i>0&&i<last?'':' disabled')+'>Direct</button>'
     +'<button type="button" class="wc-del" data-wc="delete">Delete</button>'
     +'</div>';
 }
@@ -2213,7 +2214,7 @@ function routeCardAction(act){
   if(act=='delete'){wpIdx=null;route.splice(c.index,1);trav=Math.min(trav,total());save();closeRouteCard();if(panel=='route'||panel=='fsum')render();return}
   if(act=='up'){const i=c.index;if(i<=0)return;const t=route[i-1];route[i-1]=route[i];route[i]=t;c.index=i-1;c.anchor={lat:route[i-1].lat,lon:route[i-1].lon};wpIdx=i-1;save();paintRouteCard();if(panel=='route')render();return}
   if(act=='down'){const i=c.index;if(i>=route.length-1)return;const t=route[i+1];route[i+1]=route[i];route[i]=t;c.index=i+1;c.anchor={lat:route[i+1].lat,lon:route[i+1].lon};wpIdx=i+1;save();paintRouteCard();if(panel=='route')render();return}
-  if(act=='direct'){const i=c.index;if(i<=0||i>=route.length-1)return;if(!confirm('Drop the intermediate waypoints and fly direct to this point?'))return;route=[route[0],route[i]];trav=Math.min(trav,total());save();closeRouteCard();if(panel=='route'||panel=='fsum')render()}
+  if(act=='direct'){const i=c.index;if(i<=0||i>=route.length-1)return;if(!confirm('Fly direct to this point? Waypoints before it are skipped; the rest of the route stays.'))return;route=[route[0],...route.slice(i)];trav=Math.min(trav,total());save();closeRouteCard();if(panel=='route'||panel=='fsum')render()}
 }
 $('#app').addEventListener('click',e=>{const b=e.target.closest('[data-wc]');if(!b||!wpCard)return;routeCardAction(b.dataset.wc)});
 addEventListener('keydown',e=>{if(e.key=='Escape'){if(wpCard)closeRouteCard();wpIdx=null}});
@@ -2352,13 +2353,19 @@ const rl=rwList(a);a.det=T>0&&rl.length>0;a.rpx=mx/2;
 if(!a.det){if(a.rws)pr.forEach((p,i)=>{const h=p[0]*10*R,l=Math.max(7,(ln[i]||8000)*pf)/2;cx.strokeStyle=C.ap;cx.lineWidth=3;cx.lineCap='butt';cx.beginPath();cx.moveTo(x-Math.sin(h)*l,y+Math.cos(h)*l);cx.lineTo(x+Math.sin(h)*l,y-Math.cos(h)*l);cx.stroke()});if(T>1){cx.fillStyle=C.txt;cx.font='11px sans-serif';cx.fillText('No verified layout loaded yet. It loads from OpenStreetMap when online (bridge or your own hosted copy), or import the data pack (Data tab).',x+10,y+16)}return}
 {const tn=(a.osm||[]).filter(o=>o.t=='taxiway').length,st=a.ost=='queued'?'Taxiway download queued...':a.ost=='loading'?'Loading taxiways...':a.ost=='fail'?'Taxiways unavailable: '+(a.err||'unknown')+' (retrying)':(a.ost=='ok'&&!tn)?'No taxiways mapped for this airport in OpenStreetMap.':'';if(st&&T>0){cx.font='12px sans-serif';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.6)';cx.strokeText(st,x+12,y+28);cx.fillStyle='#fff';cx.fillText(st,x+12,y+28)}}
 cx.save();cx.translate(x,y);cx.scale(pf,-pf);cx.lineJoin='round';
-const mn=1.4/pf,lw=f=>Math.max(f,mn),Y='#facc15',os=a.osm||[],
+const mn=1.4/pf,lw=f=>Math.max(f,mn),Y='#f2cf1d',os=a.osm||[],
 poly=(p,c,al)=>{cx.globalAlpha=al;cx.fillStyle=c;cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));cx.closePath();cx.fill();cx.globalAlpha=1},
 line=(p,w,c,al,cap)=>{cx.lineCap=cap||'round';cx.globalAlpha=al||1;cx.strokeStyle=c;cx.lineWidth=lw(w);cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));cx.stroke();cx.globalAlpha=1};
-if(T>1){os.forEach(o=>{if(o.t=='apron')poly(o.p,GND.apron,.9)});os.forEach(o=>{if(o.t=='terminal')poly(o.p,GND.term,.95)})}
-os.forEach(o=>{if(o.t=='taxiway'||(T>1&&o.t=='taxilane'))line(o.p,o.t=='taxiway'?75:40,GND.twy,.95)});
-os.forEach(o=>{if(o.t=='taxiway'||(T>1&&o.t=='taxilane'))line(o.p,2.4,Y,.95)});
-rl.forEach(r=>{line([r.a,r.b],r.W+60,GND.strip,.75,'butt');line([r.a,r.b],r.W,GND.rwy,1,'butt');
+// Chart-style surfaces: one see-through path per surface so the imagery shows and overlaps don't stack.
+const tw=o=>o.t=='taxiway'||(T>1&&o.t=='taxilane'),path=(f,fn)=>{cx.beginPath();os.forEach(o=>{if(f(o))o.p.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]))});fn()};
+// Airport-diagram style: the whole airport property in gray, pavement a lighter flat gray on top.
+cx.fillStyle=GND.area;cx.globalAlpha=.55;path(o=>o.t=='aerodrome',()=>cx.fill('evenodd'));cx.globalAlpha=1;
+if(T>1){cx.fillStyle=GND.apron;path(o=>o.t=='apron',()=>cx.fill('nonzero'))}
+cx.lineCap='round';cx.strokeStyle=GND.apron;
+[[o=>o.t=='taxiway',75],[o=>T>1&&o.t=='taxilane',40]].forEach(([f,w])=>{cx.lineWidth=lw(w);path(f,()=>cx.stroke())});
+if(T>1)os.forEach(o=>{if(o.t=='terminal')poly(o.p,GND.term,.9)});
+cx.globalAlpha=.8;cx.strokeStyle=Y;cx.lineWidth=1/pf;path(tw,()=>cx.stroke());cx.globalAlpha=1;
+rl.forEach(r=>{line([r.a,r.b],r.W,GND.rwy,1,'butt');
 if(T>1){cx.setLineDash([140,110]);line([[r.a[0]+r.u[0]*260,r.a[1]+r.u[1]*260],[r.b[0]-r.u[0]*260,r.b[1]-r.u[1]*260]],6,WHT(),1,'butt');cx.setLineDash([])}
 if(T>2)for(let j=-3.5;j<=3.5;j++){const o=j*r.W/8,v=[r.u[1],-r.u[0]];[[r.a,1],[r.b,-1]].forEach(([e,s])=>{const P=k=>[e[0]+v[0]*o+r.u[0]*s*k,e[1]+v[1]*o+r.u[1]*s*k];line([P(40),P(170)],r.W/14,WHT(),1,'butt')})}});
 if(TX.a===a&&TX.pts.length){const g=txGraph(a),pts=[g.P[TX.pts[0]]];TX.legs.forEach(l=>l.slice(1).forEach(k=>pts.push(g.P[k])));if(pts.length>1){line(pts,Math.max(95,10/pf),'#0b3d1e',.6);line(pts,Math.max(70,6/pf),'#22c55e',.92)}[[pts[0],'#22c55e'],[pts[pts.length-1],'#e040fb']].forEach(([q,c])=>{cx.beginPath();cx.arc(q[0],q[1],7/pf,0,7);cx.fillStyle=c;cx.fill();cx.lineWidth=2/pf;cx.strokeStyle='#0b1726';cx.stroke()})}
@@ -2368,7 +2375,7 @@ rl.forEach(r=>{[[r.a,1,r.le,0],[r.b,-1,r.he,Math.PI]].forEach(([e,s,t,rot])=>{if
 /* Taxiway names, as on a ground chart: short ("B", not "Taxiway B"), once per
    stretch of taxiway, and never on top of another name. */
 if(T>1){const seen=[],placed=[];cx.font='700 11px Consolas,"Cascadia Mono",ui-monospace,monospace';os.forEach(o=>{if(o.t!='taxiway'||!o.r||o.p.length<2)return;const t=String(o.r).replace(/^(taxiway|twy)\s+/i,'').trim();if(!t||t.length>8)return;const q=o.p[o.p.length>>1],[sx,sy]=S(q[0],q[1]);if(sx<0||sx>W||sy<0||sy>H)return;if(seen.some(v=>v.t===t&&Math.hypot(v.x-sx,v.y-sy)<220))return;const w=Math.ceil(cx.measureText(t).width)+8,b={x:sx-w/2,y:sy-8,w,h:16};if(placed.some(p=>b.x<p.x+p.w+4&&b.x+b.w+4>p.x&&b.y<p.y+p.h+3&&b.y+b.h+3>p.y))return;placed.push(b);seen.push({t,x:sx,y:sy});cx.fillStyle=Y;cx.fillRect(b.x,b.y,w,16);cx.strokeStyle='#111';cx.lineWidth=1;cx.strokeRect(b.x+.5,b.y+.5,w-1,15);cx.fillStyle='#111';cx.fillText(t,sx,sy+.5)})}
-if(pf>.03){const lab=pf>.06;cx.font='700 10.5px Consolas,"Cascadia Mono",ui-monospace,monospace';os.forEach(o=>{if(o.t!='gate')return;const[sx,sy]=S(o.p[0][0],o.p[0][1]);if(sx<-30||sx>W+30||sy<-20||sy>H+20)return;if(lab&&o.r){const w=Math.ceil(cx.measureText(o.r).width)+8;cx.fillStyle='#0e7490';cx.fillRect(sx-w/2,sy-8,w,16);cx.strokeStyle='#e0f2fe';cx.lineWidth=1;cx.strokeRect(sx-w/2+.5,sy-7.5,w-1,15);cx.fillStyle='#fff';cx.fillText(o.r,sx,sy+.5)}else{cx.fillStyle='#22d3ee';cx.beginPath();cx.arc(sx,sy,3,0,7);cx.fill()}})}
+if(pf>.03){const lab=pf>.06;cx.font='700 10.5px Consolas,"Cascadia Mono",ui-monospace,monospace';os.forEach(o=>{if(o.t!='gate')return;const[sx,sy]=S(o.p[0][0],o.p[0][1]);if(sx<-30||sx>W+30||sy<-20||sy>H+20)return;if(lab&&o.r){const w=Math.ceil(cx.measureText(o.r).width)+8;cx.fillStyle='rgba(248,250,252,.92)';cx.fillRect(sx-w/2,sy-7,w,14);cx.fillStyle='#111827';cx.fillText(o.r,sx,sy+.5)}else{cx.fillStyle='rgba(229,231,235,.8)';cx.beginPath();cx.arc(sx,sy,2,0,7);cx.fill()}})}
 cx.textAlign='left';cx.textBaseline='alphabetic'}}
 /* Taxi route: in taxi mode each click snaps to the nearest taxiway, and the
    route follows the taxiway network (shortest path) from the previous click,
@@ -2488,7 +2495,7 @@ function SAT(){return V.mode==='globe'?globePicture():TILED()}
 function DKM(){return V.mode==='globe'?globePicture():((TILED()&&(L.style=='sat'||L.style=='tr'))||L.style=='night')}
 /* Airport diagram colours: grey aprons, lighter taxiway pavement under yellow
    centrelines, dark runways on a brown strip and blue-violet terminals. */
-const GND={apron:'#8f949a',twy:'#b3b7bc',rwy:'#43474d',strip:'#8a6b62',term:'#4b4f8c'};
+const GND={area:'#7c8188',apron:'#a7acb2',twy:'#b3b7bc',rwy:'#2e3135',strip:'#8a6b62',term:'#5b50a6'};
 function WHT(){return TILED()?'#fff':C.land}
 function tileUrl(l,z,x,y){const h=location.protocol=='http:',s='abc'[(x+y)%3];
 if(l=='sat')return h?'/tile/'+z+'/'+x+'/'+y+'.jpg':'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
@@ -3585,19 +3592,21 @@ if(l&&l.length){procOsm(a,l)}else{a.ost='fail';a.os=Date.now()+90000}}catch(_){a
 const OQ=[];let OB=false;
 function qOsm(a){a.ost='queued';OQ.push(a);pumpOsm()}
 async function pumpOsm(){if(OB)return;OB=true;try{while(OQ.length){const c=wpx(V.lon,V.lat);let bi=0,bd=1e18;OQ.forEach((a,i)=>{const p=wpx(a.lon,a.lat),d=Math.hypot(p[0]-c[0],p[1]-c[1]);if(d<bd){bd=d;bi=i}});const a=OQ.splice(bi,1)[0];if(bd>Math.max(W,H)*1.2){a.os=Date.now()+5000;a.ost='';continue}await loadOsm3(a);await new Promise(z=>setTimeout(z,1200))}}finally{OB=false}}
-async function loadOsm3(a){a.ost='loading';a.err='';let l=null;try{const c=await idb('get',0,'osm3:'+a.id);if(c)l=JSON.parse(c)}catch(_){}
-if(!l||!l.length){l=await tileWays(a);if(l&&l.length){l=l.concat(await terminalWays(a))}else if(location.protocol=='http:'){try{l=await(await fetch('/osm?id='+a.id+'&lat='+a.lat+'&lon='+a.lon)).json()}catch(e){a.err='bridge offline'}}else{
+async function loadOsm3(a){a.ost='loading';a.err='';let l=null;try{const c=await idb('get',0,'osm5:'+a.id);if(c)l=JSON.parse(c)}catch(_){}
+if(!l||!l.length){l=await tileWays(a);if(l&&l.length){{const ex=await terminalWays(a);a.part=!ex;if(ex)l=l.concat(ex)}}else if(location.protocol=='http:'){try{l=await(await fetch('/osm?id='+a.id+'&lat='+a.lat+'&lon='+a.lon)).json()}catch(e){a.err='bridge offline'}}else{
 const dl=.032,dn=dl/Math.cos(a.lat*R),q='[out:json][timeout:30];(way["aeroway"~"^(runway|taxiway|taxilane|apron|terminal)$"]('+(a.lat-dl).toFixed(5)+','+(a.lon-dn).toFixed(5)+','+(a.lat+dl).toFixed(5)+','+(a.lon+dn).toFixed(5)+'););out geom;',
 U=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.openstreetmap.fr/api/interpreter','https://overpass.osm.jp/api/interpreter'];
 for(const u of U){const hn=new URL(u).hostname;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000),r=await fetch(u+'?data='+encodeURIComponent(q),{signal:ac.signal});clearTimeout(tm);if(!r.ok){a.err=hn+' HTTP '+r.status;if(r.status==429)await new Promise(z=>setTimeout(z,2500));continue}const d=await r.json();if(d.elements&&d.elements.length){l=d.elements.filter(e=>e.type=='way'&&e.geometry).map(e=>[e.tags.aeroway,e.tags.ref||'',e.geometry.map(p=>[p.lat,p.lon])]);break}a.err=hn+' returned no data'}catch(e){a.err=hn+' '+((e&&e.name)||'network error')}}}
-if(l&&l.length)idb('put',JSON.stringify(l),'osm3:'+a.id).catch(()=>{})}
+if(l&&l.length&&!a.part)idb('put',JSON.stringify(l),'osm5:'+a.id).catch(()=>{})}
 if(l&&l.length){procOsm(a,l);a.err=''}else{a.ost='fail';a.os=Date.now()+45000}}
 /* Terminal buildings from OpenStreetMap (Overpass): the vector tiles carry none. Empty on failure. */
 async function terminalWays(a){
 const dl=.032,dn=dl/Math.cos(a.lat*R),bb=(a.lat-dl).toFixed(5)+','+(a.lon-dn).toFixed(5)+','+(a.lat+dl).toFixed(5)+','+(a.lon+dn).toFixed(5),
-q='[out:json][timeout:25];(way["aeroway"="terminal"]('+bb+');way["building"="terminal"]('+bb+'););out geom;';
-for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{const r=await fetch(u+'?data='+encodeURIComponent(q));if(!r.ok)continue;const d=await r.json();return(d.elements||[]).filter(e=>e.type=='way'&&e.geometry).map(e=>['terminal','',e.geometry.map(p=>[p.lat,p.lon])])}catch(_){}}
-return[]}
+q='[out:json][timeout:25];(way["aeroway"="terminal"]('+bb+');way["building"="terminal"]('+bb+');way["aeroway"="aerodrome"]('+bb+');relation["aeroway"="aerodrome"]('+bb+'););out geom;';
+for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{const r=await fetch(u+'?data='+encodeURIComponent(q));if(!r.ok)continue;const d=await r.json(),out=[],geo=g=>g.map(p=>[p.lat,p.lon]);
+// The airport property outline (way, or the outer ways of a multipolygon) is drawn as the gray airport area.
+(d.elements||[]).forEach(e=>{const k=e.tags&&e.tags.aeroway=='aerodrome'?'aerodrome':'terminal';if(e.type=='way'&&e.geometry)out.push([k,'',geo(e.geometry)]);else if(e.type=='relation')(e.members||[]).forEach(m=>{if(m.type=='way'&&m.role!='inner'&&m.geometry)out.push(['aerodrome','',geo(m.geometry)])})});return out}catch(_){}}
+return null}
 /* Taxiways from OpenFreeMap vector tiles (OpenStreetMap data), decoded in the browser */
 let OFMT=null;
 function mvtAero(ab,z,tx,ty){

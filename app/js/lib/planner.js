@@ -338,12 +338,11 @@ export function removeWaypoint(route, index) {
   return (route || []).filter((_, i) => i !== index);
 }
 
-/** Direct-to: keep the departure, drop intermediate points and keep the target. */
+/** Direct-to: keep the departure, skip the points before the target, keep the target and everything after it. */
 export function directTo(route, index) {
   const list = (route || []).slice();
   if (index <= 0 || index >= list.length) return list;
-  if (list.length <= 2) return list;
-  return [list[0], list[index]];
+  return [list[0], ...list.slice(index)];
 }
 
 export function insertWaypoint(route, waypoint, index) {

@@ -17,6 +17,10 @@ const HANDLERS = { chart, charts, download, ourairports, photo, procedures, runw
 
 export async function onRequest(ctx) {
   const url = new URL(ctx.request.url);
+  // vercel.json rewrite lost in the move: ChartFox's registered redirect URI lands on the callback page.
+  if (url.pathname.replace(/\/+$/, '') === '/api/auth/chartfox/callback') {
+    return Response.redirect(new URL('/app/chartfox-callback.html' + url.search, url).toString(), 302);
+  }
   let name = url.pathname.replace(/^\/api\/?/, '').split('/')[0];
   // vercel.json rewrite: /api/sigmets → /api/weather?type=sigmets
   if (name === 'sigmets') { name = 'weather'; url.searchParams.set('type', 'sigmets'); }
