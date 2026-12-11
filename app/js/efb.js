@@ -158,6 +158,8 @@ const ICONS = {
   logbook: '<path d="M6.2 4.4h10.2A1.7 1.7 0 0 1 18.1 6.1v13.5H7.8a2.2 2.2 0 0 1-2.2-2.2V5.9a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9.2 8.1h5.6M9.2 11.3h4"/><path d="M5.6 17.4h12.5"/>',
   // SF Symbols "gearshape".
   settings: '<g transform="translate(2.4 1.8)"><path d="M14.83 8.5 16.43 9.25v1.9L14.83 11.9 15.69 13.45 14.57 14.99 12.83 14.65 12.62 16.41 10.81 16.99 9.6 15.7 8.39 16.99 6.58 16.41 6.37 14.65 4.63 14.99 3.51 13.45 4.37 11.9 2.77 11.15v-1.9L4.37 8.5 3.51 6.95 4.63 5.41 6.37 5.75 6.58 3.99 8.39 3.41 9.6 4.7 10.81 3.41 12.62 3.99 12.83 5.75 14.57 5.41 15.69 6.95z"/><circle cx="9.6" cy="10.2" r="2.9"/></g>',
+  // A 2×2 grid: the App Store and the apps it adds.
+  store: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/>',
   // SF Symbols "arrow.up.right.square".
   external: '<path d="M13.2 4.8h6v6"/><path d="m19 5-7.4 7.4"/><path d="M17.2 13.6v4.6a1 1 0 0 1-1 1H5.8a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1h4.6"/>',
 };
@@ -197,7 +199,7 @@ for (const app of STORE_APPS) APP_ICONS[app.id] = app.glyph;
   if (typeof document === 'undefined') return;
   const style = document.createElement('style');
   style.textContent = [['store', STORE_TINT], ...STORE_APPS.map(app => [app.id, app.tint])]
-    .map(([id, [a, b]]) => `.hi-${id} .hi-tile{background:linear-gradient(160deg,color-mix(in srgb,${a} 58%,#2a2d33),color-mix(in srgb,${b} 42%,#0c0e12))}`).join('');
+    .map(([id, [a, b]]) => `.en-tile.hi-${id} .hi-tile{background:linear-gradient(160deg,color-mix(in srgb,${a} 58%,#2a2d33),color-mix(in srgb,${b} 42%,#0c0e12))}`).join('');
   document.head.appendChild(style);
 })();
 
@@ -347,13 +349,10 @@ function markActive(id) {
 /* ── home screen ─────────────────────────────────────────────────────── */
 
 function tileMarkup(app, size = 44) {
-  // Three tiles use downloaded artwork as-is: the image already is the whole
-  // icon, so it fills the tile and the deck's tint and gloss step aside.
-  const art = app.art
-    ? `<img class="hi-art" src="${esc(app.art)}" alt="" width="${size}" height="${size}" decoding="async">`
-    : appIcon(app.icon, size);
+  // One line-icon set and one tile tone for every app: a tool, not a phone home screen.
+  const glyph = icon(ICONS[app.icon] ? app.icon : 'store', Math.round(size * .5));
   return `<a class="hi hi-${esc(app.id)}" href="#/${esc(app.id)}" data-open="${esc(app.id)}">
-    <span class="hi-tile${app.art ? ' is-art' : ''}">${art}</span>
+    <span class="hi-tile">${glyph}</span>
     <span class="hi-label">${esc(app.name)}</span>
   </a>`;
 }

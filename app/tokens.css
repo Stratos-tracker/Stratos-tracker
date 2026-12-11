@@ -5,26 +5,26 @@
    contrast. */
 
 :root {
-  --bg:#111316;
-  --land:#16191d;
-  --coast:#3a4048;
-  --grid:rgba(200,210,225,.08);
-  --ap:#e8b34d;
-  --nav:#4fd1c5;
-  --route:#e451f0;
-  --own:#ffc53d;
-  --txt:#e8eaed;
-  --ui:#181b1f;
-  --ui2:#22262b;
-  --mut:#98a1ab;
-  --trf:#8ab4f8;
-  --acc:#2f9bff;
-  --red:#ff5a52;
-  --grn:#3ccf7a;
-  --warn:#ffb020;
-  --mag:#e451f0;
+  --bg:#0f172a;
+  --land:#162033;
+  --coast:#334155;
+  --grid:rgba(148,163,184,.08);
+  --ap:#cbd5e1;
+  --nav:#8fa3b8;
+  --route:#c04cc0;
+  --own:#3b82f6;
+  --txt:#f8fafc;
+  --ui:#192134;
+  --ui2:#1e293b;
+  --mut:#94a3b8;
+  --trf:#7f8c9c;
+  --acc:#2563eb;
+  --red:#f26b6b;
+  --grn:#4ade80;
+  --warn:#f5b83d;
+  --mag:#c04cc0;
   --line:rgba(255,255,255,.08);
-  --focus:#2f9bff;
+  --focus:#3b82f6;
   color-scheme:dark;
   font-family:"Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, system-ui, sans-serif;
   font-synthesis:none;
@@ -38,11 +38,11 @@
   color-scheme:light;
 }
 :root[data-theme="night"] {
-  --bg:#111316; --land:#16191d; --coast:#3a4048; --grid:rgba(200,210,225,.08);
-  --ap:#e8b34d; --nav:#4fd1c5; --route:#e451f0; --own:#ffc53d;
-  --txt:#e8eaed; --ui:#181b1f; --ui2:#22262b; --mut:#98a1ab;
-  --trf:#8ab4f8; --acc:#2f9bff; --red:#ff5a52; --grn:#3ccf7a;
-  --warn:#ffb020; --mag:#e451f0; --line:rgba(255,255,255,.08); --focus:#2f9bff;
+  --bg:#0f172a; --land:#162033; --coast:#334155; --grid:rgba(148,163,184,.08);
+  --ap:#cbd5e1; --nav:#8fa3b8; --route:#c04cc0; --own:#3b82f6;
+  --txt:#f8fafc; --ui:#192134; --ui2:#1e293b; --mut:#94a3b8;
+  --trf:#7f8c9c; --acc:#2563eb; --red:#f26b6b; --grn:#4ade80;
+  --warn:#f5b83d; --mag:#c04cc0; --line:rgba(255,255,255,.08); --focus:#3b82f6;
   color-scheme:dark;
 }
 :root[data-theme="contrast"] {

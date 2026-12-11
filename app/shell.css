@@ -12,7 +12,7 @@
   --shell-soft: rgba(255, 255, 255, .045);
   --shell-ink: #e8f1fa;
   --shell-mute: #8299ae;
-  --shell-accent: #2f9bff;
+  --shell-accent: #2563eb;
   --shell-good: #34d399;
   --shell-warn: #f6c453;
   --shell-font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, system-ui, sans-serif;
@@ -213,8 +213,8 @@
   --shell-ink: #e7eef7;
   --shell-mute: #8397ac;
   --shell-faint: #61748a;
-  --shell-accent: #2f9bff;
-  --shell-accent-soft: rgba(56, 189, 248, .12);
+  --shell-accent: #2563eb;
+  --shell-accent-soft: rgba(37, 99, 235, .14);
   --shell-good: #3ecf8e;
   --shell-warn: #e9c05e;
   --shell-font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, system-ui, sans-serif;

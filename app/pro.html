@@ -6,8 +6,6 @@
 <title>Stratos Pro</title>
 <meta name="description" content="Stratos Pro adds Route Finder, Performance, Weight & Balance, Fuel, the App Store apps and live aircraft on charts.">
 <link rel="icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
   :root { --bg: #070a0f; --panel: #0e131a; --line: rgba(255,255,255,.08); --ink: #e9eef4; --mute: #8b97a6; --blue: #4c9bff; --green: #4ade80; }
   * { box-sizing: border-box; }
@@ -57,8 +55,8 @@
   </section>
   <div id="status" role="status" aria-live="polite"></div>
   <section class="plans" aria-label="Plans">
-    <div class="plan"><h2>Monthly</h2><div class="price">$4.99<small> /month</small></div><p class="sub">Cancel any time.</p><button class="buy" data-plan="monthly" type="button">Get Pro monthly</button></div>
-    <div class="plan best"><span class="badge">Save 42%</span><h2>Yearly</h2><div class="price">$34.99<small> /year</small></div><p class="sub">$2.92 a month, billed yearly.</p><button class="buy" data-plan="yearly" type="button">Get Pro yearly</button></div>
+    <div class="plan"><h2>Monthly</h2><div class="price">$4.99<small> /month</small></div><p class="sub">Renews monthly at $4.99 until you cancel.</p><button class="buy" data-plan="monthly" type="button">Get Pro monthly</button></div>
+    <div class="plan best"><span class="badge">Save 42%</span><h2>Yearly</h2><div class="price">$34.99<small> /year</small></div><p class="sub">$34.99 billed once a year. Renews yearly until you cancel.</p><button class="buy" data-plan="yearly" type="button">Get Pro yearly</button></div>
   </section>
   <ul class="features" aria-label="What Pro adds">
     <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Live aircraft on charts</b><span>Your plane moving on the real approach and arrival plates.</span></div></li>
@@ -69,7 +67,7 @@
     <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Supports Stratos</b><span>Keeps the free tools free for everyone.</span></div></li>
   </ul>
   <p class="free">Free forever: live tracking, the map and traffic, VATSIM ATC, the logbook and flight sharing, FAA and European charts, briefing and SimBrief import.</p>
-  <p class="fine">Payments are handled by Stripe; Stratos never sees your card. Manage or cancel any time from this page. Prices in USD. <a href="terms.html">Terms</a></p>
+  <p class="fine">Pro renews automatically at the price shown until you cancel. Cancel any time from this page and you keep Pro until the end of the period you paid for. Payments are handled by Stripe; Stratos never sees your card. Prices in USD. <a href="terms.html">Terms</a></p>
 </main>
 <script type="module">
 import { savedToken, savedUser } from './js/account/api.js';

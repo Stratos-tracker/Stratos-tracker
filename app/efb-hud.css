@@ -351,7 +351,7 @@
   text-transform: uppercase;
   color: #63778c;
 }
-#tel .tel-hdg b { color: #38bdf8; }
+#tel .tel-hdg b { color: var(--acc); }
 #tel .tel-wind b { font-size: 15px; letter-spacing: 0; }
 #tel .tel-route {
   display: flex;
@@ -366,7 +366,7 @@
   overflow: hidden;
 }
 #tel .tel-route b { color: #e8f1fa; font-weight: 700; }
-#tel #tRT { color: #38bdf8; letter-spacing: .06em; margin-right: 14px; }
+#tel #tRT { color: var(--acc); letter-spacing: .06em; margin-right: 14px; }
 #tel .tel-v {
   display: inline-flex;
   align-items: center;
@@ -375,7 +375,7 @@
   border-left: 1px solid rgba(120, 150, 175, .16);
   min-width: 0;
 }
-#tel .tel-v i { font-style: normal; color: #38bdf8; }
+#tel .tel-v i { font-style: normal; color: var(--acc); }
 #tel .tel-v s { text-decoration: none; color: #63778c; font-size: 9px; letter-spacing: .08em; }
 #tel .tel-status {
   display: flex;
@@ -590,8 +590,8 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
     border: 1px solid rgba(120, 150, 175, .3);
     box-shadow: 0 7px 20px rgba(0, 0, 0, .4);
   }
-  html[data-ui="new"] #fab .fab:hover { color: #fff; border-color: rgba(56, 189, 248, .6); }
-  html[data-ui="new"] #fab .fab.on { background: #38bdf8; color: #1b1c1f; border-color: transparent; }
+  html[data-ui="new"] #fab .fab:hover { color: #fff; border-color: rgba(37, 99, 235, .6); }
+  html[data-ui="new"] #fab .fab.on { background: var(--acc); color: #fff; border-color: transparent; }
 
   /* The screenshot's top-left stack: +/- share one capsule, layers below. */
   html[data-ui="new"] #bZi {
@@ -645,13 +645,13 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
   #rose .rose-face { fill: url(#roseFace); stroke: rgba(148, 163, 184, .22); stroke-width: .8; }
   #rose .rose-ring { fill: none; stroke: rgba(125, 211, 252, .18); stroke-width: .7; }
   #rose text { font: 700 7.5px ui-monospace, Menlo, monospace; letter-spacing: .04em; }
-  #rose .rose-n { fill: #38bdf8; font-weight: 800; }
+  #rose .rose-n { fill: var(--acc); font-weight: 800; }
   #rose .rose-c { fill: #dbe7f2; }
   #rose .rose-deg { fill: #64748b; font-size: 5px; letter-spacing: .02em; }
-  #rose .rose-needle-n { fill: #f8fafc; filter: drop-shadow(0 0 2px rgba(56, 189, 248, .55)); }
-  #rose .rose-needle-s { fill: #38bdf8; opacity: .9; }
+  #rose .rose-needle-n { fill: #f8fafc; }
+  #rose .rose-needle-s { fill: var(--acc); opacity: .9; }
   #rose .rose-hub { fill: #e2e8f0; stroke: #101114; stroke-width: 1; }
-  #rose .rose-lub { fill: #38bdf8; filter: drop-shadow(0 0 3px rgba(56, 189, 248, .5)); }
+  #rose .rose-lub { fill: var(--acc); }
   #rose .rose-hdg {
     position: absolute;
     left: 50%;
@@ -723,7 +723,7 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
 #tel .tel-state b { font: 750 13px/1.1 system-ui, sans-serif; color: var(--st); }
 #tel .tel-state #tSTd { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 11.5px/1.1 ui-monospace, Menlo, monospace; color: #b6c6d6; }
 #tel .tel-state[data-k="taxi"], #tel .tel-state[data-k="takeoff"], #tel .tel-state[data-k="rollout"] { --st: #fbbf24; }
-#tel .tel-state[data-k="departing"], #tel .tel-state[data-k="climb"] { --st: #38bdf8; }
+#tel .tel-state[data-k="departing"], #tel .tel-state[data-k="climb"] { --st: var(--acc); }
 #tel .tel-state[data-k="cruise"] { --st: #22c55e; }
 #tel .tel-state[data-k="descent"], #tel .tel-state[data-k="approach"], #tel .tel-state[data-k="final"] { --st: #c084fc; }
 #tel .tel-state[data-k="arrived"] { --st: #22c55e; }
@@ -746,8 +746,8 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
   display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 5px 0 13px; border-radius: 11px;
   background: rgba(16, 17, 20, .94); border: 1px solid rgba(120, 150, 175, .3); box-shadow: 0 7px 20px rgba(0, 0, 0, .4);
 }
-#qbox #sb:focus-within { border-color: #38bdf8; }
-#qbox #sb:has(#q:focus-visible) { box-shadow: 0 0 0 3px rgba(56, 189, 248, .45); }
+#qbox #sb:focus-within { border-color: var(--acc); }
+#qbox #sb:has(#q:focus-visible) { box-shadow: 0 0 0 3px rgba(37, 99, 235, .45); }
 #qbox #sb span { font-size: 15px; color: #8299ae; }
 #qbox #q { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #e8f1fa; font: inherit; font-size: 13px; outline: none; }
 #qbox #q::placeholder { color: #8299ae; }
@@ -789,13 +789,13 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
 #app:not(.own-live) #tel { display: none !important; }
 
 /* "Continue track on {chart}?" when the next fix is printed on a route chart. */
-#ctAsk { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); z-index: 8; display: grid; gap: 6px; min-width: 300px; max-width: min(440px, calc(100% - 24px)); padding: 12px 14px; border-radius: 12px; background: rgba(14, 16, 20, .96); border: 1px solid rgba(56, 189, 248, .55); box-shadow: 0 14px 34px rgba(0, 0, 0, .45); color: #e8f1fa; font: 500 13px/1.3 system-ui, sans-serif; }
+#ctAsk { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); z-index: 8; display: grid; gap: 6px; min-width: 300px; max-width: min(440px, calc(100% - 24px)); padding: 12px 14px; border-radius: 12px; background: rgba(14, 16, 20, .96); border: 1px solid rgba(37, 99, 235, .55); box-shadow: 0 14px 34px rgba(0, 0, 0, .45); color: #e8f1fa; font: 500 13px/1.3 system-ui, sans-serif; }
 #ctAsk[hidden] { display: none; }
 #ctAsk .ct-k { font: 600 11px ui-monospace, Menlo, monospace; letter-spacing: .06em; color: #7f93a8; text-transform: uppercase; }
 #ctAsk b { font-size: 15px; }
 #ctAsk .ct-b { display: flex; gap: 8px; margin-top: 2px; }
 #ctAsk button { flex: 1; height: 34px; border-radius: 8px; border: 1px solid rgba(120, 150, 175, .35); background: rgba(255, 255, 255, .06); color: #e8f1fa; font: 700 13px system-ui, sans-serif; cursor: pointer; }
-#ctAsk button[data-ct="yes"] { background: #38bdf8; border-color: transparent; color: #04121c; }
+#ctAsk button[data-ct="yes"] { background: var(--acc); border-color: transparent; color: #fff; }
 
 /* Flat instrument look: no glow, no gradient face, one accent. */
 html[data-ui="new"] #rose .rose-shadow { fill: rgba(0, 0, 0, .35); }

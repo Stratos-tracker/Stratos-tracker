@@ -702,19 +702,19 @@ body[data-airline]:not([data-airline=""]) .home-airline-logo { opacity: 1; }
   position: relative;
   width: 84px;
   height: 84px;
-  border-radius: 23%;
+  border-radius: 10px;
   display: grid;
   place-items: center;
-  color: #fff;
-  /* Each app is its own rounded-square tile, the way an iPhone home screen
-     reads: a saturated gradient, a white glyph and a soft top highlight. */
-  background: linear-gradient(160deg, #4a5566, #232b36);
-  border: 1px solid rgba(255, 255, 255, .12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -10px 18px rgba(0, 0, 0, .22), 0 8px 16px rgba(0, 0, 0, .34);
-  transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+  /* Every app is the same flat tile with a line glyph, as in a professional
+     EFB: the label identifies the tool, colour is kept for state. */
+  color: rgba(226, 232, 240, .86);
+  background: rgba(148, 163, 184, .07);
+  border: 1px solid rgba(148, 163, 184, .16);
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
   overflow: hidden;
 }
 .hi-tile::after {
+  display: none;
   content: "";
   position: absolute;
   inset: 1px 1px 52%;
@@ -722,10 +722,7 @@ body[data-airline]:not([data-airline=""]) .home-airline-logo { opacity: 1; }
   background: linear-gradient(180deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
-.hi-tile svg { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .28)); }
-.hi-navigator .hi-tile { background: linear-gradient(160deg, #ffffff, #eef1f5); }
-.hi-flightplan .hi-tile { background: linear-gradient(160deg, #ffffff, #eef1f5); }
-.hi-routes .hi-tile { background: linear-gradient(160deg, #2f7bff, #0b2f9f 80%); }
+.hi-tile svg { position: relative; z-index: 1; }
 /* Route Finder */
 .rf { display: flex; flex-direction: column; gap: 12px; max-width: 1100px; }
 .rf-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
@@ -771,35 +768,22 @@ body[data-airline]:not([data-airline=""]) .home-airline-logo { opacity: 1; }
 .rf-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .rf-source { margin: 2px; }
 @media (max-width: 900px) { .rf-filters { grid-template-columns: 1fr 1fr; } .rf-filters .e-seg { flex-wrap: wrap; } .rf-results { grid-template-columns: 1fr; } }
-.hi-briefing .hi-tile { background: linear-gradient(160deg, #ffffff, #eef1f5); }
-.hi-weather .hi-tile { background: linear-gradient(160deg, #4fb0ff, #0a63d8 78%); }
-.hi-charts .hi-tile { background: linear-gradient(160deg, #ffffff, #eef1f5); }
-.hi-airport .hi-tile { background: linear-gradient(160deg, #ffffff, #eef1f5); }
-.hi-performance .hi-tile { background: linear-gradient(160deg, #ffffff, #eef1f5); }
-.hi-weightbalance .hi-tile { background: linear-gradient(160deg, #2c2c2e, #1c1c1e 78%); }
-.hi-fuel .hi-tile { background: linear-gradient(160deg, #4cd964, #1a8f3a 78%); }
-.hi-checklists .hi-tile { background: linear-gradient(160deg, #ffffff, #eef1f5); }
-.hi-cabin .hi-tile { background: linear-gradient(160deg, #ff5c7c, #b3123c 78%); }
-.hi-notepad .hi-tile { background: linear-gradient(180deg, #ffd60a 0 27%, #ffffff 27%); }
-.hi-logbook .hi-tile { background: linear-gradient(160deg, #ffffff, #eef1f5); }
-.hi-settings .hi-tile { background: linear-gradient(160deg, #b9bec6, #6f757f 78%); }
 /* Downloaded app artwork: the image is the tile, so no tint, gloss or border. */
 .hi-tile.is-art { background: none; border-color: transparent; box-shadow: 0 10px 20px rgba(0, 0, 0, .42); }
 .hi-tile.is-art::after { display: none; }
 .hi-tile .hi-art { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hi:hover .hi-tile {
-  transform: translateY(-2px);
-  filter: saturate(1.12) brightness(1.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -10px 18px rgba(0, 0, 0, .22), 0 14px 24px rgba(0, 0, 0, .44);
+  color: #fff;
+  background: rgba(148, 163, 184, .13);
+  border-color: var(--efb-accent-line, rgba(96, 165, 250, .45));
 }
-.hi:active .hi-tile { transform: scale(.96); }
+.hi:active .hi-tile { background: rgba(148, 163, 184, .18); }
 .hi:focus-visible .hi-tile { outline: 2px solid var(--efb-accent); outline-offset: 3px; }
 .hi-label {
   font-size: 11.5px;
   line-height: 1.3;
   text-align: center;
-  color: #dbe6f2;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+  color: rgba(219, 230, 242, .78);
   overflow-wrap: anywhere;
   max-width: 100%;
 }
@@ -812,10 +796,10 @@ body[data-airline]:not([data-airline=""]) .home-airline-logo { opacity: 1; }
   gap: 20px;
   margin: auto 16px 18px;
   padding: 11px 18px;
-  border-radius: 24px;
-  background: rgba(12, 18, 26, .58);
+  border-radius: 12px;
+  background: rgba(12, 18, 26, .72);
   border: 1px solid rgba(148, 163, 184, .16);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+  box-shadow: none;
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
 }
@@ -2885,7 +2869,7 @@ body.lk-dragging .home-indicator { transition: none; }
 .hf-ap.is-r { text-align: right; }
 .hf-ap b { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -.01em; }
 .hf-ap small { font-size: 11px; color: rgba(255, 255, 255, .6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
-.hf-plane { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #f5b400; color: #fff; }
+.hf-plane { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--efb-accent); color: #fff; }
 .hf-times, .hf-stats { display: grid; gap: 8px; }
 .hf-times { grid-template-columns: 1fr 1fr; }
 .hf-stats { grid-template-columns: repeat(3, 1fr); padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12); }
@@ -3149,7 +3133,7 @@ body.home-editing .wg-remove { display: block; }
 .cx-float button, .cx-float a { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; border: 0; background: transparent; color: #dbe7f2; font: 700 17px/1 var(--efb-font); cursor: pointer; text-decoration: none; }
 .cx-float button[data-split] { font-size: 10px; letter-spacing: .06em; }
 .cx-float button:hover, .cx-float a:hover { background: rgba(255, 255, 255, .08); }
-.cx-float button.on { background: #38bdf8; color: #04121c; }
+.cx-float button.on { background: var(--acc); color: #fff; }
 .cx-float svg { width: 18px; height: 18px; }
 .cx-sep { height: 1px; margin: 2px 4px; background: rgba(120, 150, 175, .25); }
 .cx-pages { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(14, 16, 20, .9); color: #dbe7f2; font: 700 12px var(--efb-mono); }
@@ -3444,3 +3428,6 @@ body:has(.as) .efb-page-head { display: none; }
 .pro-btn:hover { background: #3d8bf0; }
 .pro-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .pro-note { display: block; margin-top: 14px; font-size: 12px; color: #7f8b99; }
+
+/* No imitation tablet status icons on the home bar. */
+.hb-glyph { display: none; }

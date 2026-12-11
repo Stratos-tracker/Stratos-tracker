@@ -1490,15 +1490,15 @@ test('the colour board documents the palette the interface really uses', async (
   const shell = fs.readFileSync(new URL('../app/shell.css', import.meta.url), 'utf8');
   const ui = fs.readFileSync(new URL('../app/tokens.css', import.meta.url), 'utf8');
   assert.match(settings, /Aviation colour board/, 'the board lives in Settings');
-  for (const hex of ['#2f9bff', '#a78bfa', '#f59e0b', '#ffffff', '#111316', '#98a1ab', '#ff5a52', '#3ccf7a']) {
+  for (const hex of ['#2563eb', '#a78bfa', '#f59e0b', '#ffffff', '#0f172a', '#94a3b8', '#f26b6b', '#4ade80']) {
     assert.ok(settings.toLowerCase().includes(hex), `${hex} is shown with its job`);
   }
   assert.match(settings, /class="board-demo"/, 'the board shows real controls, markers and a TOD');
   // The documented values are the live tokens, not a second palette.
-  assert.match(page, /--acc:#2f9bff/);
+  assert.match(page, /--acc:#2563eb/);
   assert.match(page, /const MKSELN='#a78bfa'/);
-  assert.match(shell, /--shell-accent: #2f9bff/);
-  assert.match(ui, /--acc:#2f9bff/);
+  assert.match(shell, /--shell-accent: #2563eb/);
+  assert.match(ui, /--acc:#2563eb/);
 });
 
 test('every page offers the same five destinations', async () => {

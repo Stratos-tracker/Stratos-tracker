@@ -443,8 +443,8 @@ test('the Notepad types and draws, and keeps neither secret nor synced', async (
   assert.match(shell, /module: '\.\/efb\/notepad\.js'/, 'with its own module');
   const css = fs.readFileSync(new URL('app/efb.css', root), 'utf8');
   assert.doesNotMatch(shell, /TILE_TINT/, 'the deck tints tiles in CSS, not in the shell');
-  assert.match(css, /\.hi-tile \{[^}]*border-radius: 23%/, 'every app tile is an iOS-shaped rounded square');
-  assert.match(css, /\.hi-navigator \.hi-tile \{\s*background: linear-gradient/, 'each app carries its own iOS-style gradient');
+  assert.match(css, /\.hi-tile \{[^}]*border-radius: 10px/, 'every app tile is the same flat tile');
+  assert.ok(!/\.hi-notepad \.hi-tile \{ background/.test(css), 'no per-app colour on the home screen');
   assert.doesNotMatch(css, /var\(--tile-a/, 'the tints stay in the stylesheet, not in a shell token');
   assert.match(shell, /notepad: '<path/, 'and its own icon');
   assert.ok(fs.existsSync(new URL('app/js/efb/notepad.js', root)));

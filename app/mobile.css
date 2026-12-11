@@ -221,7 +221,7 @@
     backdrop-filter: blur(14px);
   }
   body[data-mobile-section="map"] #fab .fab:active { transform: scale(.94); }
-  body[data-mobile-section="map"] #fab .fab.on { background: var(--m-cyan); color: #1b1c1f; border-color: transparent; }
+  body[data-mobile-section="map"] #fab .fab.on { background: var(--m-cyan); color: #fff; border-color: transparent; }
 
 
   /* ── The flight sheet ─────────────────────────────────────────────
@@ -381,7 +381,7 @@
     color: var(--m-mute);
   }
   body[data-mobile-section="flights"] .tab-btn.act {
-    color: #1b1c1f;
+    color: #fff;
     background: var(--m-cyan);
     border-color: var(--m-cyan);
   }
@@ -451,7 +451,7 @@
     padding: 0 16px;
     border-radius: 12px;
     background: var(--m-cyan);
-    color: #1b1c1f;
+    color: #fff;
     font-weight: 750;
   }
   body[data-mobile-section="weather"] #recent-strip {
@@ -636,7 +636,7 @@
   body[data-mobile-section="profile"] .subnav button.act,
   body[data-mobile-section="profile"] .subnav button[aria-current="page"],
   body[data-mobile-section="profile"] .subnav button.on {
-    color: #1b1c1f;
+    color: #fff;
     background: var(--m-cyan);
     border-color: var(--m-cyan);
   }
@@ -779,7 +779,7 @@
     background: rgba(16, 17, 20, .94); border: 1px solid var(--m-line-2); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); z-index: 49;
   }
   body.pd #app #fab .fab { position: static; width: 40px; height: 40px; border: 0; border-radius: 9px; background: none; box-shadow: none; }
-  body.pd #app #fab .fab.on { background: var(--m-cyan); color: #04121e; }
+  body.pd #app #fab .fab.on { background: var(--m-cyan); color: #fff; }
   /* Pinch zooms on a phone, so the rail keeps to the tools. */
   body.pd #app #fab #bZi, body.pd #app #fab #bZo { display: none; }
   body.pd #attr { display: block !important; top: calc(env(safe-area-inset-top, 0px) + 8px) !important; bottom: auto !important; left: 64px !important; right: 8px !important; width: auto; text-align: right; font-size: 9px; background: none; }
@@ -800,7 +800,7 @@
   body.pd .pd-apts { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   body.pd .pd-apt { flex: none; display: flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--m-line-2); }
   body.pd .pd-apt button { border: 0; height: 38px; padding: 0 12px; cursor: pointer; font: 700 13px system-ui, sans-serif; }
-  body.pd .pd-icao { background: #0f6e5e; color: #fff; letter-spacing: .04em; }
+  body.pd .pd-icao { background: var(--m-cyan-soft); color: #fff; letter-spacing: .04em; }
   body.pd .pd-charts { background: rgba(255, 255, 255, .06); color: var(--m-ink); }
   body.pd .pd-none { color: var(--m-faint); font-size: 12px; padding: 4px 2px; }
   body.pd .pd-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -811,7 +811,7 @@
   body.pd .pd-sync input:checked + i { background: var(--m-cyan); }
   body.pd .pd-sync input:checked + i::after { transform: translateX(18px); }
   body.pd .pd-sync input:focus-visible + i { outline: 2px solid var(--m-cyan); outline-offset: 2px; }
-  body.pd .pd-edit { height: 30px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 8px; background: #d97706; color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+  body.pd .pd-edit { height: 30px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 8px; background: var(--m-cyan); color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; }
 
   /* A chart sheet takes the whole map; the deck steps aside. */
   body.pd.pd-chart #pd-tray { display: none; }
