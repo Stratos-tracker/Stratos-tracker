@@ -697,10 +697,14 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       const body = await readJson(request, MAX_PREFS_BYTES + 4096);
       const prefs = body.prefs && typeof body.prefs === 'object' && !Array.isArray(body.prefs) ? body.prefs : null;
       if (!prefs) throw new ApiError(400, 'Preferences must be an object.');
-      const encoded = JSON.stringify(prefs);
+      // Merge, never replace: a page that saves two settings must not wipe the
+      // others (the Stratos traffic opt-in was lost every time Account saved).
+      const current = await db.prepare('SELECT prefs FROM users WHERE id = ?').bind(user.id).first();
+      const merged = { ...safeParse(current && current.prefs, {}), ...prefs };
+      const encoded = JSON.stringify(merged);
       if (encoded.length > MAX_PREFS_BYTES) throw new ApiError(413, 'Those preferences are too large to sync.');
       await db.prepare('UPDATE users SET prefs = ?, updated_at = ? WHERE id = ?').bind(encoded, Date.now(), user.id).run();
-      return json(200, { ok: true, prefs }, cors);
+      return json(200, { ok: true, prefs: merged }, cors);
     }
 
     // ── Stratos Pro (Stripe) ───────────────────────────────────────

@@ -191,6 +191,15 @@ await check('preferences round-trip', async () => {
   assert.deepEqual(read.payload.prefs, { units: 'imperial', theme: 'night', mapStyle: 'vector' });
 });
 
+await check('saving some preferences keeps the others (the Stratos traffic opt-in survives)', async () => {
+  await api('PUT', '/api/prefs', { token: session, body: { prefs: { publicLive: 1 } } });
+  await api('PUT', '/api/prefs', { token: session, body: { prefs: { livePublish: true, resourceMode: 'auto' } } });
+  const read = await api('GET', '/api/prefs', { token: session });
+  assert.equal(read.payload.prefs.publicLive, 1);
+  assert.equal(read.payload.prefs.units, 'imperial');
+  assert.equal(read.payload.prefs.resourceMode, 'auto');
+});
+
 // ── Logbook sync and dashboard ──────────────────────────────────────
 const takeoff = Date.now() - 3 * 3600 * 1000;
 const landing = takeoff + 2.5 * 3600 * 1000;
@@ -328,6 +337,14 @@ await check('a PC publishes and two viewers watch the same live flight', async (
 
   phone.socket.close();
   tablet.socket.close();
+});
+
+await check('an opted-in pilot appears on the public Stratos traffic feed', async () => {
+  const feed = await api('GET', '/api/live/public');
+  assert.equal(feed.status, 200);
+  const me = feed.payload.pilots.find(p => p.callsign === 'SWR123');
+  assert.ok(me, 'the published flight is on the public feed');
+  assert.equal(me.callsign, 'SWR123');
 });
 
 await check('a live ticket is single use', async () => {

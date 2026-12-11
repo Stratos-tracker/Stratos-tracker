@@ -2057,8 +2057,8 @@ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{L[b.dataset.l]^=
 /* Traffic source. VATSIM publishes a keyless feed of its live pilots, and the
    community ADS-B mirrors need no key either, so these are the only two
    sources the picker offers. */
-const TR_SRC=[['vatsim','VATSIM'],['ivao','IVAO'],['adsbfi','adsb.fi'],['adsblol','adsb.lol'],['opensky','OpenSky'],['stratos','Stratos']],TR_ADSB=['adsbfi','adsblol','opensky'];
-let TRS=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('stratos.trafficSources')||'null');if(Array.isArray(a))return a;const v=localStorage.getItem('stratos.trafficSource');return v=='adsb'?['adsbfi']:v=='ivao'?['ivao']:['vatsim']}catch(_){return['vatsim']}})().filter(id=>TR_SRC.some(x=>x[0]==id)));
+const TR_SRC=[['vatsim','VATSIM'],['ivao','IVAO'],['opensky','OpenSky'],['stratos','Stratos']],TR_ADSB=['opensky'];
+let TRS=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('stratos.trafficSources')||'null');if(Array.isArray(a))return a.map(id=>id=='adsbfi'||id=='adsblol'?'opensky':id);const v=localStorage.getItem('stratos.trafficSource');return v=='adsb'?['opensky']:v=='ivao'?['ivao']:['vatsim']}catch(_){return['vatsim']}})().filter(id=>TR_SRC.some(x=>x[0]==id)));
 const trOn=id=>TRS.has(id),trAdsb=()=>TR_ADSB.some(trOn),trNets=()=>['vatsim','ivao'].filter(trOn);
 function trsLabel(){return TR_SRC.filter(x=>TRS.has(x[0])).map(x=>x[1]).join(' + ')||'No source'}
 function trsChips(){const el=document.getElementById('trs');if(el)el.innerHTML=TR_SRC.map(([id,n])=>'<button type="button" data-trs="'+id+'" aria-pressed="'+trOn(id)+'"'+(trOn(id)?' class="on"':'')+'>'+n+'</button>').join('')}
@@ -3685,8 +3685,6 @@ setInterval(()=>{A.forEach(a=>{if(a.mf&&Date.now()-a.mf>=300000)getMetar(a)})},6
    request from a server (checked with a browser user agent too), so they were
    two guaranteed failures per poll and are no longer queried. */
 const WSRC=[
-{id:'adsbfi',n:'adsb.fi',u:(la,lo,r)=>'https://opendata.adsb.fi/api/v2/lat/'+la+'/lon/'+lo+'/dist/'+r,p:wtAdsb},
-{id:'adsblol',n:'adsb.lol',u:(la,lo,r)=>'https://api.adsb.lol/v2/point/'+la+'/'+lo+'/'+r,p:wtAdsb},
 {id:'opensky',n:'OpenSky',u:(la,lo,r)=>{const dl=r/60,dn=dl/Math.max(.2,Math.cos(la*R));return'https://opensky-network.org/api/states/all?lamin='+(la-dl).toFixed(2)+'&lomin='+(lo-dn).toFixed(2)+'&lamax='+(la+dl).toFixed(2)+'&lomax='+(lo+dn).toFixed(2)},p:wtSky}];
 /* The ADS-B mirrors send no CORS headers, so a browser cannot read them from a
    plain http origin. The hosted build and the local dev server (npm run dev)
@@ -3695,7 +3693,6 @@ const WSRC=[
 let wtProxy=null;
 function wtApi(u){return'/api/traffic?url='+encodeURIComponent(u)}
 async function wtUseProxy(){if(wtProxy!==null)return wtProxy;if(location.protocol=='https:'){wtProxy=true;return true}try{const r=await fetch('/api/traffic',{cache:'no-store'});wtProxy=r.status==400}catch(_){wtProxy=false}return wtProxy}
-function wtAdsb(j){const ac=j&&(j.ac||j.aircraft);return Array.isArray(ac)?ac.filter(a=>a.lat!=null&&a.lon!=null&&a.alt_baro!='ground').slice(0,400).map(a=>({hx:a.hex,id:((a.flight||'').trim()||a.r||a.hex||'?').toUpperCase(),lat:a.lat,lon:a.lon,hdg:a.track??a.true_heading??0,gs:a.gs||0,alt:typeof a.alt_baro=='number'?a.alt_baro:0,vs:a.baro_rate||0,reg:a.r||'',type:a.t||'',source:'adsb',cc:[a.t,a.r].filter(Boolean).join(' · ')})):null}
 function wtSky(j){return j&&Array.isArray(j.states)?j.states.filter(s=>s[5]!=null&&s[6]!=null&&!s[8]).slice(0,400).map(s=>({hx:s[0],id:((s[1]||'').trim()||s[0]).toUpperCase(),lon:s[5],lat:s[6],alt:Math.round((s[7]||0)*3.281),gs:Math.round((s[9]||0)*1.944),hdg:s[10]||0,vs:Math.round((s[11]||0)*196.85),source:'adsb',cc:s[2]||''})):(j&&j.states===null?[]:null)}
 function wtTxt(){if(!TRS.size)return'No traffic source on';if(WT.n)return'● '+trsLabel()+' · '+WT.n+' aircraft';const hint=wtProxy===false&&location.protocol=='http:';
 if(trAdsb()&&WT.fail>=2&&!trNets().length&&!trOn('stratos'))return hint?'Live ADS-B needs the dev server (npm run dev) or the desktop app':'Live ADS-B unavailable (check your connection)';
