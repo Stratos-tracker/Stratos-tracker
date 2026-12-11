@@ -30,6 +30,8 @@
   button.buy { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--blue); color: #fff; font: 700 16px Inter, system-ui, sans-serif; cursor: pointer; }
   button.buy:hover { background: #3d8bf0; }
   button.buy:disabled { opacity: .5; cursor: progress; }
+  /* Checkout is switched off for now: the buttons say so instead of looking busy. */
+  button.buy[data-unavailable] { opacity: 1; background: rgba(255, 255, 255, .08); color: #9fb0c3; cursor: not-allowed; }
   button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; max-width: 760px; margin: 0 auto 32px; padding: 0; list-style: none; }
   .features li { display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
@@ -55,8 +57,8 @@
   </section>
   <div id="status" role="status" aria-live="polite"></div>
   <section class="plans" aria-label="Plans">
-    <div class="plan"><h2>Monthly</h2><div class="price">$4.99<small> /month</small></div><p class="sub">Renews monthly at $4.99 until you cancel.</p><button class="buy" data-plan="monthly" type="button">Get Pro monthly</button></div>
-    <div class="plan best"><span class="badge">Save 42%</span><h2>Yearly</h2><div class="price">$34.99<small> /year</small></div><p class="sub">$34.99 billed once a year. Renews yearly until you cancel.</p><button class="buy" data-plan="yearly" type="button">Get Pro yearly</button></div>
+    <div class="plan"><h2>Monthly</h2><div class="price">$4.99<small> /month</small></div><p class="sub">Renews monthly at $4.99 until you cancel.</p><button class="buy" data-plan="monthly" type="button" disabled data-unavailable>Currently unavailable</button></div>
+    <div class="plan best"><span class="badge">Save 42%</span><h2>Yearly</h2><div class="price">$34.99<small> /year</small></div><p class="sub">$34.99 billed once a year. Renews yearly until you cancel.</p><button class="buy" data-plan="yearly" type="button" disabled data-unavailable>Currently unavailable</button></div>
   </section>
   <ul class="features" aria-label="What Pro adds">
     <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Live aircraft on charts</b><span>Your plane moving on the real approach and arrival plates.</span></div></li>

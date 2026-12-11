@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050a14">
-<title>Stratos – Free Flight Tracker for X-Plane 12 &amp; MSFS 2020/2024</title>
-<meta name="description" content="Track your flights in X-Plane 12 and Microsoft Flight Simulator 2020/2024 with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.">
+<title>Stratos – Free Flight Tracker for MSFS, X-Plane 11/12, P3D &amp; FSX</title>
+<meta name="description" content="Track your flights in Microsoft Flight Simulator 2020/2024, X-Plane 11/12, Prepar3D and FSX with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.stratos-tracker.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Stratos">
-<meta property="og:title" content="Stratos – Free Flight Tracker for X-Plane 12 &amp; MSFS 2020/2024">
-<meta property="og:description" content="Track your flights in X-Plane 12 and Microsoft Flight Simulator 2020/2024 with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.">
+<meta property="og:title" content="Stratos – Free Flight Tracker for MSFS, X-Plane 11/12, P3D &amp; FSX">
+<meta property="og:description" content="Track your flights in Microsoft Flight Simulator 2020/2024, X-Plane 11/12, Prepar3D and FSX with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.">
 <meta property="og:url" content="https://www.stratos-tracker.com/">
 <meta property="og:image" content="https://www.stratos-tracker.com/app/icon-512.png">
-<meta property="og:image:alt" content="Stratos — flight tracker for X-Plane 12 and Microsoft Flight Simulator">
+<meta property="og:image:alt" content="Stratos — flight tracker for MSFS, X-Plane, Prepar3D and FSX">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Stratos – Free Flight Tracker for X-Plane 12 &amp; MSFS 2020/2024">
-<meta name="twitter:description" content="Track your flights in X-Plane 12 and Microsoft Flight Simulator 2020/2024 with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.">
+<meta name="twitter:title" content="Stratos – Free Flight Tracker for MSFS, X-Plane 11/12, P3D &amp; FSX">
+<meta name="twitter:description" content="Track your flights in Microsoft Flight Simulator 2020/2024, X-Plane 11/12, Prepar3D and FSX with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.">
 <meta name="twitter:image" content="https://www.stratos-tracker.com/app/icon-512.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="apple-touch-icon" href="app/icon-180.png">
@@ -33,7 +33,7 @@
   "applicationSubCategory": "Flight tracking and electronic flight bag",
   "operatingSystem": "Windows, macOS, Linux, ChromeOS, Web",
   "url": "https://www.stratos-tracker.com/",
-  "description": "Stratos is a free flight tracker and electronic flight bag for X-Plane 12 and Microsoft Flight Simulator 2020/2024: live maps, flight planning with SID, STAR and approach procedures, charts, airport information, weather briefings, logbook, replay and landing analytics.",
+  "description": "Stratos is a free flight tracker and electronic flight bag for Microsoft Flight Simulator 2020/2024, X-Plane 11/12, Prepar3D and FSX: live maps, flight planning with SID, STAR and approach procedures, charts, airport information, weather briefings, logbook, replay and landing analytics.",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -41,7 +41,7 @@
     "availability": "https://schema.org/InStock"
   },
   "featureList": [
-    "Live flight tracking for X-Plane 12 and Microsoft Flight Simulator 2020/2024",
+    "Live flight tracking for Microsoft Flight Simulator 2020/2024, X-Plane 11/12, Prepar3D and FSX",
     "Interactive moving map with airports, navaids and airspace",
     "Flight planning with SID, STAR and approach procedures",
     "Aviation charts and airport information",
@@ -51,14 +51,16 @@
   ]
 }
 </script>
+<link rel="preload" href="app/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Inter";src:url(app/fonts/InterVariable.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{
   color-scheme:dark;
   --ink:#050a14;--ink-2:#08101f;--surface:#0d1729;--surface-2:#122039;--line:#1c2a44;--line-2:#2a3d60;
   --text:#f2f6fc;--soft:#aebcd2;--muted:#7a8ba6;
   --brand:#3fc1f3;--brand-2:#1e9fd6;--brand-ink:#021827;--amber:#f5a524;--ok:#34d399;
   --paper:#f4f7fb;--paper-2:#ffffff;--paper-line:#dfe6f0;--paper-text:#0b1628;--paper-soft:#4a5b75;
-  --head:"Manrope",system-ui,sans-serif;
+  --head:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   --body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
@@ -71,8 +73,8 @@ a{color:var(--brand);text-underline-offset:3px}
 code{font:500 .9em var(--mono)}
 :focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
 .wrap{width:min(1200px,100%);margin:0 auto;padding:0 28px}
-.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
-h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:-.02em}
+.eyebrow{font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:-.018em;word-spacing:.04em}
 h2{font-size:clamp(32px,4.2vw,48px);line-height:1.08;font-weight:800;margin:14px 0 16px}
 h3{font-size:20px;line-height:1.25;font-weight:700}
 .sub{font-size:18px;color:var(--soft);margin:0;max-width:640px}
@@ -110,7 +112,7 @@ h3{font-size:20px;line-height:1.25;font-weight:700}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background-image:radial-gradient(rgba(174,188,210,.16) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:radial-gradient(70% 60% at 70% 40%,#000,transparent);mask-image:radial-gradient(70% 60% at 70% 40%,#000,transparent)}
 .hero-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.18fr);gap:56px;align-items:center}
 .badge{display:inline-flex;align-items:center;gap:9px;padding:6px 13px 6px 8px;border-radius:99px;border:1px solid var(--line-2);background:rgba(13,23,41,.7);font-size:13.5px;color:var(--soft)}
-.badge b{font:600 11px/1 var(--mono);letter-spacing:.08em;color:var(--brand-ink);background:var(--brand);padding:4px 7px;border-radius:99px}
+.badge b{font:600 11px/1 var(--body);letter-spacing:0;color:var(--brand-ink);background:var(--brand);padding:4px 7px;border-radius:99px}
 .hero h1{font-size:clamp(42px,5.6vw,68px);line-height:1.02;font-weight:800;margin:22px 0 20px}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--brand),#8fdcff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero .sub{font-size:19px}
@@ -174,7 +176,7 @@ h3{font-size:20px;line-height:1.25;font-weight:700}
 /* Data (light) */
 .data{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:52px}
 .datum{padding:26px;border-radius:16px;background:var(--paper-2);border:1px solid var(--paper-line);box-shadow:0 1px 2px rgba(11,22,40,.04)}
-.datum .k{font:600 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--brand-2)}
+.datum .k{font:600 11.5px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--brand-2)}
 .datum h3{margin:14px 0 8px;color:var(--paper-text)}
 .datum p{margin:0;font-size:15px;color:var(--paper-soft)}
 
@@ -187,7 +189,7 @@ h3{font-size:20px;line-height:1.25;font-weight:700}
 .sim-marks .xp{height:28px}
 .sim-marks .p3d{height:26px}
 .sim-marks .fsx{height:46px}
-.sim .tagline{font:600 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ok);display:flex;align-items:center;gap:8px}
+.sim .tagline{font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--ok);display:flex;align-items:center;gap:8px}
 .sim .tagline::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .sim h3{font-size:24px;margin:16px 0 10px}
 .sim p{margin:0;color:var(--soft);font-size:15px}
@@ -199,7 +201,7 @@ h2,h3{overflow-wrap:anywhere}
 .plan{padding:36px;border-radius:20px;background:var(--paper-2);border:1px solid var(--paper-line);box-shadow:0 30px 60px -30px rgba(11,22,40,.25)}
 .plan .row{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .plan .name{font:800 22px/1 var(--head)}
-.plan .pill{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#065f46;background:#d1fae5;padding:6px 9px;border-radius:99px}
+.plan .pill{font:600 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:#065f46;background:#d1fae5;padding:6px 9px;border-radius:99px}
 .plan .price{font:800 64px/1 var(--head);letter-spacing:-.03em;margin:22px 0 4px}
 .plan .price small{font:500 16px/1 var(--body);color:var(--paper-soft);letter-spacing:0}
 .plan ul{list-style:none;padding:0;margin:24px 0 28px;display:grid;gap:11px;color:var(--paper-text);font-size:15px}
@@ -214,16 +216,16 @@ h2,h3{overflow-wrap:anywhere}
 .ac-top{display:flex;align-items:center;gap:14px}
 .ac-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:rgba(63,193,243,.1);border:1px solid rgba(63,193,243,.28);color:var(--brand)}
 .ac-icon svg{width:24px;height:24px}
-.ac-k{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ac-k{font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .access-card h2{font-size:28px;margin:6px 0 0}
 .access-card p{margin:0;color:var(--soft)}
 .access-card .btn{align-self:flex-start;margin-top:auto}
 .ac-list{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
-.ac-list li{font:600 12px/1 var(--mono);letter-spacing:.06em;padding:7px 10px;border-radius:7px;border:1px solid var(--line-2);color:var(--soft)}
+.ac-list li{font:600 12px/1 var(--body);letter-spacing:0;padding:7px 10px;border-radius:7px;border:1px solid var(--line-2);color:var(--soft)}
 .small{font-size:13.5px;color:var(--muted);margin:0}
 .install{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
 .card{display:flex;flex-direction:column;padding:26px}
-.card .os{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.card .os{font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
 .card h3{margin:10px 0 4px}
 .card ol{margin:8px 0 20px;padding-left:18px;color:var(--soft);display:grid;gap:8px;font-size:14.5px}
 .card ol b{color:var(--text);font-weight:600}
@@ -246,7 +248,7 @@ details p{margin:0 0 22px;color:var(--soft);max-width:720px}
 .cta .ctas{display:flex;gap:12px;flex-wrap:wrap}
 footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:110px;color:var(--muted);font-size:14px}
 .foot{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:32px}
-.foot h4{margin:0 0 14px;font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.foot h4{margin:0 0 14px;font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .foot ul{list-style:none;padding:0;margin:0;display:grid;gap:9px}
 .foot a{color:var(--muted);text-decoration:none}
 .foot a:hover{color:var(--text)}
@@ -330,10 +332,10 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:110px;col
     <div>
       <span class="badge"><b>FREE</b>Flight tracker &amp; EFB for flight simulation</span>
       <h1>The complete flight deck for your <em>simulator</em>.</h1>
-      <p class="sub">Live tracking, charts, performance, planning and an automatic logbook for X-Plane 11 and 12 and Microsoft Flight Simulator, on your PC, tablet and phone.</p>
+      <p class="sub">Live tracking, charts, performance, planning and an automatic logbook for Microsoft Flight Simulator, X-Plane 11 and 12, Prepar3D and FSX, on your PC, tablet and phone.</p>
       <div class="ctas">
         <a class="btn primary" id="pc-download" href="/api/download?p=windows">↓ Download for Windows</a>
-        <a class="btn line" id="efb-open" href="app/efb.html">Open Stratos EFB</a>
+        <a class="btn line" id="efb-open" href="app/">Open Flight Deck</a>
       </div>
       <p class="note" id="download-note">Also on macOS, Linux and ChromeOS · or <a href="app/">launch it in your browser</a></p>
       <div class="sims" aria-label="Supported simulators">

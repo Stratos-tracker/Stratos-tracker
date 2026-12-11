@@ -54,6 +54,10 @@
   then leaves the map within two minutes. These are simulator positions, not your real location.</p>
   <p>Charts, airport documents and weather are fetched from their publishers by the device that
   displays them.</p>
+  <p><strong>Flight dashboard.</strong> While the full-screen flight dashboard is open over land,
+  your device asks BigDataCloud (bigdatacloud.com) for the name of the city under your simulated
+  aircraft, at most once a minute. Only the simulated position is sent, never your account or your
+  real location, and nothing is sent while the dashboard is closed.</p>
 
   <h2>Where the data lives</h2>
   <p>Accounts are held in a Cloudflare D1 database behind the Stratos relay. Requests are served

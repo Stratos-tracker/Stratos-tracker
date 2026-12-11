@@ -43,3 +43,14 @@ test('usernames come from the name, then the email, and are valid', () => {
   assert.equal(usernameBase('', '12@y.z'), 'Pilot12');
   assert.equal(decodeJwt('nope'), null);
 });
+
+test('credentials pasted with a trailing newline are trimmed before use', async () => {
+  let sent;
+  const nl = String.fromCharCode(13, 10);
+  await exchangeCode('discord', { DISCORD_CLIENT_ID: 'id' + nl, DISCORD_CLIENT_SECRET: 'sec' + nl }, { code: 'c', redirectUri: 'r' }, async (url, init) => {
+    if (init && init.body) sent = new URLSearchParams(String(init.body));
+    return answer(url.includes('@me') ? { id: '1', username: 'u' } : { access_token: 't' });
+  });
+  assert.equal(sent.get('client_secret'), 'sec');
+  assert.equal(sent.get('client_id'), 'id');
+});

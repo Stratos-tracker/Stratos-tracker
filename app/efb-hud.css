@@ -675,7 +675,11 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
     transform: translateX(-50%);
     font-size: 9px;
   }
-  html[data-ui="new"] #mapscl { display: none; }
+  /* Scale bar in nautical miles, beside the compass (which already shows north). */
+  html[data-ui="new"] #mapscl { left: 132px; bottom: 20px; }
+  html[data-ui="new"] #mapscl .ms-n { display: none; }
+  html[data-ui="new"] #mapscl .ms-bar { height: 9px; border-color: rgba(232, 241, 250, .85); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
+  html[data-ui="new"] #mapscl .ms-bar b { bottom: 11px; font-size: 11px; color: #e8f1fa; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
   html[data-ui="new"] #p3dctl { right: 12px; top: calc(50% + 54px); bottom: auto; }
   html[data-ui="new"] #sheet { top: 132px; bottom: 12px; left: auto; right: 12px; width: 390px; max-width: none; max-height: none; z-index: 6; }
   html[data-ui="new"] #lay {
@@ -754,6 +758,17 @@ html.phone-mode #procpane, html.phone-mode #planpane { display: none !important;
 #qGo { flex: none; height: 32px; padding: 0 13px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .08); color: #e6edf3; font: 600 12.5px "Segoe UI", system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
 #qGo:hover { background: rgba(255, 255, 255, .16); }
 #qGo:focus-visible { outline: 2px solid #e8f1fa; outline-offset: 2px; }
+/* Collapsed search: a 42 px circle that widens into the bar on click and folds back when you click away. (The phone layout opens search from its rail instead.) */
+#qbox #sb span { flex: none; display: grid; place-items: center; }
+#qbox #sb span svg { width: 17px; height: 17px; display: block; }
+@media (min-width: 768px) {
+  #qbox #sb { align-self: flex-start; width: 100%; box-sizing: border-box; overflow: hidden; transition: width .26s cubic-bezier(.2, .8, .2, 1), border-radius .26s cubic-bezier(.2, .8, .2, 1), padding .26s cubic-bezier(.2, .8, .2, 1); }
+  #qbox #q, #qGo { transition: opacity .18s ease .08s; }
+  #qbox.sb-closed #sb { width: 42px; padding: 0 0 0 11.5px; border-radius: 21px; cursor: pointer; }
+  #qbox.sb-closed #sb span { color: #e8f1fa; }
+  #qbox.sb-closed #q, #qbox.sb-closed #qGo { opacity: 0; pointer-events: none; transition: opacity .1s ease; }
+}
+@media (prefers-reduced-motion: reduce) { #qbox #sb, #qbox #q, #qGo { transition: none !important; } }
 #qbox [data-shell-status] {
   align-self: flex-start; max-width: 100%; padding: 3px 10px; min-height: 0; border-radius: 999px;
   background: rgba(16, 17, 20, .88); border: 1px solid rgba(120, 150, 175, .22); box-shadow: none;

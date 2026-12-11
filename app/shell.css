@@ -651,5 +651,7 @@
   .app-shell[data-collapsed="1"] #tabs .rail-product span { display: block !important; font-size: 0; }
   .app-shell[data-collapsed="1"] #tabs .rail-product span::after { content: "EFB"; font-size: 10.5px; font-weight: 600; }
   .app-shell[data-collapsed="1"] #tabs .rail-pro span::after { content: "PRO"; }
+  .app-shell[data-collapsed="1"] #tabs .rail-product span { line-height: 1.15; }
+  .app-shell[data-collapsed="1"] #tabs .rail-product b { width: 21px; height: 21px; }
 }
 @media (min-width: 768px) { .app-shell[data-collapsed="1"] #tabs .rail-product span small { display: none !important; } .app-shell[data-collapsed="1"] #tabs .rail-product span::after { display: block; text-align: center; } }

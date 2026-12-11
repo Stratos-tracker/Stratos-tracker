@@ -20,6 +20,9 @@ export function decodeJwt(token) {
   try { return JSON.parse(decodeURIComponent(escape(fromB64url(part)))); } catch (_) { return null; }
 }
 
+// Secrets pasted through a PowerShell pipe arrive with a trailing CR/LF, which the providers reject.
+const cred = value => String(value || '').trim();
+
 const PROVIDERS = {
   google: {
     name: 'Google',
@@ -27,8 +30,8 @@ const PROVIDERS = {
     authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
     token: 'https://oauth2.googleapis.com/token',
     scope: 'openid email profile',
-    id: env => env.GOOGLE_CLIENT_ID,
-    secret: async env => env.GOOGLE_CLIENT_SECRET,
+    id: env => cred(env.GOOGLE_CLIENT_ID),
+    secret: async env => cred(env.GOOGLE_CLIENT_SECRET),
     extra: { prompt: 'select_account' },
   },
   apple: {
@@ -37,7 +40,7 @@ const PROVIDERS = {
     authorize: 'https://appleid.apple.com/auth/authorize',
     token: 'https://appleid.apple.com/auth/token',
     scope: 'name email',
-    id: env => env.APPLE_CLIENT_ID,
+    id: env => cred(env.APPLE_CLIENT_ID),
     secret: env => appleClientSecret(env),
     // Apple posts the answer back as a form when name or email is requested.
     extra: { response_mode: 'form_post' },
@@ -48,8 +51,8 @@ const PROVIDERS = {
     authorize: 'https://discord.com/oauth2/authorize',
     token: 'https://discord.com/api/oauth2/token',
     scope: 'identify email',
-    id: env => env.DISCORD_CLIENT_ID,
-    secret: async env => env.DISCORD_CLIENT_SECRET,
+    id: env => cred(env.DISCORD_CLIENT_ID),
+    secret: async env => cred(env.DISCORD_CLIENT_SECRET),
     extra: { prompt: 'none' },
   },
 };
@@ -81,7 +84,10 @@ export async function exchangeCode(id, env, { code, redirectUri, nonce, appleUse
     method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
   });
   const tokens = await response.json().catch(() => null);
-  if (!response.ok || !tokens) throw new Error(`${p.name} did not accept the sign-in.`);
+  if (!response.ok || !tokens) {
+    console.error(`oauth ${id} token exchange failed`, response.status, tokens && (tokens.error_description || tokens.error));
+    throw new Error(`${p.name} did not accept the sign-in.`);
+  }
 
   if (id === 'discord') {
     const me = await fetchImpl('https://discord.com/api/users/@me', { headers: { Authorization: `Bearer ${tokens.access_token}` } });

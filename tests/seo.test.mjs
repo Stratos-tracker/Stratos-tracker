@@ -16,43 +16,45 @@ function meta(html, attribute, name) {
   return match ? match[1] : '';
 }
 
-test('the homepage advertises both simulators in its title and description', () => {
+test('the homepage advertises every supported simulator in its title and description', () => {
   const title = home.match(/<title>([^<]*)<\/title>/i)[1];
-  assert.match(title, /X-Plane 12/);
-  assert.match(title, /MSFS 2020\/2024/);
-  assert.equal(title, 'Stratos – Free Flight Tracker for X-Plane 12 &amp; MSFS 2020/2024');
+  assert.match(title, /X-Plane 11\/12/);
+  assert.match(title, /MSFS/);
+  assert.match(title, /P3D/);
+  assert.match(title, /FSX/);
+  assert.equal(title, 'Stratos – Free Flight Tracker for MSFS, X-Plane 11/12, P3D &amp; FSX');
 
   const description = meta(home, 'name', 'description');
-  assert.match(description, /X-Plane 12/);
+  assert.match(description, /X-Plane 11\/12/);
   assert.match(description, /Microsoft Flight Simulator 2020\/2024/, 'the description spells the simulator out');
   assert.equal(
     description,
-    'Track your flights in X-Plane 12 and Microsoft Flight Simulator 2020/2024 with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.',
+    'Track your flights in Microsoft Flight Simulator 2020/2024, X-Plane 11/12, Prepar3D and FSX with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.',
   );
 });
 
 test('the homepage carries a complete, consistent social and canonical set', () => {
   assert.match(home, /<link rel="canonical" href="https:\/\/www\.stratos-tracker\.com\/">/);
-  assert.match(meta(home, 'property', 'og:title'), /X-Plane 12/);
+  assert.match(meta(home, 'property', 'og:title'), /X-Plane/);
   assert.match(meta(home, 'property', 'og:description'), /Microsoft Flight Simulator 2020\/2024/);
   assert.equal(meta(home, 'property', 'og:url'), 'https://www.stratos-tracker.com/');
   assert.equal(meta(home, 'property', 'og:image'), 'https://www.stratos-tracker.com/app/icon-512.png');
   assert.equal(meta(home, 'property', 'og:type'), 'website');
   assert.equal(meta(home, 'name', 'twitter:card'), 'summary_large_image');
-  assert.match(meta(home, 'name', 'twitter:title'), /X-Plane 12/);
+  assert.match(meta(home, 'name', 'twitter:title'), /X-Plane/);
   assert.equal(meta(home, 'name', 'twitter:image'), 'https://www.stratos-tracker.com/app/icon-512.png');
   assert.match(meta(home, 'name', 'robots'), /index/);
   assert.doesNotMatch(home, /noindex/, 'the landing page must stay indexable');
   assert.doesNotMatch(home, /vercel\.app/, 'no preview host may leak into the public metadata');
 });
 
-test('the homepage structured data is valid and names both simulators', () => {
+test('the homepage structured data is valid and names every supported simulator', () => {
   const blocks = [...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(blocks.length, 1, 'exactly one JSON-LD block, so there is no conflicting entity');
   const data = JSON.parse(blocks[0][1]);
   assert.equal(data['@type'], 'SoftwareApplication');
   assert.equal(data.name, 'Stratos');
-  assert.match(data.description, /X-Plane 12/);
+  assert.match(data.description, /X-Plane/);
   assert.match(data.description, /Microsoft Flight Simulator 2020\/2024/);
   assert.match(data.operatingSystem, /Windows/);
   assert.equal(data.offers.price, '0');
@@ -81,7 +83,7 @@ test('the mobile prompt offers a switch and remembers the answer', () => {
 
 test('the application page no longer claims X-Plane only, or a preview domain', () => {
   const title = appPage.match(/<title>([^<]*)<\/title>/i)[1];
-  assert.match(title, /X-Plane 12/);
+  assert.match(title, /X-Plane 11\/12/);
   assert.match(title, /Microsoft Flight Simulator|MSFS/);
   assert.doesNotMatch(appPage, /vercel\.app/);
   assert.match(appPage, /<link rel="canonical" href="https:\/\/www\.stratos-tracker\.com\/app\/">/);

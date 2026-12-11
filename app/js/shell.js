@@ -45,6 +45,9 @@ const ICON = {
   // control in the bar so it is one press from every page without changing the
   // five-tab navigation the tracker is built around.
   efb: SVG('<rect x="3.5" y="4" width="17" height="13" rx="2"/><path d="M7.5 8h3.5M7.5 11.5h5.5M2.5 20h19"/>'),
+  // Rail links to the two other products: a tablet for the EFB, a crown for Pro.
+  efbTablet: SVG('<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 7h6M9 10.5h6M9 14h3.5M11 18.5h2"/>'),
+  pro: SVG('<path d="M4 8.5l4.2 3.6L12 6l3.8 6.1L20 8.5l-1.7 9.5H5.7z"/><path d="M6 21h12"/>'),
 };
 
 /** Sidebar icon for a destination, keyed by its id or its link. */
@@ -246,6 +249,7 @@ function decorateRail(rail) {
   // The collapse control belongs to the same icon family as the destinations.
   const toggle = rail.querySelector('.rail-toggle b');
   if (toggle) toggle.innerHTML = ICON.collapse;
+  rail.querySelectorAll('.rail-product b').forEach(b => { b.innerHTML = b.parentElement.classList.contains('rail-pro') ? ICON.pro : ICON.efbTablet; });
   let lastGroup = null;
   for (const item of items) {
     const label = item.dataset.group || 'Flight Operations';
