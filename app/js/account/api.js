@@ -149,10 +149,10 @@ export async function request(path, { method = 'GET', body, auth = true, base = 
 }
 
 // ── Accounts ─────────────────────────────────────────────────────────
-export async function signup({ name, email, password, username, acceptedTerms, remember = true }) {
+export async function signup({ name, email, password, username, acceptedTerms, publicLive = false, remember = true }) {
   const payload = await request('/api/auth/signup', {
     method: 'POST',
-    body: { name, email, password, username, acceptedTerms, remember },
+    body: { name, email, password, username, acceptedTerms, publicLive, remember },
     auth: false,
   });
   if (payload.token) rememberToken(payload.token, { remember });
@@ -197,14 +197,20 @@ export const resetPassword = async ({ token, password }) => {
 
 /** A single-use code that lets the local bridge page inherit this session. */
 export const createHandoff = () => request('/api/auth/handoff', { method: 'POST' });
-export const exchangeHandoff = async code => {
+export const exchangeHandoff = async (code, { remember = true } = {}) => {
   const payload = await request('/api/auth/exchange', {
     method: 'POST', body: { token: code }, auth: false,
   });
-  if (payload.token) rememberToken(payload.token);
+  if (payload.token) rememberToken(payload.token, { remember });
   if (payload.user) rememberUser(payload.user);
   return payload;
 };
+
+export const authProviders = () => request('/api/auth/providers', { auth: false });
+/** Where the browser goes to start a Google, Apple or Discord sign-in. */
+export function oauthStartUrl(provider, params = {}) {
+  return `${apiBase()}/api/auth/oauth/start?${new URLSearchParams({ provider, ...params })}`;
+}
 
 // ── Profile and security ─────────────────────────────────────────────
 export const updateAccount = changes => request('/api/account', { method: 'PATCH', body: changes });

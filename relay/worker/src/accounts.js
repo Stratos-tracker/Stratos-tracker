@@ -23,6 +23,7 @@
 
 import { isStratosSubscription, priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
 import { publicLiveRow } from './live.js';
+import { authorizeUrl, exchangeCode, providerName, readyProviders, usernameBase } from './oauth.js';
 import {
   ApiError,
   SESSION_TTL_MS,
@@ -155,6 +156,98 @@ async function issueEmailToken(env, userId, purpose, ttlMs) {
     'INSERT INTO email_tokens (token_hash, user_id, purpose, created_at, expires_at, used_at) VALUES (?, ?, ?, ?, ?, NULL)',
   ).bind(await sha256(token), userId, purpose, now, now + ttlMs).run();
   return token;
+}
+
+const OAUTH_TTL_MS = 10 * 60 * 1000;
+
+/** Only a page of this site, never another origin, after a social sign-in. */
+function safeAppPath(value) {
+  const next = String(value || '');
+  return /^[A-Za-z0-9_-]+\.html(\?[^#]*)?$/.test(next) ? next : 'index.html';
+}
+
+/** The redirect URI registered with each provider: the site forwards it to this Worker. */
+function oauthRedirect(env, provider) {
+  return `${String(env.OAUTH_REDIRECT_BASE || appBase(env)).replace(/\/+$/, '')}/api/auth/oauth/callback/${provider}`;
+}
+
+/**
+ * The provider sends the browser back here. On success the browser goes to the
+ * sign-in page with a single-use hand-off code in the fragment, which the page
+ * exchanges for a session (the same path the PC bridge page uses).
+ */
+async function oauthCallback(request, env, url, provider) {
+  const db = requireDb(env);
+  const page = (name, hash) => Response.redirect(`${appBase(env)}/app/${name}#${new URLSearchParams(hash)}`, 302);
+  const form = request.method === 'POST' ? await request.formData().catch(() => null) : null;
+  const param = key => (form ? form.get(key) : url.searchParams.get(key)) || '';
+  const name = providerName(provider);
+
+  const state = String(param('state'));
+  const row = state ? await db.prepare('SELECT * FROM oauth_states WHERE state_hash = ?').bind(await sha256(state)).first() : null;
+  if (row) await db.prepare('DELETE FROM oauth_states WHERE state_hash = ?').bind(row.state_hash).run();
+  if (!row || row.provider !== provider || Number(row.expires_at) < Date.now()) {
+    return page('login.html', { oauth_error: 'That sign-in expired. Try again.' });
+  }
+  const intent = safeParse(row.intent, {});
+  const back = intent.signup ? 'signup.html' : 'login.html';
+  if (param('error') || !param('code')) {
+    return page(back, { oauth_error: `${name} sign-in was cancelled.` });
+  }
+
+  let who;
+  try {
+    who = await exchangeCode(provider, env, {
+      code: String(param('code')), redirectUri: oauthRedirect(env, provider), nonce: row.nonce, appleUser: param('user'),
+    });
+  } catch (error) {
+    return page(back, { oauth_error: error.message || `${name} sign-in failed.` });
+  }
+
+  const now = Date.now();
+  let userId = (await db.prepare('SELECT user_id FROM identities WHERE provider = ? AND subject = ?')
+    .bind(provider, who.subject).first())?.user_id;
+  const emailNorm = who.email ? normalizeEmail(who.email) : '';
+  if (!userId && who.emailVerified && emailNorm) {
+    // A verified address that already has an account signs in to that account.
+    const owner = await db.prepare('SELECT id, email_verified_at FROM users WHERE email_norm = ?').bind(emailNorm).first();
+    userId = owner?.id;
+    if (owner && !owner.email_verified_at) {
+      // Nobody ever proved they own this address, so whoever set the password may not be its owner:
+      // the provider has now proved it, so that password and its sessions stop working.
+      await db.batch([
+        db.prepare("UPDATE users SET password_hash = '', password_salt = '', email_verified_at = ?, updated_at = ? WHERE id = ?").bind(now, now, owner.id),
+        db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(owner.id),
+      ]);
+    }
+  }
+  if (!userId) {
+    if (!intent.signup || !intent.terms) {
+      return page('signup.html', { oauth_error: `No Stratos account uses that ${name} login yet. Accept the terms below, then continue with ${name} to create one.` });
+    }
+    if (!who.emailVerified || !emailNorm || validateEmail(who.email)) {
+      return page('signup.html', { oauth_error: `${name} did not share a confirmed email address. Sign up with your email instead.` });
+    }
+    const base = usernameBase(who.name, who.email);
+    let username = base;
+    for (let i = 0; i < 6; i += 1) {
+      if (!(await db.prepare('SELECT id FROM users WHERE username_norm = ?').bind(normalizeUsername(username)).first())) break;
+      username = `${base}${Math.floor(100 + Math.random() * 9900)}`;
+    }
+    userId = newId();
+    await db.prepare(
+      `INSERT INTO users (id, email, email_norm, username, username_norm, name, password_hash, password_salt,
+                          iterations, avatar, prefs, email_verified_at, terms_at, failed_attempts, locked_until,
+                          created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, '', '', 0, NULL, ?, ?, ?, 0, 0, ?, ?)`,
+    ).bind(userId, String(who.email).trim(), emailNorm, username, normalizeUsername(username),
+      text(who.name, 80) || username, JSON.stringify({ publicLive: intent.share ? 1 : 0 }), now, now, now, now).run();
+  }
+  await db.prepare(
+    'INSERT INTO identities (provider, subject, user_id, email, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(provider, subject) DO NOTHING',
+  ).bind(provider, who.subject, userId, String(who.email || ''), now).run();
+  const code = await issueEmailToken(env, userId, 'handoff', HANDOFF_TTL_MS);
+  return page('login.html', { oauth: code, remember: intent.remember ? '1' : '0', next: intent.next || 'index.html' });
 }
 
 function appBase(env) {
@@ -358,9 +451,10 @@ export async function handleAccountApi(request, env, url, cors = {}) {
         `INSERT INTO users (id, email, email_norm, username, username_norm, name, password_hash, password_salt,
                             iterations, avatar, prefs, email_verified_at, terms_at, failed_attempts, locked_until,
                             created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, '{"publicLive":1}', NULL, ?, 0, 0, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, ?, 0, 0, ?, ?)`,
       ).bind(userId, email, emailNorm, username, usernameNorm, fullName || username,
-        password.password_hash, password.password_salt, password.iterations, now, now, now).run();
+        password.password_hash, password.password_salt, password.iterations,
+        JSON.stringify({ publicLive: body.publicLive === true ? 1 : 0 }), now, now, now).run();
 
       const token = await createSession(env, userId, request, now,
         body.remember === false ? SESSION_SHORT_TTL_MS : SESSION_TTL_MS);
@@ -381,6 +475,33 @@ export async function handleAccountApi(request, env, url, cors = {}) {
           devLink: delivery.sent ? null : mail.link,
         },
       }, cors);
+    }
+
+    // ── Sign in with Google, Apple or Discord ──────────────────────
+    if (path === '/api/auth/providers' && method === 'GET') {
+      return json(200, { ok: true, providers: readyProviders(env).map(id => ({ id, name: providerName(id) })) }, cors);
+    }
+
+    if (path === '/api/auth/oauth/start' && method === 'GET') {
+      const provider = url.searchParams.get('provider') || '';
+      if (!readyProviders(env).includes(provider)) throw new ApiError(404, 'That sign-in option is not available.');
+      const intent = {
+        signup: url.searchParams.get('intent') === 'signup',
+        terms: url.searchParams.get('terms') === '1',
+        share: url.searchParams.get('share') === '1',
+        remember: url.searchParams.get('remember') !== '0',
+        next: safeAppPath(url.searchParams.get('next')),
+      };
+      const state = randomToken(24), nonce = randomToken(16), now = Date.now();
+      await db.prepare('DELETE FROM oauth_states WHERE expires_at < ?').bind(now).run();
+      await db.prepare('INSERT INTO oauth_states (state_hash, provider, nonce, intent, expires_at) VALUES (?, ?, ?, ?, ?)')
+        .bind(await sha256(state), provider, nonce, JSON.stringify(intent), now + OAUTH_TTL_MS).run();
+      return Response.redirect(authorizeUrl(provider, env, { redirectUri: oauthRedirect(env, provider), state, nonce }), 302);
+    }
+
+    const callback = path.match(/^\/api\/auth\/oauth\/callback\/(google|apple|discord)$/);
+    if (callback && (method === 'GET' || method === 'POST')) {
+      return await oauthCallback(request, env, url, callback[1]);
     }
 
     // ── Sign in ────────────────────────────────────────────────────
@@ -631,7 +752,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       if (current === next) throw new ApiError(400, 'Choose a password different from the current one.');
       const record = await db.prepare('SELECT password_hash, password_salt, iterations FROM users WHERE id = ?')
         .bind(user.id).first();
-      if (!(await verifyPassword(current, record))) throw new ApiError(401, 'That current password is not right.');
+      if (record.password_hash && !(await verifyPassword(current, record))) throw new ApiError(401, 'That current password is not right.');
       const password = await hashPassword(next, env.PBKDF2_ITERATIONS);
       const now = Date.now();
       await db.prepare(
@@ -645,14 +766,17 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     if (path === '/api/account' && method === 'DELETE') {
       const { user } = await authenticate(request, env);
       const body = await readJson(request, 4096);
-      const record = await db.prepare('SELECT password_hash, password_salt, iterations, pro_until FROM users WHERE id = ?')
+      const record = await db.prepare('SELECT username_norm, password_hash, password_salt, iterations, pro_until FROM users WHERE id = ?')
         .bind(user.id).first();
-      if (!(await verifyPassword(String(body.password || ''), record))) throw new ApiError(401, 'That password is not right.');
+      const confirmed = record.password_hash
+        ? await verifyPassword(String(body.password || ''), record)
+        : normalizeUsername(String(body.password || '')) === record.username_norm;
+      if (!confirmed) throw new ApiError(401, record.password_hash ? 'That password is not right.' : 'Type your username to confirm.');
       // Deleting must not leave a Stripe subscription charging someone with no account.
       if (Number(record.pro_until) > Date.now()) {
         throw new ApiError(409, 'Cancel Stratos Pro first (Pro page, Manage subscription), then delete the account.');
       }
-      await db.batch(['live_public', 'live_tickets', 'flights', 'email_tokens', 'sessions']
+      await db.batch(['identities', 'live_public', 'live_tickets', 'flights', 'email_tokens', 'sessions']
         .map(table => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(user.id))
         .concat(db.prepare('DELETE FROM users WHERE id = ?').bind(user.id)));
       return json(200, { ok: true }, cors);

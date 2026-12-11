@@ -450,6 +450,8 @@ async function loadPrefs() {
     const resources = $('#pref-resources');
     if (live && typeof prefs.livePublish === 'boolean') live.checked = prefs.livePublish;
     if (resources && prefs.resourceMode) resources.value = prefs.resourceMode;
+    const shared = $('#pref-public');
+    if (shared) shared.checked = Number(prefs.publicLive) === 1;
   } catch (_) {
     // A preferences read failure must not stop the dashboard.
   }
@@ -669,6 +671,7 @@ $('#pref-save')?.addEventListener('click', async () => {
   const prefs = {
     livePublish: Boolean($('#pref-live')?.checked),
     resourceMode: String($('#pref-resources')?.value || 'auto'),
+    publicLive: $('#pref-public')?.checked ? 1 : 0,
   };
   setBusy(button, true, 'Saving…');
   try {

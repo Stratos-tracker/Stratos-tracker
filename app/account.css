@@ -233,6 +233,16 @@
 .alert b { font-weight: 750; }
 .alert a { font-weight: 700; word-break: break-word; }
 
+.auth-social { margin-bottom: 18px; }
+.auth-social__list { display: grid; gap: 10px; }
+.auth-social__btn { font-weight: 650; }
+.auth-social__btn svg { width: 18px; height: 18px; flex: none; }
+.auth-social__or {
+  display: flex; align-items: center; gap: 12px; margin: 18px 0 0;
+  font-size: 12.5px; color: var(--a-mut);
+}
+.auth-social__or::before, .auth-social__or::after { content: ''; flex: 1; height: 1px; background: var(--a-line); }
+
 .auth-alt {
   margin-top: 18px;
   padding-top: 18px;

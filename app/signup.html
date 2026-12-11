@@ -33,6 +33,11 @@
     <div class="alert" id="auth-error" role="alert" hidden></div>
     <div class="alert" id="auth-ok" role="status" hidden></div>
 
+    <div class="auth-social" id="auth-social" hidden>
+      <div class="auth-social__list" id="auth-social-list"></div>
+      <p class="auth-social__or"><span>or with your email</span></p>
+    </div>
+
     <form class="auth-form" id="auth-form" novalidate>
       <div class="field">
         <label for="name">Full name</label>
@@ -87,7 +92,11 @@
         <span>I am 13 or older and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the
           <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
       </label>
-      <p class="field__hint">Your simulated flights show on the Stratos traffic map. Turn this off any time in Flights, Community.</p>
+      <label class="check terms-line">
+        <input type="checkbox" id="share" name="share">
+        <span>Let others see your aircraft on the Stratos traffic map while you fly.</span>
+      </label>
+      <p class="field__hint" id="share-note">You can change this at any time in Settings.</p>
 
       <button class="btn btn--primary btn--wide" id="submit" type="submit">Create account</button>
       <a class="btn btn--ghost btn--wide" id="auth-continue" href="account.html" hidden>Open my dashboard</a>

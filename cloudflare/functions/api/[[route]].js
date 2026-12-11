@@ -18,6 +18,10 @@ const HANDLERS = { chart, charts, download, ourairports, photo, procedures, runw
 export async function onRequest(ctx) {
   const url = new URL(ctx.request.url);
   // vercel.json rewrite lost in the move: ChartFox's registered redirect URI lands on the callback page.
+  // Google, Apple and Discord return here (the redirect URI they show); 307 keeps Apple's POST body.
+  if (/^\/api\/auth\/oauth\/callback\/[a-z]+$/.test(url.pathname)) {
+    return Response.redirect('https://stratos-relay.jadhariri108.workers.dev' + url.pathname + url.search, 307);
+  }
   if (url.pathname.replace(/\/+$/, '') === '/api/auth/chartfox/callback') {
     return Response.redirect(new URL('/app/chartfox-callback.html' + url.search, url).toString(), 302);
   }

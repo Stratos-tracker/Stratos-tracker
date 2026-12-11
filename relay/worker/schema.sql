@@ -101,3 +101,22 @@ CREATE TABLE IF NOT EXISTS live_public (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS live_public_updated ON live_public(updated_at);
+
+-- Sign in with Google, Apple or Discord (migration 005).
+CREATE TABLE IF NOT EXISTS identities (
+  provider   TEXT NOT NULL,
+  subject    TEXT NOT NULL,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email      TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (provider, subject)
+);
+CREATE INDEX IF NOT EXISTS identities_user ON identities(user_id);
+
+CREATE TABLE IF NOT EXISTS oauth_states (
+  state_hash TEXT PRIMARY KEY,
+  provider   TEXT NOT NULL,
+  nonce      TEXT NOT NULL,
+  intent     TEXT NOT NULL DEFAULT '{}',
+  expires_at INTEGER NOT NULL
+);
