@@ -349,26 +349,6 @@
       "other": []
     }
   },
-  "2.2.5": {
-    "summary": "A new graphite look across Stratos and an iPadOS-style EFB home screen with flight and clock widgets.",
-    "changelog": {
-      "features": [
-        "EFB home: an iPadOS-style layout with glass widgets for the flight and a UTC clock beside the app grid, and a frosted dock."
-      ],
-      "improvements": [
-        "A graphite night theme across the EFB, Flight Deck and Profile pages: neutral surfaces, one blue accent, a magenta route and tighter corners.",
-        "The Settings colour board documents the new palette."
-      ],
-      "fixes": [
-        "The phone flight panel no longer shows the heading with a doubled degree sign.",
-        "The A320 checklist no longer says Stratos does not compute performance."
-      ],
-      "performance": [],
-      "ui": [],
-      "compatibility": [],
-      "other": []
-    }
-  },
   "2.2.6": {
     "summary": "SID and STAR procedures load worldwide in the desktop app, and the website deploys again with the current installer.",
     "changelog": {
