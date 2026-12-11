@@ -552,6 +552,15 @@ function main() {
   const versionFile = path.join(path.dirname(out), 'version.json');
   fs.writeFileSync(versionFile, `${JSON.stringify(versionManifest(manifest), null, 2)}\n`);
   console.log(`wrote ${path.relative(ROOT, versionFile)} for ${manifest.latest.version}`);
+  // Notes for releases that just fell off the history would fail the curated-notes test; drop them.
+  const curatedFile = arg('curated', CURATED), kept = loadCurated(curatedFile);
+  const gone = Object.keys(kept).filter(v => !manifest.releases.some(r => r.version === v));
+  if (gone.length && !has('no-curated')) {
+    gone.forEach(v => delete kept[v]);
+    fs.writeFileSync(curatedFile, `${JSON.stringify(kept, null, 2)}
+`);
+    console.log(`dropped curated notes no longer in the history: ${gone.join(', ')}`);
+  }
   console.log(`wrote ${path.relative(ROOT, out)} with ${manifest.releases.length} releases; latest ${manifest.latest.version}`);
   console.log(`summary: ${release.summary}`);
 

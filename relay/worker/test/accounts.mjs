@@ -181,6 +181,11 @@ await check('a script URL is not accepted as an avatar', async () => {
   assert.equal(response.status, 400);
 });
 
+await check('a new account starts on the Stratos traffic map', async () => {
+  const read = await api('GET', '/api/prefs', { token: session });
+  assert.equal(read.payload.prefs.publicLive, 1);
+});
+
 await check('preferences round-trip', async () => {
   const written = await api('PUT', '/api/prefs', {
     token: session,
@@ -188,7 +193,7 @@ await check('preferences round-trip', async () => {
   });
   assert.equal(written.status, 200);
   const read = await api('GET', '/api/prefs', { token: session });
-  assert.deepEqual(read.payload.prefs, { units: 'imperial', theme: 'night', mapStyle: 'vector' });
+  assert.deepEqual(read.payload.prefs, { publicLive: 1, units: 'imperial', theme: 'night', mapStyle: 'vector' });
 });
 
 await check('saving some preferences keeps the others (the Stratos traffic opt-in survives)', async () => {
@@ -381,7 +386,7 @@ await check('a second account sees none of the first account data', async () => 
   assert.equal(live.payload.live, false, 'the live room is per account');
 
   const prefs = await api('GET', '/api/prefs', { token: otherToken });
-  assert.deepEqual(prefs.payload.prefs, {});
+  assert.deepEqual(prefs.payload.prefs, { publicLive: 1 }, 'only the new-account default, none of the first account');
   const sessions = await api('GET', '/api/account/sessions', { token: otherToken });
   assert.equal(sessions.payload.sessions.length, 1, 'only its own session is listed');
 });

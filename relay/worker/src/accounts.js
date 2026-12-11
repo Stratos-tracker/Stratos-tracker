@@ -358,7 +358,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
         `INSERT INTO users (id, email, email_norm, username, username_norm, name, password_hash, password_salt,
                             iterations, avatar, prefs, email_verified_at, terms_at, failed_attempts, locked_until,
                             created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, '{}', NULL, ?, 0, 0, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, '{"publicLive":1}', NULL, ?, 0, 0, ?, ?)`,
       ).bind(userId, email, emailNorm, username, usernameNorm, fullName || username,
         password.password_hash, password.password_salt, password.iterations, now, now, now).run();
 

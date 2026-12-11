@@ -34,10 +34,19 @@
   tokens are stored as SHA-256 digests, with a short device label so you can recognise and revoke
   each signed-in device.</p>
 
-  <h2>What never leaves your computer</h2>
-  <p>Live telemetry travels between your simulator, the bridge on your PC, and the devices watching
-  it on your own network. It is not uploaded to the account service. Charts, airport documents and
-  weather are fetched from their publishers by the device that displays them.</p>
+  <h2>Your live flight</h2>
+  <p>While you are signed in and the Stratos bridge is running, the PC sends a small snapshot of
+  your simulated flight to your account about once a second (position, altitude, speed, heading,
+  aircraft, callsign and route), so your own phone or tablet can follow it. Only your signed-in
+  devices can read it. You can stop this in Settings by turning off live publishing.</p>
+  <p><strong>Stratos traffic map.</strong> While “Show my flight on the Stratos traffic
+  map” (Flights, Community) is on, your username, callsign, aircraft type, departure and destination and
+  your simulated position, altitude, speed and heading are shown to anyone using the Stratos
+  traffic layer while you fly, and for up to two minutes after your last update. It is on for
+  new accounts; you can turn it off at any time under Flights, Community, and your flight then
+  leaves the map within two minutes. These are simulator positions, not your real location.</p>
+  <p>Charts, airport documents and weather are fetched from their publishers by the device that
+  displays them.</p>
 
   <h2>Where the data lives</h2>
   <p>Accounts are held in a Cloudflare D1 database behind the Stratos relay. Requests are served
