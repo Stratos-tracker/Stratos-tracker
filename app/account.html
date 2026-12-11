@@ -199,6 +199,22 @@
         </div>
 
         <div>
+          <h3 class="set-heading">Delete account</h3>
+          <form class="auth-form" id="delete-form" novalidate>
+            <p class="set-note">Deletes your account, synced flights and devices for good. Flights saved on this computer stay. Cancel Pro first if you have it.</p>
+            <div class="field field--wide">
+              <label for="delete-password">Password</label>
+              <div class="field__row">
+                <input id="delete-password" type="password" autocomplete="current-password" required>
+              </div>
+            </div>
+            <div class="set-actions">
+              <button class="btn btn--danger" id="delete-save" type="submit">Delete my account</button>
+            </div>
+          </form>
+        </div>
+
+        <div>
           <h3 class="set-heading">Signed-in devices</h3>
           <div class="panel panel__body--flush" style="border-radius:10px">
             <div class="rows" id="sessions-body">

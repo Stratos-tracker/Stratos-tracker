@@ -400,6 +400,15 @@ await check('logout ends the session', async () => {
   assert.equal((await api('GET', '/api/auth/session', { token })).status, 401);
 });
 
+await check('an account can be deleted with its password, and its data goes with it', async () => {
+  const login = await api('POST', '/api/auth/login', { body: { email: other.email, password: other.password } });
+  const token = login.payload.token;
+  assert.equal((await api('DELETE', '/api/account', { token, body: { password: 'wrong-password-1' } })).status, 401);
+  assert.equal((await api('DELETE', '/api/account', { token, body: { password: other.password } })).status, 200);
+  assert.equal((await api('GET', '/api/auth/session', { token })).status, 401, 'its sessions are gone');
+  assert.equal((await api('POST', '/api/auth/login', { body: { email: other.email, password: other.password } })).status, 401);
+});
+
 for (const [state, name, detail] of results) {
   console.log(`${state === 'pass' ? '✔' : '✖'} ${name}${detail ? ` — ${detail}` : ''}`);
 }

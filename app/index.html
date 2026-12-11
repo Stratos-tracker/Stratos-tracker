@@ -599,30 +599,26 @@ td,th{border-bottom:1px solid color-mix(in srgb,var(--ui2) 70%,transparent);padd
 <script src="js/lib/globe3d.js"></script>
 <script src="js/data/world.js"></script>
 <script type="module">
-import { aircraftSprite } from './js/lib/aircraft.js';
-const spriteAtlas = new Image();
-spriteAtlas.src = 'images/aircraft/spritesheet.png';
-const spriteCanvas = document.createElement('canvas');
-spriteCanvas.width = spriteCanvas.height = 72;
-const spriteCtx = spriteCanvas.getContext('2d');
-const spriteCache = new Map();
+import { familyImage } from './js/lib/aircraft.js';
+// Tinted Commons silhouette per aircraft family, cached by file and colour.
+const art = new Map(), tinted = new Map();
 function aircraftIcon(type, color) {
-  const sprite = aircraftSprite(type);
-  if (!sprite || !spriteAtlas.complete || !spriteAtlas.naturalWidth) return null;
-  const key = `${sprite.name}:${color}`;
-  if (spriteCache.has(key)) return spriteCache.get(key);
-  const frameId = sprite.ids[0];
+  const src = familyImage(type);
+  let img = art.get(src);
+  if (!img) { img = new Image(); img.onload = () => window.dispatchEvent(new Event('aircraft-atlas-ready')); img.src = src; art.set(src, img); }
+  if (!img.complete || !img.naturalWidth) return null;
+  const key = src + '|' + color;
+  if (tinted.has(key)) return tinted.get(key);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 72;
   const ctx = canvas.getContext('2d');
-  ctx.drawImage(spriteAtlas, (frameId % 8) * 72, Math.floor(frameId / 8) * 72, 72, 72, 0, 0, 72, 72);
+  ctx.drawImage(img, 0, 0, 72, 72);
   ctx.globalCompositeOperation = 'source-in';
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 72, 72);
-  spriteCache.set(key, canvas);
+  tinted.set(key, canvas);
   return canvas;
 }
-spriteAtlas.addEventListener('load', () => { spriteCache.clear(); window.dispatchEvent(new Event('aircraft-atlas-ready')); });
 window.aircraftIcon = aircraftIcon;
 </script>
 <script type="module">

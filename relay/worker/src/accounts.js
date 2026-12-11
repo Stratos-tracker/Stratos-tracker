@@ -642,6 +642,22 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       return json(200, { ok: true }, cors);
     }
 
+    if (path === '/api/account' && method === 'DELETE') {
+      const { user } = await authenticate(request, env);
+      const body = await readJson(request, 4096);
+      const record = await db.prepare('SELECT password_hash, password_salt, iterations, pro_until FROM users WHERE id = ?')
+        .bind(user.id).first();
+      if (!(await verifyPassword(String(body.password || ''), record))) throw new ApiError(401, 'That password is not right.');
+      // Deleting must not leave a Stripe subscription charging someone with no account.
+      if (Number(record.pro_until) > Date.now()) {
+        throw new ApiError(409, 'Cancel Stratos Pro first (Pro page, Manage subscription), then delete the account.');
+      }
+      await db.batch(['live_public', 'live_tickets', 'flights', 'email_tokens', 'sessions']
+        .map(table => db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(user.id))
+        .concat(db.prepare('DELETE FROM users WHERE id = ?').bind(user.id)));
+      return json(200, { ok: true }, cors);
+    }
+
     if (path === '/api/account/sessions' && method === 'GET') {
       const { user, sessionId } = await authenticate(request, env);
       const rows = await db.prepare(
@@ -701,6 +717,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
         ...(user.stripe_customer ? { customer: user.stripe_customer } : { customer_email: user.email }),
         line_items: { 0: { price, quantity: 1 } },
         allow_promotion_codes: 'true',
+        custom_text: { submit: { message: 'Pro starts now and renews automatically at this price until you cancel from the Stratos Pro page. First payment refundable within 14 days. Terms: stratos-tracker.com/app/terms.html' } },
         subscription_data: { metadata: { user_id: user.id } },
         success_url: `${base}/app/pro.html?done=1`,
         cancel_url: `${base}/app/pro.html`,

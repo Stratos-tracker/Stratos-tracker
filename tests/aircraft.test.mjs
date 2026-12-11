@@ -43,12 +43,13 @@ test('aircraft: type codes are normalised before lookup', () => {
 
 test('aircraft: common ICAO codes map to their own silhouette family', () => {
   assert.equal(identifyAircraft({ simbrief: 'A388' }).image, IMAGES.a380);
-  assert.equal(identifyAircraft({ simbrief: 'A359' }).sprite.name, 'A359');
+  assert.equal(identifyAircraft({ simbrief: 'A359' }).image, IMAGES['generic-widebody']);
   assert.equal(identifyAircraft({ simbrief: 'B77W' }).image, IMAGES.b777);
   assert.equal(identifyAircraft({ simbrief: 'B748' }).image, IMAGES.b747);
-  assert.equal(identifyAircraft({ simbrief: 'A346' }).sprite.name, 'A346');
-  assert.equal(identifyAircraft({ simbrief: 'A320' }).sprite.name, 'A320');
-  assert.notDeepEqual(identifyAircraft({ simbrief: 'A321' }).sprite.ids, identifyAircraft({ simbrief: 'A320' }).sprite.ids);
+  assert.equal(identifyAircraft({ simbrief: 'A320' }).image, IMAGES['generic-narrowbody']);
+  assert.equal(identifyAircraft({ simbrief: 'B738' }).image, IMAGES.b737);
+  assert.equal(identifyAircraft({ simbrief: 'C172' }).image, IMAGES['generic-light']);
+  assert.equal(identifyAircraft({ simbrief: 'A320' }).sprite, null, 'no non-commercial sprite atlas');
 });
 
 test('aircraft: every bundled image exists on disk', () => {

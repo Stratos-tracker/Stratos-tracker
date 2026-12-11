@@ -4,7 +4,7 @@
 
 Aircraft image sources and licenses:
 
-- **Plane Watch aircraft sprite atlas and silhouette artwork** — Plane Watch Contributors, [pw-silhouettes](https://github.com/plane-watch/pw-silhouettes), CC BY-NC-SA 4.0. The supplied `spritesheet.png` and `spritesheet.json` are used with Stratos' aircraft-code mapping; this is an adaptation and is provided under the same share-alike license. **Non-commercial use only**: the upstream license prohibits commercial use without a separate commercial license from the maintainers. See [the local attribution and license notice](app/images/aircraft/ATTRIBUTION.md). The upstream repository notes that third-party reference artwork may appear in its source SVGs but is not part of the final silhouette artwork; Stratos bundles the generated sheet, not those source SVGs.
+- **No non-commercial artwork.** The Plane Watch sprite atlas (CC BY-NC-SA 4.0) was removed in December 2026 because Stratos Pro is a paid product. Map and overview icons now use only the Wikimedia Commons silhouettes below, tinted per aircraft family.
 
 
 - **Boeing 737-700** — Peter James Lowden, [Boeing 737-700 silhouette.svg](https://commons.wikimedia.org/wiki/File:Boeing_737-700_silhouette.svg), CC BY-SA 4.0. Used across the 737 family.

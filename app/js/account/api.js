@@ -208,6 +208,7 @@ export const exchangeHandoff = async code => {
 
 // ── Profile and security ─────────────────────────────────────────────
 export const updateAccount = changes => request('/api/account', { method: 'PATCH', body: changes });
+export const deleteAccount = password => request('/api/account', { method: 'DELETE', body: { password } });
 export const changePassword = ({ current, next }) => request('/api/account/password', { method: 'POST', body: { current, next } });
 export const listSessions = () => request('/api/account/sessions');
 export const revokeSession = id => request('/api/account/sessions/revoke', { method: 'POST', body: { id } });

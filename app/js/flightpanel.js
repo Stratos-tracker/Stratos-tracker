@@ -23,40 +23,9 @@ export function plannedAltitudeFt(ofp, ident) {
 }
 
 const SOURCE_LABEL = { ofp: 'SimBrief', stratos: 'Stratos', live: 'Live' };
-const spriteAtlas = typeof Image === 'undefined' ? null : new Image();
-if (spriteAtlas) spriteAtlas.src = 'images/aircraft/spritesheet.png';
-
-function queueAircraftSprite() {
-  // HTML is inserted by the caller immediately after rendering the panel.
-  if (!spriteAtlas || typeof document === 'undefined') return;
-  const schedule = globalThis.requestAnimationFrame || (callback => setTimeout(callback, 0));
-  schedule(() => {
-    document.querySelectorAll('canvas[data-aircraft-sprite]').forEach(canvas => {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      const ids = (canvas.dataset.aircraftFrames || '').split(',').map(Number).filter(Number.isFinite);
-      if (!ids.length) return;
-      let frame = 0;
-      const paint = () => {
-        if (!canvas.isConnected) return;
-        if (spriteAtlas?.complete && spriteAtlas.naturalWidth) {
-          ctx.clearRect(0, 0, 72, 72);
-          ctx.drawImage(spriteAtlas, (ids[frame] % 8) * 72, Math.floor(ids[frame] / 8) * 72, 72, 72, 0, 0, 72, 72);
-        }
-        if (ids.length > 1) setTimeout(() => { frame = (frame + 1) % ids.length; paint(); }, 50);
-      };
-      if (!spriteAtlas) return;
-      if (spriteAtlas.complete) paint();
-      else spriteAtlas.addEventListener('load', paint, { once: true });
-    });
-  });
-}
-
 /** Header and aircraft block for the overview. Every value is real or a dash. */
 export function overviewBlockHtml({ header, aircraft }) {
-  const img = aircraft.sprite
-    ? `<canvas class="ov-aircraft-img ov-aircraft-sprite" width="72" height="72" data-aircraft-sprite="${esc(aircraft.sprite.name)}" data-aircraft-frames="${esc(aircraft.sprite.ids.join(','))}" aria-label="${esc(aircraft.name)} icon" role="img"></canvas>`
-    : aircraft.image
+  const img = aircraft.image
       ? `<img class="ov-aircraft-img" src="${esc(aircraft.image)}" alt="${esc(aircraft.name)} illustration" loading="lazy">`
       : '<div class="ov-aircraft-img ov-aircraft-none">No image</div>';
   const time = (t) => `${esc(t.scheduled)} sched · ${esc(t.estimated)} est`;
@@ -198,7 +167,6 @@ function headerHtml(summary) {
 
 /** Full panel HTML for an already-built summary. */
 export function renderFlightPanel(summary, tab = 'overview') {
-  queueAircraftSprite();
   const notes = summary.notes.length
     ? `<div class="fs-notes">${summary.notes.map(n => `<div class="m">${esc(n)}</div>`).join('')}</div>`
     : '';

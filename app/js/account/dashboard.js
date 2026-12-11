@@ -647,6 +647,23 @@ $('#password-form')?.addEventListener('submit', async event => {
   }
 });
 
+$('#delete-form')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#delete-save');
+  const password = String($('#delete-password')?.value || '');
+  if (!password) return fail('Enter your password to delete the account.');
+  if (!confirm('Delete your Stratos account and synced flights? This cannot be undone.')) return;
+  setBusy(button, true, 'Deleting…');
+  try {
+    await api.deleteAccount(password);
+    api.forgetToken();
+    goTo('login.html');
+  } catch (error) {
+    fail(error.message);
+    setBusy(button, false);
+  }
+});
+
 $('#pref-save')?.addEventListener('click', async () => {
   const button = $('#pref-save');
   const prefs = {
