@@ -1461,11 +1461,14 @@ test('a signed-in phone tracks its flight inside Stratos, with no PC address to 
   assert.equal(page.includes('Open PC map'), false, 'nothing asks the pilot to open another address');
   assert.equal(page.includes('pcMapOffer'), false, 'no PC-map offer appears on load');
   assert.equal(page.includes('openBridgeMap'), false, 'the page never navigates to the bridge origin');
-  // A discovered PC opens the live view inside Stratos, fed by the account.
-  assert.match(discovery, /location\.assign\('live\.html'\)/, 'the phone opens the in-app live view');
   assert.equal(discovery.includes('location.assign(pairConnectUrl'), false, 'the phone is never sent to the LAN origin');
-  assert.match(page, /startPublisher\(bridge\.base/, 'the Flight Deck publishes the live flight');
-  assert.match(page, /import \{ startPublisher, findBridge \} from '\.\/js\/account\/live\.js'/, 'using the account feed');
+  // The bridge is signed in to the account and publishes by itself; an older
+  // bridge without that is still fed by this tab.
+  assert.match(page, /if \(await linkBridge\(bridge\.base\)/, 'the Flight Deck links the bridge to the account');
+  assert.match(page, /startPublisher\(bridge\.base/, 'and falls back to publishing from the tab');
+  // Any other signed-in device follows that flight on this same map.
+  assert.match(page, /new LiveFeed\(\{ onState: frame => window\.accountFrame/, 'the map follows the account feed');
+  assert.match(page, /window\.accountFrame=f=>/, 'and draws it as the own aircraft');
   assert.match(page, /if\(location\.protocol=='http:'\)connect\(location\.origin\);/, 'the page served by the PC streams from it directly');
 });
 

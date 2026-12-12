@@ -701,6 +701,42 @@ ipcMain.handle('bridge:stop', async () => {
   return { ok: true };
 });
 ipcMain.handle('app:version', () => app.getVersion());
+
+// ChartFox sign-in for the app. ChartFox only returns to the website's
+// registered callback, so the sign-in runs on the website inside a Stratos
+// window; the website finishes it, and the ChartFox token it stored is copied
+// back to the app. The token is never sent anywhere but ChartFox.
+const CHARTFOX_SITE = 'https://www.stratos-tracker.com';
+let chartfoxWindow = null;
+ipcMain.handle('chartfox:connect', () => new Promise(resolve => {
+  if (chartfoxWindow && !chartfoxWindow.isDestroyed()) { chartfoxWindow.focus(); resolve({ ok: false, message: 'The ChartFox sign-in is already open.' }); return; }
+  const win = new BrowserWindow({
+    width: 520, height: 760, parent: mainWindow || undefined, title: 'Sign in with ChartFox', autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+  chartfoxWindow = win;
+  let settled = false;
+  const finish = result => { if (settled) return; settled = true; resolve(result); if (!win.isDestroyed()) win.close(); };
+  // Links that leave the sign-in (help pages, sign-up) open in the browser.
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('did-finish-load', async () => {
+    const url = win.webContents.getURL();
+    if (!url.startsWith(CHARTFOX_SITE + '/app/efb.html') || !url.includes('cfdone=1')) return;
+    try {
+      const token = await win.webContents.executeJavaScript("localStorage.getItem('stratos.chartfox.token')");
+      const record = JSON.parse(token || 'null');
+      if (record && typeof record.access === 'string' && record.access) {
+        note('ChartFox connected in the app.');
+        finish({ ok: true, token: record });
+      } else finish({ ok: false, message: 'ChartFox did not finish the sign-in.' });
+    } catch (error) {
+      finish({ ok: false, message: error.message || String(error) });
+    }
+  });
+  win.on('closed', () => { chartfoxWindow = null; finish({ ok: false, cancelled: true }); });
+  const back = encodeURIComponent('/app/efb.html?cfdone=1#/charts');
+  win.loadURL(`${CHARTFOX_SITE}/app/chartfox-connect.html?back=${back}`);
+}));
 ipcMain.handle('webupdate:status', () => ({ enabled: WEB_UPDATES, version: pageRoot().version, shellVersion: app.getVersion(), ready: webReady ? webReady.version : null }));
 ipcMain.handle('webupdate:apply', () => applyWebUpdate());
 ipcMain.handle('bridge:diagnostics', () => diagnostics());

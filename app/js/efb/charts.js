@@ -38,7 +38,7 @@ import { defaultBridgeBase, isHostedPage, siteApi } from '../bridge.js';
 import { ChartViewer } from '../pilot/charts.js';
 import { plateReferences } from '../lib/plate.js';
 import { placeOnChart } from '../lib/chartfit.js';
-import { canSignInHere, CHARTFOX_SIGN_IN_ORIGIN, chartfoxConnected, chartfoxToken, connectChartfox, disconnectChartfox } from '../lib/chartfox.js';
+import { canSignInHere, CHARTFOX_SIGN_IN_ORIGIN, chartfoxConnected, chartfoxToken, connectChartfox, connectChartfoxInApp, disconnectChartfox } from '../lib/chartfox.js';
 import { cachedGet, chartRecord, groupedSections, metaText, shortChartName } from './chartfoxcharts.js';
 import {
   FREENAV_HOME, FREENAV_NOTICE, freenavForIcao, isFreenavIcao, loadFreenavIndex,
@@ -444,9 +444,18 @@ export async function mount(root, ctx) {
   $('#cx-filter').addEventListener('input', event => { query = event.target.value; renderIndex(); });
 
   /* ── ChartFox: one sign-in, then charts everywhere ───────────────────── */
-  function connect() {
-    // The callback is registered on the website only: from the app or a local
-    // copy, open the web EFB in the browser and start the sign-in there.
+  async function connect() {
+    // The desktop app signs in in its own window and keeps the link here.
+    if (!canSignInHere() && window.stratosDesktop && window.stratosDesktop.connectChartfox) {
+      try {
+        if (await connectChartfoxInApp()) { cf = null; if (icao) loadCf(icao); renderIndex(); }
+      } catch (error) {
+        listEl.insertAdjacentHTML('afterbegin', `<div class="cx-note bad">${esc(error.message)}</div>`);
+      }
+      return;
+    }
+    // The callback is registered on the website only: from a local copy, open
+    // the web EFB in the browser and start the sign-in there.
     if (!canSignInHere()) {
       const back = `/app/efb.html#/charts${icao ? `?icao=${encodeURIComponent(icao)}` : ''}`;
       window.open(`${CHARTFOX_SIGN_IN_ORIGIN}/app/chartfox-connect.html?back=${encodeURIComponent(back)}`, '_blank', 'noopener');

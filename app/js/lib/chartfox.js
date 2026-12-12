@@ -98,6 +98,20 @@ export function chartfoxConnected() {
 
 export function disconnectChartfox() { writeToken(null); }
 
+/** The desktop app signs in through its own ChartFox window; true when linked. */
+export async function connectChartfoxInApp() {
+  const desktop = typeof window !== 'undefined' && window.stratosDesktop;
+  if (!desktop || typeof desktop.connectChartfox !== 'function') return null;
+  const result = await desktop.connectChartfox();
+  const record = result && result.token;
+  if (record && typeof record.access === 'string' && record.access) {
+    writeToken({ access: record.access, refresh: String(record.refresh || ''), expiresAt: Number(record.expiresAt) || 0 });
+    return true;
+  }
+  if (result && !result.cancelled && result.message) throw new Error(result.message);
+  return false;
+}
+
 /** Send the user to ChartFox's consent page; `returnTo` is where to come back. */
 export async function connectChartfox(returnTo = (typeof location !== 'undefined' ? location.href : '')) {
   if (!canSignInHere()) {

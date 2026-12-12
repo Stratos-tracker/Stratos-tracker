@@ -407,6 +407,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     || path === '/api/bridge/discover'
     || path === '/api/live'
     || path === '/api/live/ingest'
+    || path === '/api/live/track'
     || path === '/api/live/ticket'
     || path === '/api/live/ws'
     || path === '/api/live/clear'
@@ -1039,6 +1040,19 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     if (path === '/api/live' && method === 'GET') {
       const { user } = await authenticate(request, env);
       return json(200, await liveSnapshot(env, user.id), cors);
+    }
+
+    // The flown path from the gate, sent by the bridge about once a minute.
+    if (path === '/api/live/track' && method === 'POST') {
+      const { user } = await authenticate(request, env);
+      const raw = await request.text();
+      if (raw.length > 128 * 1024) throw new ApiError(413, 'That track is too large.');
+      const forwarded = await liveStub(env, user.id).fetch(new Request('https://live.internal/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: raw,
+      }));
+      return json(forwarded.status, await forwarded.json(), cors);
     }
 
     if (path === '/api/live/ingest' && method === 'POST') {

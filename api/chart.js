@@ -117,11 +117,20 @@ export async function chartfoxDocument(id, authorization, fetchImpl = fetch) {
   });
   if (!response.ok) return null;
   const chart = await response.json().catch(() => null);
-  const url = chart && (chart.url || chart.source_url);
-  if (!url || chart.requires_preauth || !/^https:\/\//.test(url)) return null;
+  if (!chart || chart.requires_preauth) return null;
+  // ChartFox's own file first, then the publisher's original address: a
+  // publisher's server may refuse a request from a cloud host.
+  const urls = [...new Set([chart.url, chart.source_url].filter(u => typeof u === 'string' && /^https:\/\//.test(u)))];
+  if (!urls.length) return null;
   const credit = String((chart.source && (chart.source.copyright_statement_short || chart.source.display_name)) || 'ChartFox')
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
-  return { url, credit: `${credit} via ChartFox`, private: true };
+  // A file on ChartFox's own hosts is read with the same sign-in; nobody else gets the token.
+  const headers = url => (isChartfoxHost(url) ? { Authorization: authorization } : {});
+  return { url: urls[0], urls, headers, credit: `${credit} via ChartFox`, private: true };
+}
+
+function isChartfoxHost(url) {
+  try { return /(^|\.)chartfox\.org$/i.test(new URL(url).hostname); } catch (_) { return false; }
 }
 
 export default async function handler(req, res) {
@@ -137,15 +146,22 @@ export default async function handler(req, res) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
-    const response = await fetch(target.url, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'Stratos/2 (flight simulation companion; published aeronautical charts)',
-        Accept: 'application/pdf',
-      },
-    });
+    let response = null;
+    const reasons = [];
+    for (const url of target.urls || [target.url]) {
+      response = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Stratos/2 (flight simulation companion; published aeronautical charts)',
+          Accept: 'application/pdf, */*;q=0.5',
+          ...(target.headers ? target.headers(url) : {}),
+        },
+      });
+      if (response.ok) break;
+      reasons.push(`${new URL(url).hostname} answered ${response.status}`);
+    }
     if (!response.ok) {
-      fail(res, 502, 'upstream', `The document source answered ${response.status}.`);
+      fail(res, 502, 'upstream', `The document source could not be read (${reasons.join('; ')}).`);
       return;
     }
     const declared = Number(response.headers.get('content-length') || 0);
@@ -155,7 +171,8 @@ export default async function handler(req, res) {
     }
     const buffer = Buffer.from(await response.arrayBuffer());
     if (buffer.byteLength > MAX_BYTES || buffer.subarray(0, 4).toString() !== '%PDF') {
-      fail(res, 502, 'not-a-pdf', 'The source did not return a PDF document.');
+      const type = String(response.headers.get('content-type') || 'unknown').split(';')[0];
+      fail(res, 502, 'not-a-pdf', `The source did not return a PDF document (it sent ${type}).`);
       return;
     }
     res.setHeader('Content-Type', 'application/pdf');

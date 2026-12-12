@@ -80,6 +80,7 @@ STATIC_DIR = APP_DIR if os.path.isdir(APP_DIR) else HERE
 TOKEN_FILE = os.path.join(DATA_DIR, "bridge_token.txt")
 PHONE_PAIRS_FILE = os.path.join(DATA_DIR, "phone_pairs.json")
 RELAY_FILE = os.path.join(DATA_DIR, "relay.json")
+ACCOUNT_FILE = os.path.join(DATA_DIR, "account.json")
 AIRCRAFT_FILE = os.path.join(DATA_DIR, "aircraft.json")
 LOG_FILE = os.path.join(DATA_DIR, "stratos_bridge.log")
 STARTED_AT = time.time()
@@ -980,6 +981,176 @@ def relay_loop():
                 with relay_lock:
                     relay_status["lastError"] = ("Traffic relay: %s" % str(exc))[:200]
         time.sleep(2 if telemetry_age < 5 else 5)
+
+
+# ── Stratos account: the bridge publishes the flight itself ────────
+# Like a desktop flight tracker, the bridge signs in to the pilot's Stratos
+# account once and then uploads the live flight on its own, so a phone or any
+# browser signed in to the same account follows it from anywhere, with no
+# browser tab open on the PC. The signed-in Stratos page on this PC hands the
+# bridge a single-use code; the bridge exchanges it for its own device session
+# and keeps only that token, in a file readable by this user alone.
+ACCOUNT_API = os.environ.get("STRATOS_ACCOUNT_API", "https://stratos-relay.jadhariri108.workers.dev").rstrip("/")
+ACCOUNT_ORIGINS = {"https://www.stratos-tracker.com", "https://stratos-tracker.com",
+                   "https://stratos-tracker.pages.dev", "null"}
+ACCOUNT_FAST_S = 1.0       # someone is watching: one snapshot a second
+ACCOUNT_IDLE_S = 5.0       # nobody watching: enough for the public map and a late viewer
+ACCOUNT_TRACK_EVERY_S = 60.0
+account_lock = threading.Lock()
+account_status = {"linked": False, "username": "", "lastPushAt": 0, "lastError": "", "viewers": 0}
+
+
+def account_api_allowed(url):
+    parsed = urllib.parse.urlparse(str(url or ""))
+    if parsed.scheme == "https" and parsed.hostname:
+        return True
+    return parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
+
+
+def load_account():
+    try:
+        with open(ACCOUNT_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and data.get("token") and account_api_allowed(data.get("api")):
+            return {"token": str(data["token"]), "api": str(data["api"]).rstrip("/"),
+                    "username": str(data.get("username") or "")[:40]}
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def save_account(data):
+    if data is None:
+        try:
+            os.remove(ACCOUNT_FILE)
+        except OSError:
+            pass
+    else:
+        fd = os.open(ACCOUNT_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    with account_lock:
+        account_status.update(linked=bool(data), username=(data or {}).get("username", ""),
+                              lastError="", viewers=0)
+
+
+def account_request(api, path, payload, token=None, timeout=10):
+    headers = {"Content-Type": "application/json", "User-Agent": "Stratos-Bridge/%s" % VERSION}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    request = urllib.request.Request(api + path, data=body, method="POST", headers=headers)
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read(64 * 1024).decode("utf-8") or "{}")
+
+
+def link_account(code, api=None):
+    """Exchange the page's single-use code for this bridge's own session."""
+    api = str(api or ACCOUNT_API).rstrip("/")
+    if not account_api_allowed(api):
+        raise ValueError("That account service address is not allowed.")
+    answer = account_request(api, "/api/auth/exchange", {"code": str(code)[:200]})
+    token = answer.get("token")
+    if not answer.get("ok") or not token:
+        raise ValueError(answer.get("error") or "The account did not accept the code.")
+    username = str((answer.get("user") or {}).get("username") or "")[:40]
+    save_account({"token": token, "api": api, "username": username, "linkedAt": int(time.time() * 1000)})
+    log("Linked to the Stratos account %s; the bridge now publishes your flight." % (username or "(unnamed)"))
+    return username
+
+
+def account_snapshot():
+    """The live snapshot in the shape the account service stores (relay live.js cleanSnapshot)."""
+    with state_lock:
+        raw = dict(state)
+    if raw.get("lat") is None or raw.get("lon") is None:
+        return None
+    flight = get_current_flight() or {}
+
+    def num(key):
+        value = raw.get(key)
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+    return {
+        "telemetry": {key: num(key) for key in ("lat", "lon", "alt", "agl", "gs", "ias", "tas", "hdg", "hdgMag",
+                                                "trk", "vs", "bank", "pitch", "windDir", "windSpd", "oat")},
+        "aircraft": {"type": str(raw.get("aircraftType") or "")[:40], "icao": str(raw.get("aircraftType") or "")[:8],
+                     "registration": str(raw.get("registration") or "")[:16],
+                     "name": str(raw.get("aircraft") or flight.get("aircraft") or "")[:60]},
+        "route": {"dep": str(flight.get("depAirport") or "")[:8], "dest": str(flight.get("arrAirport") or "")[:8],
+                  "distanceNm": flight.get("distanceNm")},
+        "phase": str(get_flight_phase() or "")[:24],
+        "onGround": bool(raw.get("onGround")),
+        "callsign": str(flight.get("callsign") or "")[:16],
+        "flightId": str(flight.get("id") or "")[:64],
+        "source": "bridge",
+    }
+
+
+def account_track():
+    """The path recorded since the gate, already sampled to a few hundred points."""
+    flight = get_current_flight() or {}
+    return {"flightId": str(flight.get("id") or "")[:64], "points": flight.get("track") or []}
+
+
+def account_loop():
+    last_track = 0.0
+    sent_track = ("", 0)
+    viewers = 0
+    while True:
+        config = load_account()
+        with state_lock:
+            age = time.time() - state.get("t", 0) if state.get("t") else 999
+        if not config or age > 10:
+            time.sleep(3)
+            continue
+        try:
+            snapshot = account_snapshot()
+            if snapshot:
+                answer = account_request(config["api"], "/api/live/ingest", snapshot, config["token"])
+                viewers = int(answer.get("viewers") or 0)
+                with account_lock:
+                    account_status.update(lastPushAt=int(time.time() * 1000), lastError="", viewers=viewers)
+                track = account_track()
+                key = (track["flightId"], len(track["points"]))
+                # Once a minute while it grows, and at once when a new flight starts.
+                due = key[0] != sent_track[0] or time.time() - last_track >= ACCOUNT_TRACK_EVERY_S
+                if key[1] > 1 and key != sent_track and due:
+                    account_request(config["api"], "/api/live/track", track, config["token"], timeout=20)
+                    last_track, sent_track = time.time(), key
+        except urllib.error.HTTPError as exc:
+            if exc.code == 401:
+                # Signed out elsewhere or the session was revoked: stop, never retry a dead token.
+                log("The Stratos account signed this bridge out; sign in again on this PC to resume.")
+                save_account(None)
+                with account_lock:
+                    account_status["lastError"] = "Signed out. Open Stratos on this PC while signed in to link again."
+            else:
+                with account_lock:
+                    account_status["lastError"] = "Account HTTP %s" % exc.code
+        except Exception as exc:
+            with account_lock:
+                account_status["lastError"] = str(exc)[:200]
+        time.sleep(ACCOUNT_FAST_S if viewers else ACCOUNT_IDLE_S)
+
+
+def account_link_allowed(origin, host, content_type, loopback):
+    """Only a Stratos page on this PC may link or unlink the bridge's account.
+
+    The request must come over loopback, as JSON (so any other site's browser
+    request needs a CORS preflight the bridge never grants), and from the
+    bridge's own page, the Stratos site or the desktop app (origin "null").
+    """
+    if not loopback or not str(content_type or "").lower().startswith("application/json"):
+        return False
+    if not origin:
+        return True
+    if origin in ACCOUNT_ORIGINS:
+        return True
+    try:
+        return urllib.parse.urlparse(origin).netloc == host
+    except ValueError:
+        return False
 
 
 # ── X-Plane UDP ─────────────────────────────────────────────────────
@@ -1966,6 +2137,31 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def handle_account_link(self, path):
+        # The body is read first even when refusing, so a kept-alive connection
+        # is not left with unread bytes that would corrupt the next request.
+        data, error = self.read_json(8 * 1024)
+        if not account_link_allowed(self.headers.get("Origin", ""), self.headers.get("Host", ""),
+                                    self.headers.get("Content-Type", ""), self.is_loopback()):
+            self.send_json({"ok": False, "error": "Only Stratos on this PC can link the account."}, 403)
+            return
+        if error:
+            self.send_json({"ok": False, "error": error}, 400)
+            return
+        if path == "/account/unlink":
+            save_account(None)
+            self.send_json({"ok": True, "linked": False})
+            return
+        try:
+            username = link_account(data.get("code", ""), data.get("api"))
+        except urllib.error.HTTPError as exc:
+            self.send_json({"ok": False, "error": "The account answered %s." % exc.code}, 502)
+            return
+        except Exception as exc:
+            self.send_json({"ok": False, "error": str(exc)[:200]}, 400)
+            return
+        self.send_json({"ok": True, "linked": True, "username": username})
+
     # ── auth helpers ────────────────────────────────────────────────
     def is_loopback(self):
         address = self.client_address[0] if self.client_address else ""
@@ -2084,6 +2280,9 @@ class Handler(BaseHTTPRequestHandler):
         # only unauthenticated POST besides unlocking, and it is LAN-only.
         if path == "/pair/auto":
             self.handle_pair_auto()
+            return
+        if path in ("/account/link", "/account/unlink"):
+            self.handle_account_link(path)
             return
         if not self.authorized():
             self.send_json({"ok": False, "error": "Unauthorized"}, 401)
@@ -2503,6 +2702,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/stream":
             self.handle_stream(parsed)
+            return
+        if path == "/account/status":
+            with account_lock:
+                self.send_json(dict(account_status, supported=True))
             return
         if path == "/relay/status":
             with relay_lock:
@@ -3254,6 +3457,9 @@ def main():
     threading.Thread(target=msfs_loop, daemon=True).start()
     threading.Thread(target=traffic_loop, daemon=True).start()
     threading.Thread(target=relay_loop, daemon=True).start()
+    saved_account = load_account()
+    account_status.update(linked=bool(saved_account), username=(saved_account or {}).get("username", ""))
+    threading.Thread(target=account_loop, daemon=True).start()
 
     try:
         server = BridgeHTTPServer((HOST, HTTP_PORT), Handler)

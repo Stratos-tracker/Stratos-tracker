@@ -18,3 +18,15 @@ test('a snapshot without a real position is not published', () => {
   assert.equal(publicLiveRow({ telemetry: { lat: null, lon: 10 } }), null);
   assert.equal(publicLiveRow({ telemetry: { lat: 95, lon: 10 } }), null);
 });
+
+test('the flown path from the bridge is cleaned and capped', async () => {
+  const { cleanTrack, cleanSnapshot } = await import('../relay/worker/src/live.js');
+  const track = cleanTrack({ flightId: 'f1', points: [[45.123456, -73.5, 300, 1000, 20], ['x', 1, 2, 3], [91, 0, 0, 5], [45.2, -73.4, null, 2000]] });
+  assert.equal(track.flightId, 'f1');
+  assert.deepEqual(track.points, [[45.12346, -73.5, 300, 1000, 20], [45.2, -73.4, 0, 2000, null]]);
+  const long = cleanTrack({ points: Array.from({ length: 2000 }, (_, i) => [10, 10, 0, i]) });
+  assert.equal(long.points.length, 1500);
+  assert.equal(long.points[0][3], 500, 'the newest points are kept');
+  assert.throws(() => cleanTrack({}));
+  assert.equal(cleanSnapshot({ telemetry: { lat: 1, lon: 2 }, flightId: 'abc' }).flightId, 'abc');
+});

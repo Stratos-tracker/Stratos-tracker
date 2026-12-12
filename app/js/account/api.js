@@ -11,7 +11,7 @@
  * faked: a failed request never falls back to made-up data.
  */
 
-import { DEFAULT_RELAY } from '../lib/connect.js';
+import { DEFAULT_RELAY, bridgeOrigin, blocksLocalBridge } from '../lib/connect.js';
 
 const TOKEN_KEY = 'stratos.account.token';
 const BASE_KEY = 'stratos.account.api';
@@ -175,6 +175,11 @@ export async function logout() {
     if (savedToken()) await request('/api/auth/logout', { method: 'POST' });
   } finally {
     forgetToken();
+    // A bridge on this PC that publishes for this account stops too. On a phone
+    // there is no bridge on loopback and this simply fails.
+    if (!blocksLocalBridge()) {
+      fetch(`${bridgeOrigin('127.0.0.1')}/account/unlink`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+    }
   }
 }
 

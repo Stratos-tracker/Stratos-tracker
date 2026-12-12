@@ -21,6 +21,8 @@ const MAX_SNAPSHOT_BYTES = 32 * 1024;
 const PERSIST_EVERY_MS = 10 * 1000;
 const STALE_AFTER_MS = 20 * 1000;
 const SNAPSHOT_KEY = 'snapshot';
+const TRACK_KEY = 'track';
+const MAX_TRACK_POINTS = 1500;
 const BRIDGES_KEY = 'bridges';
 const BRIDGE_TTL_MS = 2 * 60 * 1000;
 const MAX_BRIDGES = 8;
@@ -156,10 +158,30 @@ export function cleanSnapshot(body) {
       etaMinutes: num(route.etaMinutes, 0, 3000),
     },
     source: text(body.source, 24),
+    // The bridge's own id for this flight, so a viewer knows when a new one starts.
+    flightId: text(body.flightId, 64),
   };
 
   if (JSON.stringify(snapshot).length > MAX_SNAPSHOT_BYTES) throw new Error('Snapshot too large');
   return snapshot;
+}
+
+/**
+ * The flown path the bridge has recorded since the gate, as it sends it about
+ * once a minute: [lat, lon, altFt, timeMs, aglFt|null], oldest first. Points
+ * that do not validate are dropped; a longer path keeps its newest points.
+ */
+export function cleanTrack(body) {
+  if (!body || typeof body !== 'object' || !Array.isArray(body.points)) throw new Error('Expected a track');
+  const num = (v, min, max) => (v != null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= min && Number(v) <= max ? Number(v) : null);
+  const points = [];
+  for (const p of body.points.slice(-MAX_TRACK_POINTS)) {
+    if (!Array.isArray(p)) continue;
+    const lat = num(p[0], -90, 90), lon = num(p[1], -180, 180), t = num(p[3], 0, 1e14);
+    if (lat == null || lon == null || t == null) continue;
+    points.push([Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, Math.round(num(p[2], -1000, 100000) || 0), Math.round(t), num(p[4], -1000, 100000)]);
+  }
+  return { flightId: String(body.flightId == null ? '' : body.flightId).trim().slice(0, 64), points, updatedAt: Date.now() };
 }
 
 /** The fields of a live snapshot that an opted-in pilot shares on the public map, or null. */
@@ -181,7 +203,9 @@ export class AccountLive {
     this.updatedAt = 0;
     this.lastPersist = 0;
     this.bridges = [];
+    this.track = null;
     this.ready = state.blockConcurrencyWhile(async () => {
+      this.track = (await state.storage.get(TRACK_KEY)) || null;
       const saved = await state.storage.get(SNAPSHOT_KEY);
       if (saved && saved.snapshot) {
         this.snapshot = saved.snapshot;
@@ -215,8 +239,10 @@ export class AccountLive {
     return this.sockets().length;
   }
 
-  payload() {
+  /** The live state; `withTrack` adds the flown path, sent on connect and once a minute, not every second. */
+  payload(withTrack = false) {
     return {
+      ...(withTrack ? { track: this.track } : {}),
       ok: true,
       live: Boolean(this.snapshot),
       stale: !this.snapshot || Date.now() - this.updatedAt > STALE_AFTER_MS,
@@ -258,13 +284,26 @@ export class AccountLive {
       const [client, server] = Object.values(pair);
       this.state.acceptWebSocket(server);
       try {
-        server.send(JSON.stringify({ type: 'state', ...this.payload() }));
+        server.send(JSON.stringify({ type: 'state', ...this.payload(true) }));
       } catch (_) { /* the client will ask for a snapshot instead */ }
       return new Response(null, { status: 101, webSocket: client });
     }
 
     if (is('/snapshot')) {
-      return json(200, this.payload());
+      return json(200, this.payload(true));
+    }
+
+    if (is('/track') && request.method === 'POST') {
+      let track;
+      try {
+        track = cleanTrack(await request.json());
+      } catch (error) {
+        return json(400, { ok: false, error: error.message });
+      }
+      this.track = track;
+      await this.state.storage.put(TRACK_KEY, track);
+      this.broadcast({ type: 'track', track });
+      return json(200, { ok: true, points: track.points.length });
     }
 
     if (is('/bridge/presence') && request.method === 'POST') {
@@ -316,7 +355,9 @@ export class AccountLive {
     if (is('/clear') && request.method === 'POST') {
       this.snapshot = null;
       this.updatedAt = 0;
-      this.broadcast({ type: 'state', ...this.payload() });
+      this.track = null;
+      await this.state.storage.delete(TRACK_KEY);
+      this.broadcast({ type: 'state', ...this.payload(true) });
       await this.state.storage.put(SNAPSHOT_KEY, { snapshot: null, updatedAt: 0 });
       return json(200, { ok: true });
     }
@@ -333,7 +374,7 @@ export class AccountLive {
     try { parsed = JSON.parse(message); } catch (_) { return; }
     if (!parsed) return;
     if (parsed.type === 'hello') {
-      try { socket.send(JSON.stringify({ type: 'state', ...this.payload() })); } catch (_) { /* closed */ }
+      try { socket.send(JSON.stringify({ type: 'state', ...this.payload(true) })); } catch (_) { /* closed */ }
       return;
     }
     if (parsed.type === 'ping') {

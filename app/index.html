@@ -3659,6 +3659,23 @@ function connect(base){disc();live.on=true;startVatsimTraffic();fetch(base+'/air
    the EventSource stays 'open' and the page keeps the last frame for ever.
    The bridge writes a heartbeat at least every five seconds, so twelve
    seconds of silence is a dead socket, and the stream is reopened. */
+/* The pilot's own flight from the Stratos account (published by their bridge),
+   in the same shape the bridge stream gives, so every panel works unchanged. */
+let acctTrack=null;
+window.accountFrame=f=>{
+  if(!f)return;
+  if('track' in f)acctTrack=f.track;
+  // A bridge on this machine or network that is actually sending wins.
+  if(live.d&&live.d.src!=='Stratos account'&&live.at&&performance.now()-live.at<5000)return;
+  const s=f.snapshot;if(f.type==='track'||!s||!s.telemetry||f.stale)return;
+  const a=s.aircraft||{},r=s.route||{},fid=s.flightId||'';
+  live.on=true;live.at=performance.now();
+  live.d={...s.telemetry,age:0,src:'Stratos account',flightPhase:s.phase,phase:s.phase,onGround:s.onGround,callsign:s.callsign,
+    aircraft:a.name,aircraftType:a.icao||a.type,registration:a.registration,
+    currentFlight:{id:fid,depAirport:r.dep,arrAirport:r.dest,callsign:s.callsign,track:acctTrack&&acctTrack.flightId===fid?acctTrack.points:[]}};
+  seedTrail(live.d.currentFlight);
+  if(live.d.lat!=null&&!live.seen){live.seen=1;V.lon=live.d.lon;V.lat=live.d.lat;V.tz=null;focusAtLeast(9);setFol(true);if(panel=='live')render()}
+};
 function openStream(base){
   if(!base)return;
   live.base=base;
@@ -4942,28 +4959,39 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{try{if(sessionS
   if (typeof window.autoImportSimbrief === 'function') window.autoImportSimbrief();
 </script>
 <script type="module">
-  import { consumeAccountHandoff, startBridgePresence, startAutoConnect } from './js/account/discovery.js';
-  import { startPublisher, findBridge } from './js/account/live.js';
+  import { consumeAccountHandoff, startBridgePresence } from './js/account/discovery.js';
+  import { startPublisher, findBridge, linkBridge, unlinkBridge, LiveFeed } from './js/account/live.js';
   import { savedToken, getPrefs } from './js/account/api.js';
   // The bridge page arrives with a one-time account code in the fragment.
   // Exchange it first so the local map is signed in, then advertise this PC or
   // (on a tablet) look for the PC the account has reported.
   consumeAccountHandoff().finally(() => {
     startBridgePresence();
-    startAutoConnect();
     publishToAccount();
+    followAccountFlight();
   });
   // A signed-in PC publishes one small live snapshot a second to the account, so
   // a phone watches this flight inside Stratos itself — no LAN address to open
   // and no second browser tab. Honours the account's own live-publish setting.
+  // The bridge itself is signed in to the account and publishes, like a desktop
+  // flight tracker; only an older bridge without that falls back to this tab.
   async function publishToAccount() {
     if (!savedToken()) return;
     try {
       const prefs = await getPrefs();
-      if (prefs && prefs.prefs && prefs.prefs.livePublish === false) return;
       const bridge = await findBridge();
-      if (bridge) startPublisher(bridge.base, {});
+      if (!bridge) return;
+      if (prefs && prefs.prefs && prefs.prefs.livePublish === false) { unlinkBridge(bridge.base); return; }
+      if (await linkBridge(bridge.base).catch(() => false)) return;
+      startPublisher(bridge.base, {});
     } catch (_) { /* publishing is optional; the map is unaffected */ }
+  }
+  // Any other device signed in to the same account follows that flight on this
+  // map: the phone opens straight onto the aircraft, the path from the gate and
+  // the live readouts, from anywhere. A bridge on this PC or network wins.
+  async function followAccountFlight() {
+    if (!savedToken() || await findBridge().catch(() => null)) return;
+    new LiveFeed({ onState: frame => window.accountFrame && window.accountFrame(frame) }).start();
   }
 </script><script src="js/phonedeck.js"></script><script type="module" src="js/mobile.js"></script>
 </body>

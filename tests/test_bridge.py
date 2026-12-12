@@ -1147,3 +1147,45 @@ class EnrouteNavDataTests(unittest.TestCase):
         self.assertEqual(mora[(27, 87)], 310)
         self.assertNotIn((27, 60), mora)        # 000 is not published
         self.assertNotIn((27, 89), mora)        # nor is a non-number
+
+
+class AccountPublishTests(unittest.TestCase):
+    """The bridge signs in to the Stratos account and publishes by itself."""
+
+    def test_only_stratos_on_this_pc_may_link_the_account(self):
+        allowed = bridge.account_link_allowed
+        host = "127.0.0.1:8765"
+        self.assertTrue(allowed("", host, "application/json", True))
+        self.assertTrue(allowed("null", host, "application/json", True), "the desktop app page")
+        self.assertTrue(allowed("http://127.0.0.1:8765", host, "application/json", True), "the bridge's own page")
+        self.assertTrue(allowed("https://www.stratos-tracker.com", host, "application/json", True))
+        self.assertFalse(allowed("https://evil.example", host, "application/json", True))
+        self.assertFalse(allowed("", host, "text/plain", True), "a form post that skips the CORS preflight")
+        self.assertFalse(allowed("", host, "application/json", False), "a phone on the LAN")
+
+    def test_snapshot_has_the_account_shape_and_the_flight_id(self):
+        keys = ("lat", "lon", "alt", "gs", "hdg", "aircraftType", "registration", "aircraft", "onGround", "t")
+        with bridge.state_lock:
+            keep = {key: bridge.state.get(key) for key in keys}
+            bridge.state.update(lat=45.5, lon=-73.6, alt=12000.0, gs=310.0, hdg=270.0, aircraftType="A320",
+                                registration="C-FABC", aircraft="Airbus A320", onGround=False, t=time.time())
+        try:
+            snap = bridge.account_snapshot()
+        finally:
+            with bridge.state_lock:
+                bridge.state.update(keep)
+        self.assertEqual(snap["telemetry"]["lat"], 45.5)
+        self.assertEqual(snap["telemetry"]["gs"], 310.0)
+        self.assertIsNone(snap["telemetry"]["ias"], "a value the sim did not send is not invented")
+        self.assertEqual(snap["aircraft"]["icao"], "A320")
+        self.assertEqual(snap["source"], "bridge")
+        self.assertIn("flightId", snap)
+
+    def test_a_link_is_saved_privately_and_forgotten_on_unlink(self):
+        bridge.save_account({"token": "t" * 40, "api": "https://example.workers.dev", "username": "pilot"})
+        self.assertEqual(bridge.load_account()["username"], "pilot")
+        self.assertTrue(bridge.account_status["linked"])
+        bridge.save_account(None)
+        self.assertIsNone(bridge.load_account())
+        self.assertFalse(bridge.account_status["linked"])
+        self.assertFalse(bridge.account_api_allowed("http://example.com"), "a token never goes over plain HTTP")

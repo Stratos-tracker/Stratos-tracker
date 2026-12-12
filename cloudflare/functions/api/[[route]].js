@@ -31,6 +31,17 @@ export async function onRequest(ctx) {
   const handler = HANDLERS[name];
   if (!handler) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
 
+  // The desktop app (a file: page) opens ChartFox charts here with the pilot's
+  // ChartFox token in Authorization. No cookies are involved, so any origin may
+  // ask; the token is only ever forwarded to ChartFox.
+  const chartCors = name === 'chart' ? {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Authorization',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Expose-Headers': 'X-Chart-Attribution',
+  } : null;
+  if (chartCors && ctx.request.method === 'OPTIONS') return new Response(null, { status: 204, headers: chartCors });
+
   // CIFP files are static assets here, not files on disk.
   globalThis.STRATOS_READ_CIFP = async code => {
     const r = await ctx.env.ASSETS.fetch(new URL(`/navdata/cifp/${code}.json`, url));
@@ -56,5 +67,6 @@ export async function onRequest(ctx) {
   };
   await Promise.race([handler(req, res).then(() => done()), finished]);
   await finished;
+  if (chartCors) for (const [k, v] of Object.entries(chartCors)) headers.set(k, v);
   return new Response(body, { status: res.statusCode, headers });
 }

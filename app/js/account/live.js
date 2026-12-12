@@ -250,6 +250,37 @@ export async function findBridge() {
 }
 
 /**
+ * Sign the bridge on this PC in to the account, so it publishes the flight by
+ * itself (no tab needs to stay open). True when the bridge now publishes for
+ * this account; false for an older bridge, which this page then feeds instead.
+ */
+export async function linkBridge(base) {
+  const root = String(base || '').replace(/\/+$/, '');
+  let status = null;
+  try {
+    const response = await fetch(`${root}/account/status`, { cache: 'no-store' });
+    if (response.ok) status = await response.json();
+  } catch (_) { /* an older bridge, or none */ }
+  if (!status || !status.supported) return false;
+  const me = String((api.savedUser() || {}).username || '');
+  if (status.linked && (!me || status.username === me)) return true;
+  const { code } = await api.createHandoff();
+  const response = await fetch(`${root}/account/link`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, api: api.apiBase() }),
+  });
+  return response.ok;
+}
+
+/** Stop the bridge on this PC publishing (the pilot turned live sharing off). */
+export async function unlinkBridge(base) {
+  try {
+    await fetch(`${String(base || '').replace(/\/+$/, '')}/account/unlink`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  } catch (_) { /* nothing to stop */ }
+}
+
+/**
  * Forward the simulator to the account service while this page is open.
  * Returns a stop function; it is safe to call more than once.
  */
