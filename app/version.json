@@ -4,8 +4,29 @@
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-12",
-  "downloadUrl": "",
-  "downloads": {},
+  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-Setup.exe",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-Setup.exe",
+      "sha256": "097c9d48db18e278db29876dc893772a85a84815d9210d0ad8476e7943d60061",
+      "size": 120395971
+    },
+    "mac-arm64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-2.4.24-mac-arm64.dmg",
+      "sha256": "44bf2705a6a54d876d8a40a30cb0ff2bc65c9ae2aa3312e2170cf7b9a3b81073",
+      "size": 138598314
+    },
+    "mac-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-2.4.24-mac-x64.dmg",
+      "sha256": "ac90b8fb3f1d7bc6f26d68007bea8101d66b40cbc99fc3e39c5f294b23d312bb",
+      "size": 144060592
+    },
+    "linux-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-2.4.24-linux-x64.AppImage",
+      "sha256": "09607360355e8a133721761c694c60acc966b7861572d4417689821d0bb9c0bb",
+      "size": 161674865
+    }
+  },
   "summary": "Your PC now publishes your flight to your Stratos account by itself, so your phone follows it from anywhere. ChartFox sign-in works inside the desktop app, and you can import Volanta and ELEVATEX flights from the Flights page.",
   "reason": "",
   "releaseNotes": [
