@@ -1,4 +1,29 @@
 {
+  "2.4.24": {
+    "summary": "Your PC now publishes your flight to your Stratos account by itself, so your phone follows it from anywhere. ChartFox sign-in works inside the desktop app, and you can import Volanta and ELEVATEX flights from the Flights page.",
+    "changelog": {
+      "features": [
+        "The bridge signs in to your Stratos account once and uploads your flight on its own, like a desktop flight tracker. No Stratos window has to stay open on your PC.",
+        "Sign in on your phone and the map follows your aircraft from anywhere, with the path flown since the gate.",
+        "Import Volanta / ELEVATEX on the Flights page brings in your flight history from those apps without duplicates."
+      ],
+      "improvements": [
+        "Connect ChartFox in the desktop app opens a sign-in window and keeps the link in the app, instead of only on the website."
+      ],
+      "fixes": [
+        "ChartFox charts that failed with error 502 now load. When a chart source still refuses, Stratos says which one and why.",
+        "Signing out on your PC also stops the bridge publishing your flight."
+      ],
+      "performance": [
+        "The bridge uploads once a second while someone is watching and every few seconds when nobody is."
+      ],
+      "ui": [],
+      "compatibility": [
+        "The sign-in window for ChartFox and the self-publishing bridge need this new desktop version."
+      ],
+      "other": []
+    }
+  },
   "2.4.23": {
     "summary": "A calmer slate and blue look, airports drawn like airport diagrams, Direct-to that keeps the rest of your route, and a working ChartFox sign-in.",
     "changelog": {
@@ -345,21 +370,6 @@
       "ui": [
         "The top-bar Go Premium button is gone. Stratos is free, and a Support Stratos button appears only when a support page is set."
       ],
-      "compatibility": [],
-      "other": []
-    }
-  },
-  "2.2.6": {
-    "summary": "SID and STAR procedures load worldwide in the desktop app, and the website deploys again with the current installer.",
-    "changelog": {
-      "features": [],
-      "improvements": [],
-      "fixes": [
-        "The desktop app draws SIDs, STARs and approaches for every airport in your X-Plane data: procedure requests now reach the Stratos bridge directly.",
-        "The website deploys again and its download buttons serve the current installer; it had stopped updating at 2.1.45."
-      ],
-      "performance": [],
-      "ui": [],
       "compatibility": [],
       "other": []
     }

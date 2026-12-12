@@ -3,58 +3,62 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.23",
-    "releasedAt": "2026-12-11",
+    "version": "2.4.24",
+    "releasedAt": "2026-12-12",
     "severity": "normal",
-    "summary": "A calmer slate and blue look, airports drawn like airport diagrams, Direct-to that keeps the rest of your route, and a working ChartFox sign-in.",
+    "summary": "Your PC now publishes your flight to your Stratos account by itself, so your phone follows it from anywhere. ChartFox sign-in works inside the desktop app, and you can import Volanta and ELEVATEX flights from the Flights page.",
     "changelog": {
       "features": [
-        "Airports now show as a gray area like an airport diagram chart, with flat gray pavement, thin taxiway centre lines and small gate tags.",
-        "You can delete your account yourself in Settings, Delete account."
+        "The bridge signs in to your Stratos account once and uploads your flight on its own, like a desktop flight tracker. No Stratos window has to stay open on your PC.",
+        "Sign in on your phone and the map follows your aircraft from anywhere, with the path flown since the gate.",
+        "Import Volanta / ELEVATEX on the Flights page brings in your flight history from those apps without duplicates."
       ],
       "improvements": [
-        "Direct-to now skips only the waypoints before the one you pick. That waypoint and everything after it stay in your route, like a real FMS.",
-        "Aircraft on the map, globe and flight overview use new silhouettes, picked by aircraft family.",
-        "Quieter navaids on the map and flat tiles on the EFB home screen."
+        "Connect ChartFox in the desktop app opens a sign-in window and keeps the link in the app, instead of only on the website."
       ],
       "fixes": [
-        "Clicking the map no longer leaves it stuck dragging with the mouse.",
-        "Sign in with ChartFox works again instead of showing a Not found page."
+        "ChartFox charts that failed with error 502 now load. When a chart source still refuses, Stratos says which one and why.",
+        "Signing out on your PC also stops the bridge publishing your flight."
       ],
-      "performance": [],
-      "ui": [
-        "New slate and route blue colours across the map, the EFB, the phone layout and Settings."
+      "performance": [
+        "The bridge uploads once a second while someone is watching and every few seconds when nobody is."
       ],
+      "ui": [],
       "compatibility": [
-        "Stratos no longer loads fonts from Google. Sign-up now asks you to confirm you are 13 or older.",
-        "The Pro page, the Terms and the Privacy Policy now spell out automatic renewal, refunds, children and how to contact us about privacy."
+        "The sign-in window for ChartFox and the self-publishing bridge need this new desktop version."
       ],
       "other": []
-    },
-    "downloads": {
-      "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-Setup.exe",
-        "sha256": "c445db150c97720654b188e536b5889a6e0d89a55904253ee2d810e9f5d4db43",
-        "size": 119213477
-      },
-      "mac-arm64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-2.4.23-mac-arm64.dmg",
-        "sha256": "1ff83949d8fc02a8d7ef895e1185afe5b39bce36c1a05c27ab900fedc029aefb",
-        "size": 137436439
-      },
-      "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-2.4.23-mac-x64.dmg",
-        "sha256": "626bc05a98bf61f505caff88b74e151d0f3e1651aaaf1bb1a2b41c341a7d3913",
-        "size": 142858403
-      },
-      "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.23/Stratos-2.4.23-linux-x64.AppImage",
-        "sha256": "a34d1d752d68d005a3cf3015a5cd02057b0ceeecde59e4b37f6f8ab83f6bbd0b",
-        "size": 160485727
-      }
     }
   },
   "releases": [
+    {
+      "version": "2.4.24",
+      "releasedAt": "2026-12-12",
+      "severity": "normal",
+      "summary": "Your PC now publishes your flight to your Stratos account by itself, so your phone follows it from anywhere. ChartFox sign-in works inside the desktop app, and you can import Volanta and ELEVATEX flights from the Flights page.",
+      "changelog": {
+        "features": [
+          "The bridge signs in to your Stratos account once and uploads your flight on its own, like a desktop flight tracker. No Stratos window has to stay open on your PC.",
+          "Sign in on your phone and the map follows your aircraft from anywhere, with the path flown since the gate.",
+          "Import Volanta / ELEVATEX on the Flights page brings in your flight history from those apps without duplicates."
+        ],
+        "improvements": [
+          "Connect ChartFox in the desktop app opens a sign-in window and keeps the link in the app, instead of only on the website."
+        ],
+        "fixes": [
+          "ChartFox charts that failed with error 502 now load. When a chart source still refuses, Stratos says which one and why.",
+          "Signing out on your PC also stops the bridge publishing your flight."
+        ],
+        "performance": [
+          "The bridge uploads once a second while someone is watching and every few seconds when nobody is."
+        ],
+        "ui": [],
+        "compatibility": [
+          "The sign-in window for ChartFox and the self-publishing bridge need this new desktop version."
+        ],
+        "other": []
+      }
+    },
     {
       "version": "2.4.23",
       "releasedAt": "2026-12-11",
@@ -1323,46 +1327,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.7/Stratos-2.2.7-linux-x64.AppImage",
           "sha256": "e4c21be602bc0ce4a9be1bfa8f13b1f53cf74ab5b0c2f29bfd08a04c659c13df",
           "size": 158942560
-        }
-      }
-    },
-    {
-      "version": "2.2.6",
-      "releasedAt": "2026-11-15",
-      "severity": "normal",
-      "summary": "SID and STAR procedures load worldwide in the desktop app, and the website deploys again with the current installer.",
-      "changelog": {
-        "features": [],
-        "improvements": [],
-        "fixes": [
-          "The desktop app draws SIDs, STARs and approaches for every airport in your X-Plane data: procedure requests now reach the Stratos bridge directly.",
-          "The website deploys again and its download buttons serve the current installer; it had stopped updating at 2.1.45."
-        ],
-        "performance": [],
-        "ui": [],
-        "compatibility": [],
-        "other": []
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.6/Stratos-Setup.exe",
-          "sha256": "0ede616a31be304580fc9181f55cc98d8dc512f3587b749d3a769420d5d68f5e",
-          "size": 119002626
-        },
-        "mac-arm64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.6/Stratos-2.2.6-mac-arm64.dmg",
-          "sha256": "8bf7d02b80f37a208fde520efa6b9ba7ea439f55fafd5fe87f411ad46dac7bd0",
-          "size": 137536267
-        },
-        "mac-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.6/Stratos-2.2.6-mac-x64.dmg",
-          "sha256": "055228b2eb00b066e8d8d11ac91a511f214eaa7f9efa8a850982c4f423a3c623",
-          "size": 143011243
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.2.6/Stratos-2.2.6-linux-x64.AppImage",
-          "sha256": "f509b6be6235cfa07a3eb44cf1b814e2c3bea072b97b4751b6437aeaee0e35b6",
-          "size": 158934276
         }
       }
     }
