@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { handleAccountApi } from '../relay/worker/src/accounts.js';
+
+// Just enough D1 for the OAuth state table: start inserts a row, the callback reads and deletes it.
+function fakeDb() {
+  const states = new Map();
+  return {
+    prepare(sql) {
+      let args = [];
+      const stmt = {
+        bind(...values) { args = values; return stmt; },
+        async first() { return /SELECT \* FROM oauth_states/.test(sql) ? states.get(args[0]) || null : null; },
+        async run() {
+          if (/INSERT INTO oauth_states/.test(sql)) {
+            const [state_hash, provider, nonce, intent, expires_at] = args;
+            states.set(state_hash, { state_hash, provider, nonce, intent, expires_at });
+          } else if (/DELETE FROM oauth_states WHERE state_hash/.test(sql)) states.delete(args[0]);
+          return {};
+        },
+      };
+      return stmt;
+    },
+  };
+}
+
+const env = { DB: fakeDb(), DISCORD_CLIENT_ID: 'id', DISCORD_CLIENT_SECRET: 'secret', APP_BASE: 'https://stratos-tracker.com' };
+const call = path => handleAccountApi(new Request(`https://relay.test${path}`), env, new URL(`https://relay.test${path}`));
+
+async function cancelledSignIn(extra) {
+  const start = await call(`/api/auth/oauth/start?provider=discord&intent=login${extra}`);
+  assert.equal(start.status, 302);
+  const state = new URL(start.headers.get('location')).searchParams.get('state');
+  const back = await call(`/api/auth/oauth/callback/discord?state=${encodeURIComponent(state)}&error=access_denied`);
+  assert.equal(back.status, 302);
+  return back.headers.get('location');
+}
+
+test('ios app: a sign-in started in the iPhone app returns to the app, not the website', async () => {
+  const location = await cancelledSignIn('&app=ios');
+  assert.match(location, /^stratosapp:\/\/open\/app\/login\.html#oauth_error=/);
+});
+
+test('ios app: a sign-in started on the website still returns to the website', async () => {
+  const location = await cancelledSignIn('');
+  assert.match(location, /^https:\/\/[^/]+\/app\/login\.html#oauth_error=/);
+});
+
+test('demo flight: leaves KSFO, cruises at FL340 and lands on KLAX 25L without jumps', async () => {
+  const { buildDemoFlight } = await import('../app/js/account/demo.js');
+  const { samples, seconds } = buildDemoFlight();
+  const first = samples[0], last = samples[samples.length - 1];
+  assert.equal(first.alt, 0);
+  assert.ok(Math.abs(first.lat - 37.6135) < 0.001 && Math.abs(first.lon + 122.3572) < 0.001, 'starts on 28R');
+  assert.equal(last.alt, 0);
+  assert.ok(Math.abs(last.lat - 33.935) < 0.01 && Math.abs(last.lon + 118.40) < 0.03, 'stops on 25L');
+  assert.equal(Math.max(...samples.map(s => s.alt)), 34000);
+  assert.ok(seconds > 40 * 60 && seconds < 90 * 60, `about an hour of flying, got ${Math.round(seconds / 60)} min`);
+  for (let i = 1; i < samples.length; i += 1) {
+    const a = samples[i - 1], b = samples[i];
+    assert.ok(b.d > a.d, 'always moves forward');
+    assert.ok(Math.abs(b.alt - a.alt) < 120, `no altitude jump at ${i}`);
+    assert.ok(Math.abs(b.turn) < 6, `no heading snap at ${i}: ${b.turn}`);
+  }
+});
+
+test('demo flight: plays through the same frames the relay sends, marked as a demo', async () => {
+  const { DemoFeed } = await import('../app/js/account/demo.js');
+  const frames = [];
+  const feed = new DemoFeed({ onState: f => frames.push(f) });
+  feed.start();
+  feed.stop();
+  const state = frames.find(f => f.type === 'state');
+  assert.equal(state.demo, true);
+  assert.equal(state.snapshot.route.dep, 'KSFO');
+  assert.equal(state.snapshot.route.dest, 'KLAX');
+  assert.equal(state.snapshot.onGround, true);
+  assert.ok(frames.some(f => f.type === 'track'), 'sends the trail too');
+});

@@ -1,0 +1,17 @@
+{
+  "appId": "com.stratostracker.app",
+  "appName": "Stratos",
+  "webDir": "www",
+  "backgroundColor": "#111a29",
+  "server": {
+    "url": "https://stratos-tracker.com/app/",
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "appendUserAgent": "StratosApp/iOS",
+    "scheme": "Stratos"
+  },
+  "plugins": {
+    "LocalNotifications": { "iconColor": "#3b82f6" }
+  }
+}

@@ -24,7 +24,8 @@ for (const f of fs.readdirSync(ROOT)) if (/^google.*\.html$/.test(f)) copy(f);
 }
 
 // Google Analytics (consent-gated) on every hosted page; the desktop app's copy stays without it.
-const TAG = '<script src="/app/analytics.js" defer></script>';
+// native-app.js returns at once outside the iPhone app (ios-app/), which loads these hosted pages.
+const TAG = '<script src="/app/analytics.js" defer></script><script src="/app/js/native-app.js" defer></script>';
 const tagPages = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
   const p = path.join(d, e.name);
   if (e.isDirectory()) return tagPages(p);

@@ -16,6 +16,7 @@
   tray.id = 'pd-tray';
   tray.innerHTML = `<div class="pd-apts"></div>
     <div class="pd-row"><label class="pd-sync"><span>Sync with flight</span><input type="checkbox" role="switch" aria-label="Sync the map with your flight"><i></i></label>
+    <span class="pd-demo" style="position:relative;display:inline-flex"><button class="pd-edit" type="button" data-play style="white-space:nowrap">Demo flight</button><button type="button" data-close aria-label="Close demo flight" style="position:absolute;top:-7px;right:-7px;width:20px;height:20px;border:0;border-radius:50%;background:#334155;color:#fff;font:600 13px/20px system-ui,sans-serif;padding:0">×</button></span>
     <a class="pd-edit" href="efb.html#/flightplan">Edit plan</a></div>`;
   const apts = tray.querySelector('.pd-apts');
   const sync = tray.querySelector('.pd-sync input');
@@ -55,6 +56,14 @@
     if (g) go(A.find(x => x.id === g.dataset.go));
   });
   sync.addEventListener('change', () => { setFol(sync.checked); render(); });
+  // Shows what following a flight looks like without a simulator. Offered until played or closed once,
+  // and hidden while any flight is on the map.
+  const demo = tray.querySelector('.pd-demo');
+  const hideDemo = () => { demo.style.display = 'none'; };
+  try { if (localStorage.getItem('stratos.demoSeen') === '1') hideDemo(); } catch (_) { /* private mode */ }
+  demo.querySelector('[data-play]').addEventListener('click', () => { window.startDemoFlight?.(); sync.checked = true; hideDemo(); });
+  demo.querySelector('[data-close]').addEventListener('click', () => { window.dismissDemo?.(); hideDemo(); });
+  const watch = setInterval(() => { if (live.d) { hideDemo(); clearInterval(watch); } }, 2000);
 
   const STYLE = { sat: 'SAT', tr: 'TER', world: 'MAP', vfr: 'VFR', lowifr: 'IFR', highifr: 'HI' };
   let sig = '';

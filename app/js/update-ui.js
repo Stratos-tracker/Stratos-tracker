@@ -659,7 +659,12 @@ export function initAppUpdates({ desktop = null, installedVersion = APP_VERSION,
   // (STRATOS_NATIVE_UPDATER=1). The published release uses the installer path,
   // so this listener simply stays silent there.
   const progressOff = desktop?.onUpdateProgress?.(event => {
-    if (!state.dialogOpen || !state.setProgress || !event) return;
+    if (!event) return;
+    // A release installing itself at launch: a status line, no question to answer.
+    if (event.automatic) { state.autoInstall = true; state.autoVersion = event.version || ''; }
+    if (state.autoInstall && !event.version) event = { ...event, version: state.autoVersion };
+    if (state.autoInstall && !state.dialogOpen) { showAutoInstall(event); return; }
+    if (!state.dialogOpen || !state.setProgress) return;
     if (event.state === 'downloading') {
       state.setProgress({
         percent: Number.isFinite(Number(event.percent)) ? Number(event.percent) : null,
@@ -683,6 +688,30 @@ export function initAppUpdates({ desktop = null, installedVersion = APP_VERSION,
       });
     }
   });
+
+  let autoBanner = null;
+  const showAutoInstall = event => {
+    if (!autoBanner || !autoBanner.isConnected) {
+      autoBanner = document.createElement('div');
+      autoBanner.className = 'su-toast';
+      autoBanner.setAttribute('role', 'status');
+      Object.assign(autoBanner.style, {
+        position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', zIndex: '110',
+        maxWidth: 'min(560px, calc(100vw - 24px))', padding: '10px 14px', background: '#0b1621', color: '#e7eef7',
+        border: '1px solid rgba(122,160,205,.26)', borderRadius: '11px', boxShadow: '0 16px 40px rgba(0,0,0,.45)',
+        font: '12.5px/1.45 "Bahnschrift","Segoe UI Variable","Segoe UI",system-ui,sans-serif',
+      });
+      document.body.appendChild(autoBanner);
+    }
+    const pct = Number.isFinite(Number(event.percent)) ? ` ${Number(event.percent)}%` : '';
+    const text = event.state === 'error'
+      ? ['The update did not install.', event.message || 'Stratos keeps running on this version and tries again tomorrow.']
+      : event.state === 'downloaded'
+        ? ['Installing the update…', 'Stratos closes and reopens on the new version. Your data is kept.']
+        : [`Updating Stratos${event.version ? ` to ${event.version}` : ''}…${pct}`, 'Downloading the verified installer. Stratos restarts by itself when it is ready.'];
+    autoBanner.replaceChildren(Object.assign(document.createElement('b'), { textContent: text[0] }), document.createElement('br'), text[1]);
+    if (event.state === 'error') { state.autoInstall = false; setTimeout(() => autoBanner && autoBanner.remove(), 12000); }
+  };
 
   // One banner, however many times the registration and the updatefound event
   // report the same waiting worker.
@@ -738,7 +767,7 @@ export function initAppUpdates({ desktop = null, installedVersion = APP_VERSION,
     if (result.cached && result.error) return;
     const dismissed = readDismissed();
     if (!shouldPrompt(result.release, { installedVersion, dismissed })) return;
-    if (state.dialogOpen) return;
+    if (state.dialogOpen || state.autoInstall) return;
     state.dialogOpen = true;
     showUpdateDialog({
       release: result.release,

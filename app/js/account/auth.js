@@ -279,7 +279,9 @@ async function socialButtons() {
       } else {
         params.remember = $('#remember')?.checked === false ? '0' : '1';
       }
-      location.href = api.oauthStartUrl(id, params);
+      // In the iPhone app the provider opens in the system sheet and hands back to the app.
+      if (window.StratosNative) window.StratosNative.openAuth(api.oauthStartUrl(id, { ...params, app: 'ios' }));
+      else location.href = api.oauthStartUrl(id, params);
     });
     list.append(button);
   }

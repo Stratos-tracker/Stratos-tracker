@@ -545,3 +545,21 @@ test('version.json drives the same update decision as the full manifest', async 
   assert.equal(platformKey({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', maxTouchPoints: 5 }), '', 'iPadOS reports a Mac with a touch screen');
   assert.equal(platformKey({ userAgent: 'Mozilla/5.0 (Linux; Android 14)' }), '', 'Android gets no Linux installer');
 });
+
+test('the Windows app installs a newer release by itself at launch, once a day at most', async () => {
+  const fs = await import('node:fs');
+  const main = fs.readFileSync(new URL('../electron-main.cjs', import.meta.url), 'utf8');
+  const source = main.match(/function isNewerVersion\([\s\S]*?\r?\n}\r?\n/)[0];
+  const isNewerVersion = new Function(`${source}; return isNewerVersion;`)();
+  assert.equal(isNewerVersion('2.4.24', '2.4.23'), true);
+  assert.equal(isNewerVersion('2.4.10', '2.4.9'), true, 'numbers, not strings');
+  assert.equal(isNewerVersion('2.4.23', '2.4.23'), false, 'the same version never reinstalls');
+  assert.equal(isNewerVersion('2.4.22', '2.4.23'), false, 'an older manifest never downgrades');
+  assert.equal(isNewerVersion('', '2.4.23'), false);
+  assert.equal(isNewerVersion('x.y', '2.4.23'), false);
+  assert.match(main, /setTimeout\(launchUpdate, 4000\)/, 'checked shortly after the window opens');
+  assert.match(main, /await installWindowsUpdate\(win\.url, win\.sha256\)/, 'the same verified installer as the Update button');
+  assert.match(main, /24 \* 3600 \* 1000/, 'a failing installer is retried at most once a day');
+  const ui = fs.readFileSync(new URL('../app/js/update-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /state\.dialogOpen \|\| state\.autoInstall/, 'no "Update now" question while it installs itself');
+});

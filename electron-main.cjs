@@ -862,7 +862,8 @@ ipcMain.handle('updates:open-download', async (_event, url) => {
 // app in place (user data lives in AppData and is untouched) and --force-run
 // reopens Stratos when it is done.
 let installing = false;
-ipcMain.handle('updates:install-download', async (_event, url, sha256) => {
+ipcMain.handle('updates:install-download', (_event, url, sha256) => installWindowsUpdate(url, sha256));
+async function installWindowsUpdate(url, sha256) {
   if (process.platform !== 'win32' || !app.isPackaged) return { ok: false, unsupported: true, message: 'In-app install is for the packaged Windows app.' };
   let parsed = null;
   try { parsed = new URL(String(url || '')); } catch (_) { return { ok: false, message: 'That update link is not a URL.' }; }
@@ -898,7 +899,47 @@ ipcMain.handle('updates:install-download', async (_event, url, sha256) => {
     broadcastUpdate({ state: 'error', message });
     return { ok: false, message };
   }
-});
+}
+
+/** Dotted versions compared as numbers: 2.4.10 is newer than 2.4.9. */
+function isNewerVersion(candidate, current) {
+  const a = String(candidate || '').split('.').map(Number), b = String(current || '').split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const x = a[i] || 0, y = b[i] || 0;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+// On launch, a newer Windows release installs itself: the same verified, silent
+// installer as the Update button, then Stratos reopens on the new version.
+// One attempt per version a day, so a failing installer cannot loop every launch.
+const LAUNCH_UPDATE_URL = 'https://www.stratos-tracker.com/app/version.json';
+async function launchUpdate() {
+  if (process.platform !== 'win32' || !app.isPackaged || smokeMode || process.env.STRATOS_NO_AUTO_UPDATE === '1') return;
+  const marker = path.join(app.getPath('userData'), 'auto-update.json');
+  try {
+    const response = await electronNet.fetch(LAUNCH_UPDATE_URL, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`version.json answered ${response.status}`);
+    const manifest = await response.json();
+    const version = String(manifest.latestVersion || '');
+    const win = manifest.downloads && manifest.downloads.windows;
+    if (!isNewerVersion(version, app.getVersion()) || !win || !win.url || !win.sha256) return;
+    let last = null;
+    try { last = JSON.parse(fs.readFileSync(marker, 'utf8')); } catch (_) { /* first try */ }
+    if (last && last.version === version && Date.now() - Number(last.at) < 24 * 3600 * 1000) {
+      note(`Stratos ${version} already tried to install today; waiting for the Update button.`);
+      return;
+    }
+    fs.writeFileSync(marker, JSON.stringify({ version, at: Date.now() }));
+    note(`Stratos ${version} is available; installing it now.`);
+    broadcastUpdate({ state: 'downloading', percent: 0, version, automatic: true });
+    await installWindowsUpdate(win.url, win.sha256);
+  } catch (error) {
+    note(`Launch update check failed: ${error && error.message ? error.message : error}`);
+  }
+}
 
 ipcMain.handle('updater:install', () => {
   if (!app.isPackaged || !autoUpdater || !updateState.downloadedVersion) {
@@ -986,6 +1027,8 @@ if (!gotLock) {
     if (WEB_UPDATES) webUpdates().cleanup(pageRoot().root);
     createWindow();
     startAutoUpdate();
+    // After the window has drawn, so the download progress has somewhere to show.
+    setTimeout(launchUpdate, 4000);
     if (WEB_UPDATES) {
       setTimeout(checkWebUpdate, 5000).unref?.();
       setInterval(checkWebUpdate, WEB_CHECK_MS).unref?.();

@@ -82,6 +82,11 @@ export function toSnapshot(raw) {
   };
 }
 
+/** Lets the iPhone app (js/native-app.js) turn flight events into notifications. */
+export function dispatchLive(frame) {
+  if (typeof window !== 'undefined' && window.StratosNative) window.dispatchEvent(new CustomEvent('stratos:live', { detail: frame }));
+}
+
 export class LiveFeed {
   /**
    * @param {object} options
@@ -187,6 +192,7 @@ export class LiveFeed {
       if (!frame || typeof frame !== 'object') return;
       if (frame.type === 'pong') return;
       this.onState(frame);
+      dispatchLive(frame);
     });
 
     socket.addEventListener('close', event => {
@@ -217,7 +223,9 @@ export class LiveFeed {
     const tick = async () => {
       try {
         const payload = await api.liveSnapshot();
-        this.onState({ type: 'state', ...payload, transport: 'poll' });
+        const frame = { type: 'state', ...payload, transport: 'poll' };
+        this.onState(frame);
+        dispatchLive(frame);
         this.status('polling');
       } catch (_) { /* the next tick tries again */ }
     };

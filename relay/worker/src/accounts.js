@@ -110,7 +110,7 @@ function userView(row) {
 
 const USER_COLUMNS = 'u.id, u.email, u.username, u.name, u.avatar, u.prefs, u.email_verified_at, u.created_at, u.pro_until, u.stripe_customer';
 
-async function authenticate(request, env) {
+export async function authenticate(request, env) {
   const db = requireDb(env);
   const header = String(request.headers.get('authorization') || '');
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
@@ -178,7 +178,8 @@ function oauthRedirect(env, provider) {
  */
 async function oauthCallback(request, env, url, provider) {
   const db = requireDb(env);
-  const page = (name, hash) => Response.redirect(`${appBase(env)}/app/${name}#${new URLSearchParams(hash)}`, 302);
+  let toApp = false;
+  const page = (name, hash) => Response.redirect(`${toApp ? 'stratosapp://open' : appBase(env)}/app/${name}#${new URLSearchParams(hash)}`, 302);
   const form = request.method === 'POST' ? await request.formData().catch(() => null) : null;
   const param = key => (form ? form.get(key) : url.searchParams.get(key)) || '';
   const name = providerName(provider);
@@ -190,6 +191,8 @@ async function oauthCallback(request, env, url, provider) {
     return page('login.html', { oauth_error: 'That sign-in expired. Try again.' });
   }
   const intent = safeParse(row.intent, {});
+  // The iPhone app signs in through the system browser sheet: the result goes back into the app.
+  toApp = Boolean(intent.app);
   const back = intent.signup ? 'signup.html' : 'login.html';
   if (param('error') || !param('code')) {
     return page(back, { oauth_error: `${name} sign-in was cancelled.` });
@@ -492,6 +495,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
         share: url.searchParams.get('share') === '1',
         remember: url.searchParams.get('remember') !== '0',
         next: safeAppPath(url.searchParams.get('next')),
+        app: url.searchParams.get('app') === 'ios',
       };
       const state = randomToken(24), nonce = randomToken(16), now = Date.now();
       await db.prepare('DELETE FROM oauth_states WHERE expires_at < ?').bind(now).run();

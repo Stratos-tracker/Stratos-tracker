@@ -3666,11 +3666,11 @@ window.accountFrame=f=>{
   if(!f)return;
   if('track' in f)acctTrack=f.track;
   // A bridge on this machine or network that is actually sending wins.
-  if(live.d&&live.d.src!=='Stratos account'&&live.at&&performance.now()-live.at<5000)return;
+  if(live.d&&live.d.src!=='Stratos account'&&live.d.src!=='Demo flight'&&live.at&&performance.now()-live.at<5000)return;
   const s=f.snapshot;if(f.type==='track'||!s||!s.telemetry||f.stale)return;
   const a=s.aircraft||{},r=s.route||{},fid=s.flightId||'';
   live.on=true;live.at=performance.now();
-  live.d={...s.telemetry,age:0,src:'Stratos account',flightPhase:s.phase,phase:s.phase,onGround:s.onGround,callsign:s.callsign,
+  live.d={...s.telemetry,age:0,src:f.demo?'Demo flight':'Stratos account',flightPhase:s.phase,phase:s.phase,onGround:s.onGround,callsign:s.callsign,
     aircraft:a.name,aircraftType:a.icao||a.type,registration:a.registration,
     currentFlight:{id:fid,depAirport:r.dep,arrAirport:r.dest,callsign:s.callsign,track:acctTrack&&acctTrack.flightId===fid?acctTrack.points:[]}};
   seedTrail(live.d.currentFlight);
@@ -3692,7 +3692,7 @@ setInterval(()=>{
 },5000);
 addEventListener('online',()=>{if(live.on&&live.base)openStream(live.base)});
 function disc(){if(live.es)live.es.close();live.on=false;live.base='';live.d=null;live.seen=0;$('#bLive').classList.remove('on');if(panel=='live')render()}
-function liveHtml(){const web=location.protocol=='http:'||location.protocol=='file:',ok=liveOk(),lb=location.protocol=='http:'?location.origin:'http://127.0.0.1:8765';return `<h3>Live tracking</h3><div class="m"><b>Traffic:</b> ${wtTxt()}${WT.src?' via '+WT.src:''}. Live aircraft load automatically in Stratos; no Python process is needed for public traffic.</div><div class="m" style="margin-top:8px"><b>Simulator link (optional)</b></div><div class="m">${ok?'● Receiving live data from the simulator':live.on?'Connected to bridge, waiting for simulator data…':'Not connected'}</div>`+'<div class="m">To see your own aircraft from X-Plane or MSFS 2020/2024, run the Stratos bridge on your PC.</div><ol class="m" style="padding-left:18px"><li>The Stratos desktop app starts the bridge for you. Manual start: <b>python stratos_bridge.py</b>. For MSFS 2020/2024, run it on the same Windows PC as the sim after a one-time <b>pip install SimConnect</b>, then start a flight. No other MSFS setup.</li><li>X-Plane: nothing to set. Start a flight and your aircraft appears.</li></ol>'+(web?'<div class="row"><button onclick="connect(\''+lb+'\')">Reconnect</button><button onclick="disc()">Disconnect</button></div>':'')}
+function liveHtml(){const web=location.protocol=='http:'||location.protocol=='file:',ok=liveOk(),lb=location.protocol=='http:'?location.origin:'http://127.0.0.1:8765';return `<h3>Live tracking</h3><div class="m"><b>Traffic:</b> ${wtTxt()}${WT.src?' via '+WT.src:''}. Live aircraft load automatically in Stratos; no Python process is needed for public traffic.</div><div class="m" style="margin-top:8px"><b>Simulator link (optional)</b></div><div class="m">${ok?'● Receiving live data from the simulator':live.on?'Connected to bridge, waiting for simulator data…':'Not connected'}</div>`+'<div class="m">To see your own aircraft from X-Plane or MSFS 2020/2024, run the Stratos bridge on your PC.</div>'+(ok?'':'<div class="row"><button onclick="startDemoFlight()">Watch a demo flight</button></div>')+'<ol class="m" style="padding-left:18px"><li>The Stratos desktop app starts the bridge for you. Manual start: <b>python stratos_bridge.py</b>. For MSFS 2020/2024, run it on the same Windows PC as the sim after a one-time <b>pip install SimConnect</b>, then start a flight. No other MSFS setup.</li><li>X-Plane: nothing to set. Start a flight and your aircraft appears.</li></ol>'+(web?'<div class="row"><button onclick="connect(\''+lb+'\')">Reconnect</button><button onclick="disc()">Disconnect</button></div>':'')}
 $('#bLive').onclick=()=>{panel=panel=='live'?null:'live';render()};
 window.addSel=()=>{if(sel)addWp(sel)};window.rm=i=>{route.splice(i,1);save();trav=0;render()};window.defRoute=defRoute;
 const dms=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;return(v<0?n:p)+d+'° '+m+"' "+s.toFixed(2)+'"'};
@@ -4992,6 +4992,40 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{try{if(sessionS
   async function followAccountFlight() {
     if (!savedToken() || await findBridge().catch(() => null)) return;
     new LiveFeed({ onState: frame => window.accountFrame && window.accountFrame(frame) }).start();
+  }
+  // A recorded KSFO→KLAX flight for anyone without a simulator (and for App Review).
+  // Its button is offered until it has been played or closed once on this device.
+  const DEMO_SEEN = 'stratos.demoSeen';
+  window.demoSeen = () => { try { return localStorage.getItem(DEMO_SEEN) === '1'; } catch (_) { return false; } };
+  window.dismissDemo = () => { try { localStorage.setItem(DEMO_SEEN, '1'); } catch (_) { /* private mode */ } };
+  // Once the demo has landed the plane and its trail leave the map; a real flight is left alone.
+  const endDemo = () => {
+    if (!live.d || live.d.src !== 'Demo flight') return;
+    live.on = false; live.d = null; live.seen = 0; live.at = 0;
+    TRL.delete('own'); trailFlightId = '';
+    render();
+  };
+  window.startDemoFlight = async () => {
+    window.dismissDemo();
+    const { DemoFeed } = await import('./js/account/demo.js');
+    window.demoFeed?.stop();
+    window.demoFeed = new DemoFeed({
+      onState: frame => window.accountFrame && window.accountFrame(frame),
+      onStatus: status => { if (status.detail === 'Demo flight complete') setTimeout(endDemo, 10000); },
+    });
+    window.demoFeed.start();
+  };
+  if (location.hash === '#demo') window.startDemoFlight();
+  // Wider screens (iPad, desktop) get a button on the map; the phone tray has its own (phonedeck.js).
+  if (!window.demoSeen() && !matchMedia('(max-width: 767px)').matches && document.getElementById('map')) {
+    const chip = document.createElement('div');
+    chip.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;border-radius:999px;background:#2563eb;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+    chip.innerHTML = '<button type="button" data-play style="padding:10px 6px 10px 18px;border:0;background:none;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">▶ Watch a demo flight</button>'
+      + '<button type="button" data-close aria-label="Close" title="Close" style="padding:10px 14px 10px 8px;border:0;background:none;color:#fff;opacity:.75;font:600 16px system-ui,sans-serif;cursor:pointer">×</button>';
+    chip.querySelector('[data-play]').addEventListener('click', () => { chip.remove(); window.startDemoFlight(); });
+    chip.querySelector('[data-close]').addEventListener('click', () => { chip.remove(); window.dismissDemo(); });
+    document.body.append(chip);
+    const gone = setInterval(() => { if (live.d || window.demoFeed) { chip.remove(); clearInterval(gone); } }, 2000);
   }
 </script><script src="js/phonedeck.js"></script><script type="module" src="js/mobile.js"></script>
 </body>
