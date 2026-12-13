@@ -25,13 +25,17 @@ for (const f of fs.readdirSync(ROOT)) if (/^google.*\.html$/.test(f)) copy(f);
 
 // Google Analytics (consent-gated) on every hosted page; the desktop app's copy stays without it.
 // native-app.js returns at once outside the iPhone app (ios-app/), which loads these hosted pages.
-const TAG = '<script src="/app/analytics.js" defer></script><script src="/app/js/native-app.js" defer></script>';
+const TAG = '<script src="/app/analytics.js" defer></script>';
+const NATIVE = '<script src="/app/js/native-app.js" defer></script>';
 const tagPages = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
   const p = path.join(d, e.name);
   if (e.isDirectory()) return tagPages(p);
   if (!e.name.endsWith('.html') || /^google/.test(e.name)) return;
   const html = fs.readFileSync(p, 'utf8');
-  if (html.includes('</head>') && !html.includes('analytics.js"')) fs.writeFileSync(p, html.replace('</head>', TAG + '</head>'));
+  if (!html.includes('</head>')) return;
+  // A page can carry its own analytics tag (app/index.html), so each script is checked on its own.
+  const add = (html.includes('analytics.js"') ? '' : TAG) + (html.includes('native-app.js"') ? '' : NATIVE);
+  if (add) fs.writeFileSync(p, html.replace('</head>', add + '</head>'));
 });
 tagPages(OUT);
 

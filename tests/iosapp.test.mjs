@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import { handleAccountApi } from '../relay/worker/src/accounts.js';
 
@@ -77,4 +80,16 @@ test('demo flight: plays through the same frames the relay sends, marked as a de
   assert.equal(state.snapshot.route.dest, 'KLAX');
   assert.equal(state.snapshot.onGround, true);
   assert.ok(frames.some(f => f.type === 'track'), 'sends the trail too');
+});
+
+test('every hosted page loads the iPhone app script once, including pages that tag their own analytics', () => {
+  execFileSync(process.execPath, [fileURLToPath(new URL('../cloudflare/build.mjs', import.meta.url))], { stdio: 'ignore' });
+  const app = fileURLToPath(new URL('../cloudflare/public/app/', import.meta.url));
+  const pages = fs.readdirSync(app).filter(f => f.endsWith('.html') && !/^google/.test(f));
+  assert.ok(pages.includes('index.html'));
+  for (const page of pages) {
+    const html = fs.readFileSync(app + page, 'utf8');
+    if (!html.includes('</head>')) continue;
+    assert.equal((html.match(/native-app\.js"/g) || []).length, 1, `${page} loads native-app.js once`);
+  }
 });
