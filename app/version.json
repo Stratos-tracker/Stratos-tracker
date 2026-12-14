@@ -1,64 +1,36 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.24",
+  "latestVersion": "2.4.25",
   "minimumSupportedVersion": "",
   "mandatory": false,
-  "releaseDate": "2026-12-12",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-Setup.exe",
-      "sha256": "097c9d48db18e278db29876dc893772a85a84815d9210d0ad8476e7943d60061",
-      "size": 120395971
-    },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-2.4.24-mac-arm64.dmg",
-      "sha256": "44bf2705a6a54d876d8a40a30cb0ff2bc65c9ae2aa3312e2170cf7b9a3b81073",
-      "size": 138598314
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-2.4.24-mac-x64.dmg",
-      "sha256": "ac90b8fb3f1d7bc6f26d68007bea8101d66b40cbc99fc3e39c5f294b23d312bb",
-      "size": 144060592
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.24/Stratos-2.4.24-linux-x64.AppImage",
-      "sha256": "09607360355e8a133721761c694c60acc966b7861572d4417689821d0bb9c0bb",
-      "size": 161674865
-    }
-  },
-  "summary": "Your PC now publishes your flight to your Stratos account by itself, so your phone follows it from anywhere. ChartFox sign-in works inside the desktop app, and you can import Volanta and ELEVATEX flights from the Flights page.",
+  "releaseDate": "2026-12-14",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "Parked aircraft now show the stand they are really on, the Windows app updates itself at launch, a demo flight lets you try Stratos without a simulator, and the website has a new look.",
   "reason": "",
   "releaseNotes": [
-    "The bridge signs in to your Stratos account once and uploads your flight on its own, like a desktop flight tracker. No Stratos window has to stay open on your PC.",
-    "Sign in on your phone and the map follows your aircraft from anywhere, with the path flown since the gate.",
-    "Import Volanta / ELEVATEX on the Flights page brings in your flight history from those apps without duplicates.",
-    "Connect ChartFox in the desktop app opens a sign-in window and keeps the link in the app, instead of only on the website.",
-    "ChartFox charts that failed with error 502 now load. When a chart source still refuses, Stratos says which one and why.",
-    "Signing out on your PC also stops the bridge publishing your flight.",
-    "The bridge uploads once a second while someone is watching and every few seconds when nobody is.",
-    "The sign-in window for ChartFox and the self-publishing bridge need this new desktop version."
+    "Demo flight: press Demo flight on the phone page to watch a KSFO to KLAX flight play out on the map, no simulator needed.",
+    "The Windows desktop app installs a newer release by itself shortly after launch, at most once a day.",
+    "Route Finder names the stand a parked aircraft is really on, not a terminal gate beside it (A18 instead of R275 at Budapest).",
+    "When no charted stand is under a parked aircraft, Route Finder says so instead of guessing a gate.",
+    "New home page with the app shown on a phone and a tablet you can switch between and turn around."
   ],
   "notes": {
     "features": [
-      "The bridge signs in to your Stratos account once and uploads your flight on its own, like a desktop flight tracker. No Stratos window has to stay open on your PC.",
-      "Sign in on your phone and the map follows your aircraft from anywhere, with the path flown since the gate.",
-      "Import Volanta / ELEVATEX on the Flights page brings in your flight history from those apps without duplicates."
+      "Demo flight: press Demo flight on the phone page to watch a KSFO to KLAX flight play out on the map, no simulator needed."
     ],
     "improvements": [
-      "Connect ChartFox in the desktop app opens a sign-in window and keeps the link in the app, instead of only on the website."
+      "The Windows desktop app installs a newer release by itself shortly after launch, at most once a day."
     ],
     "fixes": [
-      "ChartFox charts that failed with error 502 now load. When a chart source still refuses, Stratos says which one and why.",
-      "Signing out on your PC also stops the bridge publishing your flight."
+      "Route Finder names the stand a parked aircraft is really on, not a terminal gate beside it (A18 instead of R275 at Budapest).",
+      "When no charted stand is under a parked aircraft, Route Finder says so instead of guessing a gate."
     ],
-    "performance": [
-      "The bridge uploads once a second while someone is watching and every few seconds when nobody is."
+    "performance": [],
+    "ui": [
+      "New home page with the app shown on a phone and a tablet you can switch between and turn around."
     ],
-    "ui": [],
-    "compatibility": [
-      "The sign-in window for ChartFox and the self-publishing bridge need this new desktop version."
-    ],
+    "compatibility": [],
     "other": []
   }
 }

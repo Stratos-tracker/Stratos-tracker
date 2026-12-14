@@ -1,4 +1,25 @@
 {
+  "2.4.25": {
+    "summary": "Parked aircraft now show the stand they are really on, the Windows app updates itself at launch, a demo flight lets you try Stratos without a simulator, and the website has a new look.",
+    "changelog": {
+      "features": [
+        "Demo flight: press Demo flight on the phone page to watch a KSFO to KLAX flight play out on the map, no simulator needed."
+      ],
+      "improvements": [
+        "The Windows desktop app installs a newer release by itself shortly after launch, at most once a day."
+      ],
+      "fixes": [
+        "Route Finder names the stand a parked aircraft is really on, not a terminal gate beside it (A18 instead of R275 at Budapest).",
+        "When no charted stand is under a parked aircraft, Route Finder says so instead of guessing a gate."
+      ],
+      "performance": [],
+      "ui": [
+        "New home page with the app shown on a phone and a tablet you can switch between and turn around."
+      ],
+      "compatibility": [],
+      "other": []
+    }
+  },
   "2.4.24": {
     "summary": "Your PC now publishes your flight to your Stratos account by itself, so your phone follows it from anywhere. ChartFox sign-in works inside the desktop app, and you can import Volanta and ELEVATEX flights from the Flights page.",
     "changelog": {
@@ -370,29 +391,6 @@
       "ui": [
         "The top-bar Go Premium button is gone. Stratos is free, and a Support Stratos button appears only when a support page is set."
       ],
-      "compatibility": [],
-      "other": []
-    }
-  },
-  "2.2.7": {
-    "summary": "A rebuilt Flight Planner: click the chart to draw the route, a DEP / route / ARR bar, a legs table and waypoints across the whole chart.",
-    "changelog": {
-      "features": [
-        "Flight Planner: every chart click adds the waypoint under it and draws the leg; the first click picks the departure airport.",
-        "A route bar with DEP, the route as text and ARR. Type fixes or coordinates and press Enter; unknown idents are named, not guessed.",
-        "A legs table with the route, track, leg distance and running total for every point."
-      ],
-      "improvements": [
-        "Waypoints from the simulator data now cover the whole chart: the new Fit view radius follows the zoom, and fixes are hidden only when zoomed far out.",
-        "The planner is four tabs (Route, Procedures, Fuel, Review) instead of a six-step wizard, and the planned route is drawn in magenta."
-      ],
-      "fixes": [
-        "Planned route lines were not drawn on the EFB maps since 2.2.0; the Flight Planner and the Navigator show them again.",
-        "The Flight Planner chart no longer freezes for most of a second each time it is panned or zoomed.",
-        "Reopening the Flight Planner starts the chart at the plan instead of the default map."
-      ],
-      "performance": [],
-      "ui": [],
       "compatibility": [],
       "other": []
     }
