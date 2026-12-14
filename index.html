@@ -22,7 +22,7 @@
 <meta name="twitter:image" content="https://www.stratos-tracker.com/app/icon-512.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="preload" as="image" href="images/shot-charts.jpg">
+<link rel="preload" as="image" href="images/showcase/phone-map.webp">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -129,12 +129,6 @@ h3{font-size:20px;line-height:1.25;font-weight:700}
 .sims .fsx,.sim-marks .fsx{filter:brightness(2.3)}
 
 /* Devices */
-.devices{position:relative;padding:0 0 40px 8%}
-.tablet{position:relative;border-radius:28px;padding:13px;background:linear-gradient(160deg,#1f2735,#0a0e15 55%);box-shadow:0 0 0 1px #2c3547,0 50px 100px -30px rgba(0,0,0,.9),0 30px 120px -40px rgba(63,193,243,.45)}
-.tablet img{border-radius:14px}
-.tablet::before{content:"";position:absolute;left:50%;top:5px;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:#2c3547}
-.handset{position:absolute;left:0;bottom:0;width:27%;border-radius:32px;padding:7px;background:linear-gradient(160deg,#232c3b,#0a0e15 60%);box-shadow:0 0 0 1px #2f394c,0 30px 60px -10px rgba(0,0,0,.9)}
-.handset img{border-radius:26px}
 
 /* Bands */
 .band{padding:110px 0}
@@ -280,7 +274,6 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:110px;col
 @media (max-width:900px){
   .hero{padding:56px 0 80px}
   .hero-grid,.panel,.pricing{grid-template-columns:1fr;gap:44px}
-  .devices{padding-left:6%}
   .simgrid{grid-template-columns:1fr}
   .foot{grid-template-columns:1fr 1fr}
 }
@@ -290,10 +283,6 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:110px;col
   .nav{gap:12px}
   .nav .open{display:none}
   .hero .ctas .btn{flex:1 1 100%}
-  .handset{width:32%;border-radius:22px;padding:5px}
-  .handset img{border-radius:18px}
-  .tablet{border-radius:18px;padding:8px}
-  .tablet img{border-radius:10px}
   .band{padding:80px 0}
   .suite,.data,.install,.access{grid-template-columns:1fr}
   .tabs{width:100%}
@@ -303,6 +292,122 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:110px;col
   .cta .ctas,.cta .btn{width:100%}
   footer{margin-top:80px}
   .foot{grid-template-columns:1fr}
+}
+
+/* Hero devices: two rendered devices that trade places, a feature switch
+   on each screen, and liquid-glass controls. Positions are in container units
+   so the whole stage scales as one picture. */
+.stage{--ease:cubic-bezier(.22,1,.36,1);position:relative;width:116%;margin:0 -8%;aspect-ratio:16/11;container-type:inline-size;touch-action:manipulation}
+.dev{position:absolute;left:50%;top:50%;z-index:var(--z,1);transform:translate(-50%,-50%) translate(var(--x,0),var(--y,0)) scale(var(--s,1));
+  filter:brightness(calc(1 - var(--dim,0)*.6)) blur(calc(var(--dim,0)*2.5px));opacity:var(--o,1);
+  transition:transform 1s var(--ease),filter 1s var(--ease),opacity .7s var(--ease),z-index 0s linear .32s;will-change:transform,filter}
+.dev .tilt{position:relative;container-type:inline-size;transform-style:preserve-3d;transform:perspective(1600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d}
+.dev .body{width:100%;height:auto;filter:drop-shadow(0 0 .6px rgba(214,226,245,.55)) drop-shadow(0 4cqw 5cqw rgba(0,0,0,.75));pointer-events:none;user-select:none}
+.dev.phone{width:27cqw}
+.dev.tablet{width:68cqw}
+.dev::after{content:"";position:absolute;left:8%;right:8%;bottom:-7%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(63,193,243,.22),transparent);filter:blur(10px);z-index:-1;transition:opacity 1s var(--ease);opacity:calc(1 - var(--dim,0))}
+/* Where each device sits. The front one is sharp; the back one is smaller, darker, softer. */
+.stage[data-active=phone] .phone{--x:-13cqw;--y:1cqw;--s:1;--z:3}
+.stage[data-active=phone] .tablet{--x:15cqw;--y:-3cqw;--s:.72;--z:1;--dim:1}
+.stage[data-active=tablet] .tablet{--x:5cqw;--y:0cqw;--s:1;--z:3}
+.stage[data-active=tablet] .phone{--x:-33cqw;--y:-2cqw;--s:.62;--z:1;--dim:1}
+.stage[data-close=true][data-active=phone] .phone{--x:0cqw;--y:1cqw;--s:1.22}
+.stage[data-close=true][data-active=phone] .tablet{--x:34cqw;--s:.55;--o:0}
+.stage[data-close=true][data-active=tablet] .tablet{--x:0cqw;--y:1cqw;--s:1.14}
+.stage[data-close=true][data-active=tablet] .phone{--x:-46cqw;--s:.5;--o:0}
+
+/* Turning the phone plays frames rendered from the Blender model; the faces swap underneath while they cover it. */
+.flip{position:relative}
+.face.back{position:absolute;inset:0;visibility:hidden}
+.dev[data-flipped] .face.back{visibility:visible}
+.dev[data-flipped] .face.front{visibility:hidden}
+.turn-frame{position:absolute;inset:0;width:100%;height:auto;z-index:5;pointer-events:none;opacity:0;transition:opacity .16s linear}
+.turn-frame.on{opacity:1}
+.turn-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border:0;color:#fff;font:600 15px/1 var(--body);border-radius:99px;cursor:pointer}
+.turn-btn svg{width:18px;height:18px}
+.turn-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.turn-btn .out,.turn-btn[aria-pressed=true] .in{display:none}
+.turn-btn[aria-pressed=true] .out{display:inline}
+.stage-wrap[data-active=tablet] .turn-btn{display:none}
+/* Screens are drawn by the page, over the render's black glass. */
+.screen{position:absolute;overflow:hidden;background:#04080f;container-type:inline-size;isolation:isolate}
+.phone .screen{left:5.19%;top:3.97%;width:89.62%;height:92.07%;border-radius:12.6% / 5.9%}
+.tablet .screen{left:5.34%;top:6.13%;width:89.31%;height:87.75%;border-radius:3.1% / 4.1%}
+.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;opacity:0;transform:scale(1.025);transition:opacity .55s var(--ease),transform .9s var(--ease)}
+.screen img.on{opacity:1;transform:none}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.07),transparent 38%);z-index:2}
+.island{position:absolute;left:35.6%;width:28.8%;top:1.4%;height:3.6%;border-radius:99px;background:#000;z-index:3;box-shadow:inset 0 0 0 .25cqw #0b0c0e}
+
+/* Hit area: tap the back device to bring it forward, the front one to look closer. */
+.dev-hit{position:absolute;inset:0;z-index:4;border:0;padding:0;background:none;cursor:zoom-in;border-radius:9%/4.5%}
+.tablet .dev-hit{border-radius:6%}
+.dev-hit:focus-visible{outline:2px solid var(--brand);outline-offset:6px}
+.stage[data-close=true] .dev-hit{cursor:zoom-out}
+.dev[data-back] .dev-hit{cursor:pointer}
+
+/* Liquid glass: blurred, brightened backdrop, a bright top rim, a faint lower
+   rim, and a specular sheen that follows the pointer. */
+.glass{position:relative;border-radius:999px;color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 55%,rgba(255,255,255,.09));
+  -webkit-backdrop-filter:blur(20px) saturate(190%) brightness(1.08);backdrop-filter:blur(20px) saturate(190%) brightness(1.08);
+  box-shadow:inset 0 1px .5px rgba(255,255,255,.55),inset 0 -1px .5px rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.1),0 10px 30px -10px rgba(0,0,0,.7)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120px 60px at var(--gx,30%) -10%,rgba(255,255,255,.35),transparent 70%)}
+
+/* Feature switch on the device screen */
+.feats{position:absolute;left:50%;bottom:var(--fb,13%);z-index:5;transform:translateX(-50%);width:max-content;max-width:92%;padding:var(--fp,1.3cqw);display:flex;
+  transition:opacity .6s var(--ease),transform .8s var(--ease)}
+.phone .feats{--fb:12.5%;--fp:1.5cqw;--fs:4.3cqw}
+.tablet .feats{--fb:9%;--fp:.6cqw;--fs:1.75cqw}
+.dev[data-back] .feats{opacity:0;transform:translateX(-50%) translateY(20%);pointer-events:none}
+.feats .track{display:flex;gap:.6em;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;font:600 var(--fs)/1 var(--body);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.feats .track::-webkit-scrollbar{display:none}
+.feats .track.fits{-webkit-mask-image:none;mask-image:none}
+.feat{flex:none;scroll-snap-align:center;display:inline-flex;align-items:center;gap:.45em;padding:.75em 1.05em;border:0;border-radius:99px;background:none;color:rgba(255,255,255,.82);font:inherit;cursor:pointer;white-space:nowrap;transition:background .35s var(--ease),color .35s,transform .25s var(--ease)}
+.feat svg{width:1.25em;height:1.25em;flex:none}
+.feat:hover{color:#fff;background:rgba(255,255,255,.08)}
+.feat:active{transform:scale(.95)}
+.feat[aria-pressed=true]{color:#fff;background:rgba(255,255,255,.2);box-shadow:inset 0 1px .5px rgba(255,255,255,.5),0 2px 8px -2px rgba(0,0,0,.5)}
+.feat:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+
+/* Expand badge: makes it obvious the front device opens up close */
+.zoom-badge{position:absolute;top:-1.2cqw;right:-1.2cqw;z-index:6;width:3.6cqw;height:3.6cqw;min-width:30px;min-height:30px;display:grid;place-items:center;pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .5s var(--ease),transform .7s var(--ease)}
+.zoom-badge svg{width:46%;height:46%}
+.dev:not([data-back]) .zoom-badge{opacity:1;transform:none}
+.stage[data-close=true] .zoom-badge .in,.stage:not([data-close=true]) .zoom-badge .out{display:none}
+
+/* Controls under the stage */
+.dock{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;position:relative;z-index:5}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:5px}
+.seg .thumb{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:99px;background:rgba(255,255,255,.2);box-shadow:inset 0 1px .5px rgba(255,255,255,.6),0 4px 14px -4px rgba(0,0,0,.6);transition:transform .7s cubic-bezier(.34,1.45,.5,1)}
+.seg[data-active=tablet] .thumb{transform:translateX(100%)}
+.seg button,.close-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;background:none;color:rgba(255,255,255,.75);font:600 15px/1 var(--body);border-radius:99px;cursor:pointer;transition:color .3s}
+.seg button[aria-pressed=true]{color:#fff}
+.seg button svg,.close-btn svg{width:18px;height:18px}
+.close-btn{color:#fff;padding:0 22px}
+.close-btn .out,.stage-wrap[data-close=true] .close-btn .in{display:none}
+.stage-wrap[data-close=true] .close-btn .out{display:inline}
+.seg button:focus-visible,.close-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.stage-hint{margin:12px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+.stage-hint b{color:var(--soft);font-weight:600}
+
+@media (max-width:760px){
+  .stage{aspect-ratio:4/5;width:100%;margin:0}
+  .dev.phone{width:40cqw}
+  .dev.tablet{width:88cqw}
+  .stage[data-active=phone] .phone{--x:-4cqw;--y:9cqw}
+  .stage[data-active=phone] .tablet{--x:6cqw;--y:-30cqw;--s:.7}
+  .stage[data-active=tablet] .tablet{--x:0cqw;--y:8cqw}
+  .stage[data-active=tablet] .phone{--x:-22cqw;--y:-26cqw;--s:.6}
+  .stage[data-close=true][data-active=phone] .phone{--y:0cqw;--s:1.45}
+  .stage[data-close=true][data-active=phone] .tablet{--x:0cqw;--y:-60cqw}
+  .stage[data-close=true][data-active=tablet] .tablet{--y:0cqw;--s:1.08}
+  .stage[data-close=true][data-active=tablet] .phone{--x:0cqw;--y:-70cqw}
+  .zoom-badge{width:7cqw;height:7cqw}
+}
+@media (prefers-reduced-motion:reduce){
+  .dev,.turn-frame,.screen img,.seg .thumb,.feats,.zoom-badge{transition-duration:.01s!important}
 }
 </style>
 </head>
@@ -351,10 +456,69 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:110px;col
         </div>
       </div>
     </div>
-    <div class="devices">
-      <div class="tablet"><img src="images/shot-charts.jpg" width="1400" height="994" alt="Stratos EFB on a tablet, showing the San Francisco airport diagram beside a list of current departure procedures"></div>
-      <div class="handset"><img src="images/shot-phone.jpg" width="520" height="1125" alt="Stratos Phone Mode showing a live flight on the map"></div>
+  <div class="stage-wrap" id="devices" data-active="phone" data-close="false">
+    <div class="stage" data-active="phone" data-close="false">
+      <div class="dev tablet" data-dev="tablet" data-back>
+        <div class="tilt">
+          <img class="body" src="images/showcase/tablet.webp" width="1400" height="1072" alt="" decoding="async">
+          <div class="screen">
+            <img class="on" data-f="map" src="images/showcase/tablet-map.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the Navigator map of a live approach into San Francisco, with speed, heading, altitude and vertical speed" decoding="async">
+            <img data-f="charts" src="images/showcase/tablet-charts.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the ILS runway 28R approach chart for San Francisco with the aircraft drawn on it" decoding="async">
+            <img data-f="efb" src="images/showcase/tablet-efb.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the home screen with the live flight's altitude, speed and phase beside the EFB apps" decoding="async">
+          </div>
+          <button class="dev-hit" type="button" aria-label="Show the tablet"></button>
+          <div class="feats glass" role="group" aria-label="Tablet screens">
+            <div class="track">
+              <button class="feat" type="button" data-f="map" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Live map</button>
+              <button class="feat" type="button" data-f="charts" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>Charts</button>
+              <button class="feat" type="button" data-f="efb" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 8v4l2.5 2"/></svg>EFB</button>
+            </div>
+          </div>
+        </div>
+        <span class="zoom-badge glass" aria-hidden="true"><svg class="in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></span>
+      </div>
+      <div class="dev phone" data-dev="phone">
+        <div class="tilt">
+            <div class="flip">
+              <div class="face front">
+          <img class="body" src="images/showcase/phone.webp" width="600" height="1256" alt="" decoding="async">
+          <div class="screen">
+            <img class="on" data-f="map" src="images/showcase/phone-map.webp" width="600" height="1298" alt="Stratos Phone Mode: the live map of an approach into San Francisco, with the flight descending through 5,700 feet" decoding="async">
+            <img data-f="charts" src="images/showcase/phone-charts.webp" width="600" height="1298" alt="Stratos Phone Mode: the ILS runway 28R approach chart for San Francisco with the aircraft drawn on it" decoding="async">
+            <img data-f="weather" src="images/showcase/phone-weather.webp" width="600" height="1298" alt="Stratos Phone Mode: decoded METAR and wind for San Francisco" decoding="async">
+            <img data-f="apps" src="images/showcase/phone-apps.webp" width="600" height="1298" alt="Stratos Phone Mode: the tools screen with route finder, weather, performance, fuel and more" decoding="async">
+            <span class="island" aria-hidden="true"></span>
+          </div>
+          <button class="dev-hit" type="button" aria-label="Look closer at the phone"></button>
+          <div class="feats glass" role="group" aria-label="Phone screens">
+            <div class="track">
+              <button class="feat" type="button" data-f="map" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Live map</button>
+              <button class="feat" type="button" data-f="charts" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>Charts</button>
+              <button class="feat" type="button" data-f="weather" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 1 1 .8-7.9A5.5 5.5 0 0 1 18.5 12 3 3 0 0 1 18 18z"/></svg>Weather</button>
+              <button class="feat" type="button" data-f="apps" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>Tools</button>
+            </div>
+          </div>
+              </div>
+              <img class="turn-frame" alt="" aria-hidden="true" width="600" height="1256" decoding="async">
+              <div class="face back">
+                <img class="body" src="images/showcase/phone-back.webp" width="600" height="1256" alt="The back of the phone: black glass with the Stratos wing and a three-lens camera" decoding="async">
+                <button class="dev-hit" type="button" aria-label="Show both devices"></button>
+              </div>
+            </div>
+          </div>
+        <span class="zoom-badge glass" aria-hidden="true"><svg class="in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></span>
+      </div>
     </div>
+    <div class="dock">
+      <div class="seg glass" role="group" aria-label="Device" data-active="phone">
+        <span class="thumb" aria-hidden="true"></span>
+        <button type="button" data-dev="phone" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.6" y="2.4" width="10.8" height="19.2" rx="2.4"/><path d="M10.6 5.2h2.8"/></svg>Phone</button>
+        <button type="button" data-dev="tablet" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.4" y="4.6" width="19.2" height="14.8" rx="2.4"/><path d="M12 7.2h.01"/></svg>Tablet</button>
+      </div>
+      <button class="turn-btn glass" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg><span class="in">Turn around</span><span class="out">Show the screen</span></button>
+        <button class="close-btn glass" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><span class="in">View up close</span><span class="out">Show both</span></button>
+    </div>
+    <p class="stage-hint">Tap the device in the back to <b>bring it forward</b>, or the one in front to <b>look up close</b>.</p>
   </div>
 </div>
 
@@ -772,6 +936,114 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:110px;col
   document.querySelectorAll('a[href^="/api/download"]').forEach(function (link) {
     link.addEventListener('click', function () { store.set('desktop'); });
   });
+})();
+/* Device showcase: one device in front, one behind. Choosing a device swaps
+   them; tapping the front one (or "View up close") brings it close; the glass
+   pill on each screen switches what that screen shows. */
+(function () {
+  var wrap = document.querySelector('.stage-wrap');
+  if (!wrap) return;
+  var stage = wrap.querySelector('.stage'), seg = wrap.querySelector('.seg'), closeBtn = wrap.querySelector('.close-btn'), turnBtn = wrap.querySelector('.turn-btn');
+  var devs = Array.prototype.slice.call(stage.querySelectorAll('.dev'));
+  var state = { active: 'phone', close: false, flipped: false };
+  function apply() {
+    [wrap, stage].forEach(function (el) { el.dataset.active = state.active; el.dataset.close = String(state.close); });
+    seg.dataset.active = state.active;
+    seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.dev === state.active)); });
+    closeBtn.setAttribute('aria-pressed', String(state.close));
+    if (state.active !== 'phone') state.flipped = false;
+    turnBtn.setAttribute('aria-pressed', String(state.flipped));
+    devs.forEach(function (dev) {
+      var front = dev.dataset.dev === state.active, name = dev.dataset.dev;
+      if (front) dev.removeAttribute('data-back'); else dev.setAttribute('data-back', '');
+      var flipped = state.flipped && name === 'phone';
+      if (flipped) dev.setAttribute('data-flipped', ''); else dev.removeAttribute('data-flipped');
+      dev.querySelector('.feats').inert = !front || flipped;
+      var faceFront = dev.querySelector('.face.front') || dev, faceBack = dev.querySelector('.face.back');
+      if (faceBack) { faceFront.inert = flipped; faceBack.inert = !flipped; }
+      dev.querySelector('.dev-hit').setAttribute('aria-label', front ? (state.close ? 'Show both devices' : 'Look closer at the ' + name) : 'Show the ' + name);
+      fit(dev);
+    });
+  }
+  function select(name) { if (state.active === name) return; state.active = name; apply(); }
+  function toggleClose(on) { state.close = typeof on === 'boolean' ? on : !state.close; apply(); }
+  seg.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) select(b.dataset.dev); });
+  closeBtn.addEventListener('click', function () { toggleClose(); });
+  // The turn is 25 frames of the phone model rotating 0-180 degrees, loaded the first time someone reaches for the button.
+  var frameImg = wrap.querySelector('.turn-frame'), frames = null, turning = false;
+  function loadFrames() {
+    if (!frames) frames = Array.from({ length: 25 }, function (_, i) { var im = new Image(); im.src = 'images/showcase/turn/' + i + '.webp'; return im; });
+    return Promise.all(frames.map(function (im) { return im.decode().catch(function () {}); }));
+  }
+  ['pointerenter', 'focus', 'touchstart'].forEach(function (e) { turnBtn.addEventListener(e, loadFrames, { once: true, passive: true }); });
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  turnBtn.addEventListener('click', function () {
+    if (turning) return;
+    var toBack = !state.flipped;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { state.flipped = toBack; apply(); return; }
+    turning = true;
+    loadFrames().then(function () {
+      frameImg.src = frames[toBack ? 0 : 24].src; frameImg.classList.add('on');
+      return wait(170);
+    }).then(function () {
+      state.flipped = toBack; apply();
+      return new Promise(function (done) {
+        var t0 = performance.now(), dur = 1000;
+        (function step(now) {
+          var k = Math.min(1, (now - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+          var i = Math.round(e * 24); frameImg.src = frames[toBack ? i : 24 - i].src;
+          if (k < 1) requestAnimationFrame(step); else done();
+        })(t0);
+      });
+    }).then(function () { frameImg.classList.remove('on'); return wait(170); })
+      .then(function () { turning = false; });
+  });
+  devs.forEach(function (dev) {
+    dev.querySelectorAll('.dev-hit').forEach(function (hit) {
+      hit.addEventListener('click', function () {
+        if (dev.dataset.dev === state.active) toggleClose(); else select(dev.dataset.dev);
+      });
+    });
+    var feats = dev.querySelectorAll('.feat'), shots = dev.querySelectorAll('.screen img');
+    feats.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        feats.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        shots.forEach(function (img) { img.classList.toggle('on', img.dataset.f === btn.dataset.f); });
+        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      });
+    });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.close) toggleClose(false); });
+  // The pill only slides (and fades at its ends) when its buttons don't fit.
+  function fit(dev) {
+    var track = dev.querySelector('.track');
+    track.classList.remove('fits');
+    track.classList.toggle('fits', track.scrollWidth <= track.clientWidth + 1);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(function () { devs.forEach(fit); }).observe(stage);
+  // A gentle tilt toward the pointer, eased every frame so it never jumps.
+  var still = false;
+  try { still = matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover)').matches; } catch (_) { /* old browser */ }
+  if (!still) {
+    var target = { x: 0, y: 0 }, cur = { x: 0, y: 0 }, raf = 0;
+    var step = function () {
+      cur.x += (target.x - cur.x) * 0.08; cur.y += (target.y - cur.y) * 0.08;
+      devs.forEach(function (dev) {
+        var t = dev.querySelector('.tilt');
+        t.style.setProperty('--ry', (cur.x * 7).toFixed(2) + 'deg');
+        t.style.setProperty('--rx', (-cur.y * 5).toFixed(2) + 'deg');
+      });
+      wrap.querySelectorAll('.glass').forEach(function (g) { g.style.setProperty('--gx', (50 + cur.x * 40).toFixed(1) + '%'); });
+      raf = Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.001 ? requestAnimationFrame(step) : 0;
+    };
+    var kick = function () { if (!raf) raf = requestAnimationFrame(step); };
+    stage.addEventListener('pointermove', function (e) {
+      var r = stage.getBoundingClientRect();
+      target.x = (e.clientX - r.left) / r.width * 2 - 1; target.y = (e.clientY - r.top) / r.height * 2 - 1; kick();
+    });
+    stage.addEventListener('pointerleave', function () { target.x = 0; target.y = 0; kick(); });
+  }
+  apply();
 })();
 </script>
 </body>
