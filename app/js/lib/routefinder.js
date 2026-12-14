@@ -115,24 +115,44 @@ export function standQuery(lat, lon, radiusM = 4000) {
   return `[out:json][timeout:25];(node["aeroway"~"^(parking_position|gate)$"]["ref"]${at};way["aeroway"~"^(parking_position|gate)$"]["ref"]${at};);out geom;`;
 }
 
+/** Metres from a point to a charted stand: a node, a lead-in line, or an outline (0 inside it). */
+function metresTo(at, points) {
+  const k = Math.cos(at.lat * Math.PI / 180);
+  const xy = points.map(([lat, lon]) => [(lon - at.lon) * k * 111320, (lat - at.lat) * 111320]);
+  if (xy.length === 1) return Math.hypot(...xy[0]);
+  let best = Infinity, inside = false;
+  for (let i = 1; i < xy.length; i++) {
+    const [ax, ay] = xy[i - 1], [bx, by] = xy[i], dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+    if ((ay > 0) !== (by > 0) && ax - ay * dx / dy > 0) inside = !inside; // ray cast from the point
+  }
+  const closed = xy.length > 3 && xy[0][0] === xy[xy.length - 1][0] && xy[0][1] === xy[xy.length - 1][1];
+  return closed && inside ? 0 : best;
+}
+
 /**
  * The labelled stand under a position, from [aeroway, ref, [[lat, lon], ...]]
- * entries (lib/groundchart.js waysFromOverpass). A parking position wins over a
- * gate; either must lie within maxM metres (an ADS-B antenna sits a few tens of
- * metres from the point a stand is charted at).
+ * entries (lib/groundchart.js waysFromOverpass): the nearest parking position
+ * within maxM metres (an ADS-B antenna sits a few tens of metres from the point
+ * a stand is charted at). A gate is a terminal door, not where the aircraft
+ * stands: it is only named where no parking positions are charted nearby at all
+ * (LHBP's bus gate A18 sits beside remote stand R275).
  */
-export function standAt(entries, at, maxM = 60) {
-  let best = null;
+export function standAt(entries, at, maxM = 60, chartedM = 150) {
+  let stand = null, gate = null, standsCharted = false;
   for (const [aeroway, ref, points] of Array.isArray(entries) ? entries : []) {
     if (!ref || !Array.isArray(points) || !points.length || (aeroway !== 'parking_position' && aeroway !== 'gate')) continue;
-    const lat = points.reduce((sum, p) => sum + p[0], 0) / points.length;
-    const lon = points.reduce((sum, p) => sum + p[1], 0) / points.length;
-    const metres = distanceNm(at, { lat, lon }) * 1852;
+    const metres = metresTo(at, points);
+    if (aeroway === 'parking_position' && metres <= chartedM) standsCharted = true;
     if (metres > maxM) continue;
-    const rank = aeroway === 'parking_position' ? 0 : 1;
-    if (!best || rank < best.rank || (rank === best.rank && metres < best.metres)) best = { ref: String(ref), kind: aeroway, metres, rank };
+    const best = aeroway === 'parking_position' ? stand : gate;
+    if (!best || metres < best.metres) {
+      const hit = { ref: String(ref), kind: aeroway, metres: Math.round(metres) };
+      if (aeroway === 'parking_position') stand = hit; else gate = hit;
+    }
   }
-  return best ? { ref: best.ref, kind: best.kind, metres: Math.round(best.metres) } : null;
+  return stand || (standsCharted ? null : gate);
 }
 
 /** SimBrief's dispatch page, prefilled (the documented redirect parameters). */

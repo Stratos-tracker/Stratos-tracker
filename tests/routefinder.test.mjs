@@ -160,3 +160,20 @@ test('the stand is the labelled one under the aircraft, or none', () => {
   assert.equal(standAt(null, at), null);
   assert.match(standQuery(40.6398, -73.7789), /parking_position\|gate[\s\S]*\["ref"\]/, 'only labelled stands are asked for');
 });
+
+test('LHBP: an aircraft on remote stand R275 is on R275, never the bus gate A18 beside it', () => {
+  // OpenStreetMap at Budapest: remote stands R274-R276 (nodes and outlines) next to terminal gates A16-A19.
+  const R275 = [[47.434473, 19.265285], [47.434213, 19.265705], [47.434622, 19.266241], [47.434875, 19.265855], [47.434473, 19.265285]];
+  const gates = [['gate', 'A16', [[47.434445, 19.265008]]], ['gate', 'A17', [[47.434049, 19.264836]]],
+    ['gate', 'A18', [[47.434187, 19.265422]]], ['gate', 'A19', [[47.434085, 19.265101]]]];
+  const lhbp = [...gates,
+    ['parking_position', 'R274', [[47.434648, 19.265121]]], ['parking_position', 'R275', [[47.434399, 19.265561]]],
+    ['parking_position', 'R276', [[47.434105, 19.266033]]], ['parking_position', 'R275', R275]];
+  assert.equal(standAt(lhbp, { lat: 47.43460, lon: 19.26600 }).ref, 'R275', 'deep inside the stand outline');
+  assert.equal(standAt(lhbp, { lat: 47.43460, lon: 19.26600 }).metres, 0);
+  assert.equal(standAt(lhbp, { lat: 47.43442, lon: 19.26554 }).ref, 'R275', 'at the stop mark, 26 m from A18');
+  // A stand charted as a long lead-in line: the aircraft at its stop end is on it, though the line's middle is 70 m off.
+  const line = [...gates, ['parking_position', 'R275', [[47.4355, 19.2645], [47.43440, 19.26556]]]];
+  assert.equal(standAt(line, { lat: 47.43442, lon: 19.26554 }).ref, 'R275');
+  assert.equal(standAt(lhbp, { lat: 47.43360, lon: 19.26510 }), null, 'on no stand: nothing, not the nearest terminal gate');
+});
