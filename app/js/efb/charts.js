@@ -424,7 +424,10 @@ export async function mount(root, ctx) {
     if (chartfoxConnected()) parts.push('<span class="cx-cf-on">● ChartFox linked</span><button type="button" class="cx-link" data-cf-disconnect>Unlink</button>');
     else if (!needsChartfox()) parts.push('<button type="button" class="cx-link" data-cf-connect>Link ChartFox for worldwide charts</button>');
     if (isFreenavIcao(icao)) parts.push(`<a class="cx-link" href="${esc(FREENAV_HOME)}" target="_blank" rel="noopener noreferrer">Open FreeNav ↗</a>`);
+    if (packing) parts.push(`<span class="cx-cf-on">Saving charts for offline… ${packing.done}/${packing.total}</span>`);
+    else if (catalogue && catalogue.charts.length) parts.push(`<button type="button" class="cx-link" data-offline title="Download every chart of ${esc(icao)} to use without internet${hasPro() ? '' : ' (Stratos Pro)'}">${offlineCatalogue(icao) ? 'Update offline charts' : 'Save charts for offline'}${hasPro() ? '' : ' · Pro'}</button>`);
     footEl.innerHTML = parts.join('');
+    footEl.querySelector('[data-offline]')?.addEventListener('click', savePack);
     footEl.querySelector('[data-cf-connect]')?.addEventListener('click', connect);
     footEl.querySelector('[data-cf-disconnect]')?.addEventListener('click', () => { disconnectChartfox(); cf = null; renderIndex(); });
   }
@@ -604,6 +607,60 @@ export async function mount(root, ctx) {
     }
   }
 
+  /** The PDF of one chart from its source, or an error saying why not. */
+  async function downloadChart(chart) {
+    let lastError = 'The document source did not answer.';
+    const token = chart.source === 'chartfox' ? await chartfoxToken() : null;
+    if (chart.source === 'chartfox' && !token) throw new Error('Sign in to ChartFox to open its charts.');
+    for (const candidate of documentUrls(chart)) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 25000);
+        const response = await fetch(candidate, { cache: 'no-store', signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+        clearTimeout(timer);
+        if (!response.ok) {
+          // The proxy says why (an upstream status, a timeout, a refused name): show that.
+          const reason = await response.json().then(body => body && body.message).catch(() => '');
+          lastError = reason || `The document source answered ${response.status}.`;
+          continue;
+        }
+        const buffer = await response.arrayBuffer();
+        if (!isPdfBytes(buffer)) { lastError = 'The source did not return a PDF document.'; continue; }
+        return new Uint8Array(buffer);
+      } catch (error) {
+        lastError = error.name === 'AbortError' ? 'The document request timed out.' : error.message;
+      }
+    }
+    throw new Error(lastError);
+  }
+
+  /* ── offline chart packs (Stratos Pro) ──────────────────────────────────
+     Every chart of one airport goes into the document cache marked `keep`,
+     and the catalogue goes into localStorage, so the airport opens with no connection. */
+  const offlineKey = code => `stratos.charts.offline.${code}`;
+  const offlineCatalogue = code => { try { return JSON.parse(localStorage.getItem(offlineKey(code)) || 'null'); } catch (_) { return null; } };
+  let packing = null;
+
+  async function savePack() {
+    if (!hasPro()) { location.href = 'pro.html'; return; }
+    if (!catalogue || packing) return;
+    const code = icao, charts = catalogue.charts.slice();
+    packing = { done: 0, failed: 0, total: charts.length };
+    renderFoot();
+    for (const chart of charts) {
+      if (destroyed) return;
+      try { await writeChartCache(chartCacheKey(chart), await downloadChart(chart), Date.now(), true); }
+      catch (_) { packing.failed++; }
+      packing.done++;
+      if (icao === code) renderFoot();
+    }
+    try { localStorage.setItem(offlineKey(code), JSON.stringify({ at: Date.now(), catalogue: { ...catalogue, charts } })); }
+    catch (_) { packing.failed = packing.total; }
+    const { failed, total } = packing;
+    packing = null;
+    if (icao === code) { renderFoot(); footEl.insertAdjacentHTML('beforeend', `<span class="cx-cf-on">${failed ? `${total - failed} of ${total} charts saved for offline` : `All ${total} charts saved for offline`}</span>`); }
+  }
+
   async function openChart(chart) {
     destroyViewer();
     selected = chart;
@@ -615,34 +672,10 @@ export async function mount(root, ctx) {
       const key = chartCacheKey(selected);
       const cached = await readChartCache(key);
       let bytes = cached && cached.bytes ? new Uint8Array(cached.bytes) : null;
-      let fromCache = Boolean(bytes && isPdfBytes(bytes));
+      const fromCache = Boolean(bytes && isPdfBytes(bytes));
       if (!fromCache) {
-        let lastError = 'The document source did not answer.';
-        const token = selected.source === 'chartfox' ? await chartfoxToken() : null;
-        if (selected.source === 'chartfox' && !token) throw new Error('Sign in to ChartFox to open its charts.');
-        for (const candidate of documentUrls(selected)) {
-          try {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 25000);
-            const response = await fetch(candidate, { cache: 'no-store', signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
-            clearTimeout(timer);
-            if (!response.ok) {
-              // The proxy says why (an upstream status, a timeout, a refused name): show that.
-              const reason = await response.json().then(body => body && body.message).catch(() => '');
-              lastError = reason || `The document source answered ${response.status}.`;
-              continue;
-            }
-            const buffer = await response.arrayBuffer();
-            if (!isPdfBytes(buffer)) { lastError = 'The source did not return a PDF document.'; continue; }
-            bytes = new Uint8Array(buffer);
-            fromCache = false;
-            await writeChartCache(key, bytes);
-            break;
-          } catch (error) {
-            lastError = error.name === 'AbortError' ? 'The document request timed out.' : error.message;
-          }
-        }
-        if (!bytes) throw new Error(lastError);
+        bytes = await downloadChart(selected);
+        await writeChartCache(key, bytes);
       }
       if (destroyed || selected !== chart) return;
       documentState = { status: 'ready', bytes, fromCache };
@@ -740,8 +773,10 @@ export async function mount(root, ctx) {
     if (destroyed || asked !== icao) return;
     airport = (info || []).find(row => String(row.id).toUpperCase() === icao) || null;
 
-    const result = await loadChartCatalogue(icao);
+    let result = await loadChartCatalogue(icao);
     if (destroyed || asked !== icao) return;
+    const saved = !result.ok && hasPro() && offlineCatalogue(icao);
+    if (saved && saved.catalogue) result = { ...result, ok: true, catalogue: saved.catalogue };
     loading = false;
     coverage = result.coverage || coverage;
     sourceLinks = result.sources && result.sources.length ? result.sources : chartSourcesFor(icao);

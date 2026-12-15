@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratos stream overlay</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --ink: #eef2f7; --mute: #9aa6b5; --accent: #a78bfa; --panel: rgba(10, 13, 20, .82); --line: rgba(255, 255, 255, .1); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font: 16px/1.5 Inter, "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+
+  /* Setup screen (no key in the address). */
+  body.setup { min-height: 100vh; background: #070a0f; }
+  .setup main { max-width: 640px; margin: 0 auto; padding: 40px 16px; }
+  .setup h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -.02em; }
+  .setup p { color: var(--mute); }
+  .setup .box { margin: 20px 0; padding: 20px; border-radius: 14px; background: #0e131a; border: 1px solid var(--line); }
+  .setup button, .setup a.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--accent); color: #120b24; font: 700 15px Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .setup button:disabled { opacity: .5; cursor: progress; }
+  .setup button.ghost { background: rgba(255, 255, 255, .08); color: var(--ink); }
+  .setup input { width: 100%; min-height: 44px; margin: 12px 0; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #070a0f; color: var(--ink); font: 13px ui-monospace, Consolas, monospace; }
+  .setup ol { color: var(--mute); padding-left: 20px; }
+  .setup ol b { color: var(--ink); }
+  .setup .note { font-size: 14px; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* The overlay itself: transparent page, one card in the lower left. */
+  body.overlay { background: transparent; overflow: hidden; }
+  .card { position: fixed; left: 32px; bottom: 32px; min-width: 520px; padding: 16px 20px 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(8px); transition: opacity .4s ease; }
+  .card.idle { opacity: .55; }
+  .row1 { display: flex; align-items: baseline; gap: 14px; }
+  .cs { font-weight: 800; font-size: 22px; letter-spacing: .04em; }
+  .route { font: 700 18px ui-monospace, Consolas, monospace; color: var(--accent); }
+  .phase { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: rgba(167, 139, 250, .18); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .1em; }
+  .type { color: var(--mute); font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(4, auto); gap: 18px; margin-top: 10px; }
+  .stats div { font-variant-numeric: tabular-nums; }
+  .stats small { display: block; color: var(--mute); font-size: 11px; letter-spacing: .12em; }
+  .stats b { font-size: 20px; }
+  .bar { height: 4px; margin-top: 12px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s linear; }
+  .brand { position: absolute; right: 14px; bottom: -22px; color: rgba(255, 255, 255, .55); font-size: 11px; font-weight: 700; letter-spacing: .2em; }
+  .msg { position: fixed; left: 32px; bottom: 32px; padding: 10px 14px; border-radius: 10px; background: var(--panel); color: var(--mute); font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .card, .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<script type="module">
+import * as api from './js/account/api.js';
+
+const key = new URLSearchParams(location.search).get('key');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+if (key) runOverlay(); else runSetup();
+
+// ── Overlay (loaded by OBS as a browser source) ─────────────────────
+function runOverlay() {
+  document.body.className = 'overlay';
+  const round = (v, step = 1) => (Number.isFinite(v) ? Math.round(v / step) * step : null);
+  const show = v => (v === null ? '—' : v.toLocaleString('en-US'));
+
+  async function tick() {
+    let data;
+    try {
+      const res = await fetch(`${api.apiBase()}/api/overlay?key=${encodeURIComponent(key)}`, { cache: 'no-store', credentials: 'omit' });
+      data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        document.body.innerHTML = `<div class="msg">${esc(data.error || 'Stratos overlay is unavailable.')}</div>`;
+        // A bad or retired link will not fix itself; anything else is worth retrying.
+        if (res.status === 401 || res.status === 403) return;
+        return setTimeout(tick, 15000);
+      }
+    } catch (_) {
+      return setTimeout(tick, 5000);
+    }
+    render(data);
+    setTimeout(tick, 2000);
+  }
+
+  function render(data) {
+    const s = data.snapshot;
+    if (!s) {
+      document.body.innerHTML = '<div class="msg">Waiting for your flight… start the sim with Stratos running.</div>';
+      return;
+    }
+    const t = s.telemetry || {}, r = s.route || {}, a = s.aircraft || {};
+    const progress = Number.isFinite(r.progress) ? Math.round(r.progress * 100) : null;
+    const vs = round(t.vs, 50);
+    const hdg = round(t.hdgMag ?? t.hdg);
+    document.body.innerHTML = `
+      <div class="card${data.stale ? ' idle' : ''}">
+        <div class="row1">
+          <span class="cs">${esc(s.callsign || a.registration || 'STRATOS')}</span>
+          ${r.dep || r.dest ? `<span class="route">${esc(r.dep || '····')} → ${esc(r.dest || '····')}</span>` : ''}
+          <span class="phase">${esc(data.stale ? 'PAUSED' : s.phase || (s.onGround ? 'GROUND' : 'AIRBORNE'))}</span>
+        </div>
+        <div class="type">${esc(a.name || a.type || a.icao || '')}</div>
+        <div class="stats">
+          <div><small>ALT FT</small><b>${show(round(t.alt, 10))}</b></div>
+          <div><small>GS KT</small><b>${show(round(t.gs))}</b></div>
+          <div><small>HDG</small><b>${hdg === null ? '—' : String(hdg % 360).padStart(3, '0') + '°'}</b></div>
+          <div><small>V/S FPM</small><b>${vs === null ? '—' : (vs > 0 ? '+' : '') + vs.toLocaleString('en-US')}</b></div>
+        </div>
+        ${progress === null ? '' : `<div class="bar" title="${progress}% flown"><i style="width:${progress}%"></i></div>`}
+        <div class="brand">STRATOS</div>
+      </div>`;
+  }
+
+  tick();
+}
+
+// ── Setup (the pilot makes their link here) ─────────────────────────
+async function runSetup() {
+  document.body.className = 'setup';
+  document.body.innerHTML = `<main>
+    <h1>Stream overlay</h1>
+    <p>Show your live flight on stream: callsign, route, altitude, speed, heading, vertical speed and progress, updated every 2 seconds.</p>
+    <div class="box" id="box">Checking your account…</div>
+    <div class="box">
+      <ol>
+        <li>In OBS, add a <b>Browser</b> source.</li>
+        <li>Paste your overlay link as the URL, and set the size to <b>1920 × 1080</b>.</li>
+        <li>Fly with Stratos running on your PC. The card appears on its own.</li>
+      </ol>
+      <p class="note">Keep the link private: anyone with it can see your live flight. Making a new link turns the old one off.</p>
+    </div>
+    <p><a href="./index.html" style="color:var(--mute)">← Back to Stratos</a></p>
+  </main>`;
+  const box = document.getElementById('box');
+
+  let user = null;
+  try { user = await api.session(); } catch (_) { user = null; }
+  if (!user) {
+    box.innerHTML = `<p>Sign in to make your overlay link.</p><a class="btn" href="./login.html?next=${encodeURIComponent('/app/overlay.html')}">Sign in</a>`;
+    return;
+  }
+  if (!user.pro) {
+    box.innerHTML = '<p>The stream overlay is part of Stratos Pro.</p><a class="btn" href="./pro.html">See Stratos Pro</a>';
+    return;
+  }
+  box.innerHTML = `<p>Make a private link for OBS.</p><button id="make">Make overlay link</button><div id="out"></div>`;
+  const make = document.getElementById('make');
+  make.onclick = async () => {
+    make.disabled = true;
+    try {
+      const { key: newKey } = await api.request('/api/overlay/key', { method: 'POST' });
+      const link = `${location.origin}${location.pathname}?key=${encodeURIComponent(newKey)}`;
+      document.getElementById('out').innerHTML = `<input id="link" readonly aria-label="Your overlay link" value="${esc(link)}"><button class="ghost" id="copy">Copy link</button>`;
+      make.textContent = 'Make a new link';
+      document.getElementById('copy').onclick = async e => {
+        try { await navigator.clipboard.writeText(link); e.target.textContent = 'Copied'; }
+        catch (_) { document.getElementById('link').select(); }
+      };
+    } catch (error) {
+      document.getElementById('out').innerHTML = `<p role="alert">${esc(error.message)}</p>`;
+    } finally {
+      make.disabled = false;
+    }
+  };
+}
+</script>
+</body>
+</html>

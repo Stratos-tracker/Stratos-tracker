@@ -418,17 +418,18 @@ export async function readChartCache(key, now = Date.now()) {
   }
 }
 
-export async function writeChartCache(key, bytes, now = Date.now()) {
+/** `keep` marks a chart saved for offline use (Stratos Pro): the count limit never drops it, the age limit still does. */
+export async function writeChartCache(key, bytes, now = Date.now(), keep = false) {
   try {
     const db = await openChartCache();
     const store = db.transaction(CACHE_STORE, 'readwrite').objectStore(CACHE_STORE);
-    await requestResult(store.put({ key, bytes, at: now, size: bytes.byteLength || bytes.length || 0 }));
+    await requestResult(store.put({ key, bytes, at: now, size: bytes.byteLength || bytes.length || 0, keep }));
     const rows = await requestResult(store.getAll());
     const excess = rows
       .filter(row => now - Number(row.at || 0) > CACHE_MAX_AGE)
       .concat(
         rows
-          .filter(row => now - Number(row.at || 0) <= CACHE_MAX_AGE)
+          .filter(row => !row.keep && now - Number(row.at || 0) <= CACHE_MAX_AGE)
           .sort((a, b) => Number(b.at || 0) - Number(a.at || 0))
           .slice(CACHE_MAX_ENTRIES),
       );

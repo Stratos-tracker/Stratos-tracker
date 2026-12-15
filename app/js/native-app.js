@@ -45,10 +45,14 @@
     if (at) n.schedule = { at: at, allowWhileIdle: true };
     return call('LocalNotifications', 'schedule', { notifications: [n] }).catch(function () {});
   };
+  // Top of descent, 10,000 ft and the landing rate (js/lib/flightalerts.js; Pro, which the app keeps open).
+  var alertMemo = {}, flightAlerts = null;
+  import('./lib/flightalerts.js').then(function (m) { flightAlerts = m.flightAlerts; }).catch(function () {});
   window.addEventListener('stratos:live', function (event) {
     var s = event.detail && event.detail.snapshot;
     if (!s) return;
     var demo = Boolean(event.detail.demo); // a few minutes long: show each notification as it happens
+    if (flightAlerts) flightAlerts(alertMemo, s).forEach(function (a) { if (document.hidden || demo) notify(a.id, a.title, a.body); });
     if (!asked) { asked = true; call('LocalNotifications', 'requestPermissions').catch(function () {}); }
     var route = s.route || {};
     var airborne = !s.onGround;

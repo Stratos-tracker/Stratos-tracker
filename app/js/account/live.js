@@ -17,6 +17,8 @@
 
 import { bridgeOrigin, probeBridge, blocksLocalBridge, BRIDGE_STORAGE_KEY } from '../lib/connect.js';
 import * as api from './api.js';
+import { hasPro } from '../pro.js';
+import { flightAlerts } from '../lib/flightalerts.js';
 
 const PING_MS = 25_000;
 const STALE_MS = 20_000;
@@ -82,9 +84,18 @@ export function toSnapshot(raw) {
   };
 }
 
-/** Lets the iPhone app (js/native-app.js) turn flight events into notifications. */
+/** Lets the iPhone app (js/native-app.js) turn flight events into notifications; in a browser, Pro pilots get them too. */
+const alertMemo = {};
 export function dispatchLive(frame) {
-  if (typeof window !== 'undefined' && window.StratosNative) window.dispatchEvent(new CustomEvent('stratos:live', { detail: frame }));
+  if (typeof window === 'undefined') return;
+  if (window.StratosNative) { window.dispatchEvent(new CustomEvent('stratos:live', { detail: frame })); return; }
+  if (!hasPro() || typeof Notification === 'undefined' || !frame || frame.demo) return;
+  if (Notification.permission === 'default') { Notification.requestPermission().catch(() => {}); return; }
+  const alerts = flightAlerts(alertMemo, frame.snapshot);
+  // On screen the pilot already sees it.
+  if (Notification.permission === 'granted' && document.hidden) {
+    for (const a of alerts) new Notification(a.title, { body: a.body, tag: `stratos-${a.id}`, icon: 'icon-192.png' });
+  }
 }
 
 export class LiveFeed {

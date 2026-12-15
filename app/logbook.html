@@ -397,6 +397,18 @@ a { color: var(--acc); }
   };
 </script>
 <script type="module">
+  /* PIREP export for virtual airlines is a Stratos Pro feature. */
+  import { pirepText } from './js/lib/pirep.js';
+  import { hasPro } from './js/pro.js';
+  window.copyPirep = async id => {
+    if (!hasPro()) { window.showToast('PIREP export is part of Stratos Pro.'); location.href = 'pro.html'; return; }
+    const flight = window.flightById(id);
+    if (!flight) return;
+    try { await navigator.clipboard.writeText(pirepText(flight)); window.showToast('PIREP copied. Paste it into your virtual airline’s PIREP form.'); }
+    catch (_) { window.showToast('Copy failed. Your browser blocked the clipboard.'); }
+  };
+</script>
+<script type="module">
   import { BUNDLED_AIRPORTS } from './js/data/airports.js';
   window.StratosAirports = BUNDLED_AIRPORTS;
 </script>
@@ -887,6 +899,7 @@ async function checkAchievements(flights) {
    RENDERING
 ═══════════════════════════════════════════════════════════════════════ */
 let allFlights = [], stats = null, activeTab = 'overview';
+window.flightById = id => allFlights.find(x => x.id === id);
 
 async function loadAndRender() {
   allFlights = await dbAll('flights');
@@ -1312,6 +1325,7 @@ function openFlight(id) {
     </div>` : ''}
     <div style="display:flex;gap:8px;margin-top:14px">
       ${replayable ? `<button onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${f.id}')" style="flex:1;background:var(--acc);border:1px solid var(--acc);border-radius:8px;color:#04212b;font:inherit;font-weight:700;padding:10px;cursor:pointer">Replay flight</button>` : ''}
+      <button onclick="copyPirep('${f.id}')" title="Copy a PIREP for your virtual airline (Stratos Pro)" style="flex:1;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.35);border-radius:8px;color:#c4b5fd;font:inherit;font-weight:700;padding:10px;cursor:pointer">Copy PIREP</button>
       <button onclick="shareFlight('${f.id}')" style="flex:1;background:rgba(76,155,255,.12);border:1px solid rgba(76,155,255,.35);border-radius:8px;color:#8cc0ff;font:inherit;font-weight:700;padding:10px;cursor:pointer">Share flight</button>
       <button onclick="deleteFlight('${f.id}')" style="flex:1;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;color:var(--red);font:inherit;padding:10px;cursor:pointer">Delete flight</button>
     </div>`;

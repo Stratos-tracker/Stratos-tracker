@@ -414,7 +414,9 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     || path === '/api/live/ticket'
     || path === '/api/live/ws'
     || path === '/api/live/clear'
-    || path === '/api/live/public';
+    || path === '/api/live/public'
+    || path === '/api/overlay'
+    || path === '/api/overlay/key';
   if (!isAccountPath) return null;
 
   try {
@@ -1089,6 +1091,33 @@ export async function handleAccountApi(request, env, url, cors = {}) {
     }
 
     // ── Public Stratos traffic (opt-in pilots only, last 2 minutes) ─
+    // ── Stream overlay (Pro) ───────────────────────────────────────
+    // OBS loads a page with a link it cannot sign in from, so the link carries its own
+    // key: "<user id>.<secret>". It reads this pilot's live flight and nothing else;
+    // only a hash is kept (prefs.overlayKey), and making a new key retires the old one.
+    if (path === '/api/overlay/key' && method === 'POST') {
+      const { user } = await authenticate(request, env);
+      if (!(Number(user.pro_until) > Date.now())) throw new ApiError(403, 'The stream overlay is part of Stratos Pro.');
+      const secret = randomToken(24);
+      const current = await db.prepare('SELECT prefs FROM users WHERE id = ?').bind(user.id).first();
+      const prefs = { ...safeParse(current && current.prefs, {}), overlayKey: await sha256(secret) };
+      await db.prepare('UPDATE users SET prefs = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(prefs), Date.now(), user.id).run();
+      return json(200, { ok: true, key: `${user.id}.${secret}` }, cors);
+    }
+
+    if (path === '/api/overlay' && method === 'GET') {
+      const key = String(url.searchParams.get('key') || '');
+      const dot = key.lastIndexOf('.');
+      const userId = dot > 0 ? key.slice(0, dot) : '';
+      const secret = dot > 0 ? key.slice(dot + 1) : '';
+      if (!userId || secret.length < 20 || key.length > 200) throw new ApiError(401, 'This overlay link is not valid. Make a new one on the overlay page.');
+      const row = await db.prepare('SELECT prefs, pro_until FROM users WHERE id = ?').bind(userId).first();
+      const stored = row && safeParse(row.prefs, {}).overlayKey;
+      if (!stored || stored !== await sha256(secret)) throw new ApiError(401, 'This overlay link is not valid. Make a new one on the overlay page.');
+      if (!(Number(row.pro_until) > Date.now())) throw new ApiError(403, 'The stream overlay is part of Stratos Pro.');
+      return json(200, await liveSnapshot(env, userId), { ...cors, 'Cache-Control': 'no-store' });
+    }
+
     if (path === '/api/live/public' && method === 'GET') {
       const rows = await db.prepare(
         `SELECT u.username AS pilot, l.callsign, l.type, l.dep, l.dest, l.lat, l.lon, l.alt, l.gs, l.hdg, l.updated_at AS at
