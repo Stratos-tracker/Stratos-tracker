@@ -4,8 +4,29 @@
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-15",
-  "downloadUrl": "",
-  "downloads": {},
+  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-Setup.exe",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-Setup.exe",
+      "sha256": "90d51dc5ab9a73e98c5965aa917380de2929a318c39b9c886c1b1aa17bc9b11c",
+      "size": 120445166
+    },
+    "mac-arm64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-2.4.26-mac-arm64.dmg",
+      "sha256": "17b871704b44e3119a19ceda232089d1803db6cc20582cc720e101cbe9aaf4a1",
+      "size": 138697905
+    },
+    "mac-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-2.4.26-mac-x64.dmg",
+      "sha256": "7c3fb691df45874c1fbd47d87cb0eeb7781cf7f8243484f2f87ca15760a71336",
+      "size": 144129763
+    },
+    "linux-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-2.4.26-linux-x64.AppImage",
+      "sha256": "bbea8811a21978d03e32d1cfdde63addeceba2e938dd397c7bfba620572dc63b",
+      "size": 161727676
+    }
+  },
   "summary": "Stratos Pro is open, with a stream overlay for OBS, PIREP export, offline charts and flight alerts. The Flight Deck map can show every waypoint and all your past flights, and SimBrief's full flight plan reads inside the app.",
   "reason": "",
   "releaseNotes": [
