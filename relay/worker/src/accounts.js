@@ -21,7 +21,7 @@
  *   account's row.
  */
 
-import { earlySupporterCoupon, isStratosSubscription, priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
+import { earlySupporter, isStratosSubscription, priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
 import { publicLiveRow } from './live.js';
 import { authorizeUrl, exchangeCode, providerName, readyProviders, usernameBase } from './oauth.js';
 import {
@@ -105,7 +105,7 @@ function userView(row, env) {
     prefs: safeParse(row.prefs, {}),
     pro: Number(row.pro_until) > Date.now(),
     proUntil: Number(row.pro_until) || 0,
-    earlySupporter: Boolean(earlySupporterCoupon(env, row)),
+    earlySupporter: earlySupporter(env, row),
   };
 }
 
@@ -847,23 +847,18 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       const price = priceFor(env, body.plan);
       if (!price || !env.STRIPE_SECRET_KEY) throw new ApiError(503, 'Stratos Pro is not open for sign-ups yet. Check back soon.');
       const base = appBase(env);
-      const coupon = earlySupporterCoupon(env, user);
-      const open = discount => stripe(env, '/checkout/sessions', {
+      const session = await stripe(env, '/checkout/sessions', {
         mode: 'subscription',
         client_reference_id: user.id,
         ...(user.stripe_customer ? { customer: user.stripe_customer } : { customer_email: user.email }),
         line_items: { 0: { price, quantity: 1 } },
-        // Stripe takes either a set discount or a code box, not both.
-        ...(discount ? { discounts: { 0: { coupon: discount } } } : { allow_promotion_codes: 'true' }),
+        // The code box (for EARLYPILOT) only for accounts from before Pro launched.
+        ...(earlySupporter(env, user) ? { allow_promotion_codes: 'true' } : {}),
         custom_text: { submit: { message: 'Pro starts now and renews automatically at this price until you cancel from the Stratos Pro page. First payment refundable within 14 days. Terms: stratos-tracker.com/app/terms.html' } },
         subscription_data: { metadata: { user_id: user.id } },
         success_url: `${base}/app/pro.html?done=1`,
         cancel_url: `${base}/app/pro.html`,
-      });
-      // A used-up or expired early supporter coupon falls back to normal checkout.
-      const session = await open(coupon)
-        .catch(e => { if (coupon) return open(''); throw e; })
-        .catch(e => { throw new ApiError(e.status || 502, e.message); });
+      }).catch(e => { throw new ApiError(e.status || 502, e.message); });
       return json(200, { ok: true, url: session.url }, cors);
     }
 

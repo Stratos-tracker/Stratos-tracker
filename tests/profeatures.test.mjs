@@ -85,39 +85,32 @@ test('flight alerts fire once each: top of descent, 10,000 ft, landed with rate'
   assert.match(flightAlerts({ ...memo, landed: false, wasAirborne: true, lastVs: -163 }, snap(10, 0, true))[0].body, /about -160 fpm/);
 });
 
-test('only accounts made before the cutoff that never paid get the early supporter coupon', async () => {
-  const { earlySupporterCoupon } = await import('../relay/worker/src/billing.js');
-  const env = { STRIPE_EARLY_COUPON: 'EARLY', EARLY_SUPPORTER_BEFORE: '1000' };
-  assert.equal(earlySupporterCoupon(env, { created_at: 999, pro_until: 0 }), 'EARLY');
-  assert.equal(earlySupporterCoupon(env, { created_at: 1000 }), '', 'made on or after the cutoff');
-  assert.equal(earlySupporterCoupon(env, { created_at: 5, stripe_customer: 'cus_1' }), '', 'already a customer');
-  assert.equal(earlySupporterCoupon(env, { created_at: 5, pro_until: 1 }), '', 'had Pro before');
-  assert.equal(earlySupporterCoupon({}, { created_at: 5 }), '', 'switched off');
+test('only accounts made before the cutoff that never paid count as early supporters', async () => {
+  const { earlySupporter } = await import('../relay/worker/src/billing.js');
+  const env = { EARLY_SUPPORTER_BEFORE: '1000' };
+  assert.equal(earlySupporter(env, { created_at: 999, pro_until: 0 }), true);
+  assert.equal(earlySupporter(env, { created_at: 1000 }), false, 'made on or after the cutoff');
+  assert.equal(earlySupporter(env, { created_at: 5, stripe_customer: 'cus_1' }), false, 'already a customer');
+  assert.equal(earlySupporter(env, { created_at: 5, pro_until: 1 }), false, 'had Pro before');
+  assert.equal(earlySupporter({}, { created_at: 5 }), false, 'switched off');
 });
 
-test('checkout applies the early supporter coupon, and falls back when Stripe refuses it', async () => {
+test('checkout shows the promotion code box (EARLYPILOT) only to early supporters', async () => {
   const { env, user } = fakeEnv({ pro: false });
   user.created_at = 5;
-  Object.assign(env, { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_EARLY_COUPON: 'EARLY', EARLY_SUPPORTER_BEFORE: '1000' });
+  Object.assign(env, { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PRICE_MONTHLY: 'price_m', EARLY_SUPPORTER_BEFORE: '1000' });
   const bodies = [];
   const realFetch = globalThis.fetch;
-  let refuse = false;
   globalThis.fetch = async (_url, init) => {
     bodies.push(decodeURIComponent(String(init.body)));
-    if (refuse && bodies.at(-1).includes('discounts')) return new Response(JSON.stringify({ error: { message: 'coupon used up' } }), { status: 400 });
     return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/x' }));
   };
   try {
     const go = () => call(env, '/api/billing/checkout', { ...signedIn, body: JSON.stringify({ plan: 'monthly' }) });
     assert.equal((await go()).status, 200);
-    assert.match(bodies[0], /discounts\[0\]\[coupon\]=EARLY/);
-    assert.doesNotMatch(bodies[0], /allow_promotion_codes/);
-    refuse = true; bodies.length = 0;
+    assert.match(bodies[0], /allow_promotion_codes=true/);
+    user.created_at = 2000;
     assert.equal((await go()).status, 200);
-    assert.equal(bodies.length, 2);
-    assert.match(bodies[1], /allow_promotion_codes=true/);
-    user.created_at = 2000; bodies.length = 0; refuse = false;
-    await go();
-    assert.doesNotMatch(bodies[0], /discounts/, 'newer accounts pay full price');
+    assert.doesNotMatch(bodies[1], /allow_promotion_codes|discounts/, 'newer accounts get no code box');
   } finally { globalThis.fetch = realFetch; }
 });

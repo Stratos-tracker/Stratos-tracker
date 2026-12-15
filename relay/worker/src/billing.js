@@ -75,13 +75,12 @@ export function isStratosSubscription(env, sub) {
   return ((sub && sub.items && sub.items.data) || []).some(i => i.price && ours.includes(i.price.id));
 }
 
-/** The early supporter coupon for an account made before EARLY_SUPPORTER_BEFORE that has never paid, else ''.
- * Applied by the relay at checkout, so it cannot be shared like a public code. */
-export function earlySupporterCoupon(env, user) {
+/** True for an account made before EARLY_SUPPORTER_BEFORE that has never paid. Only these
+ * accounts get Stripe's promotion code box, so EARLYPILOT works for them and nobody else. */
+export function earlySupporter(env, user) {
   const before = Number(env && env.EARLY_SUPPORTER_BEFORE);
-  if (!env || !env.STRIPE_EARLY_COUPON || !before || !user) return '';
-  if (!(Number(user.created_at) < before) || user.stripe_customer || Number(user.pro_until) > 0) return '';
-  return env.STRIPE_EARLY_COUPON;
+  if (!before || !user) return false;
+  return Number(user.created_at) < before && !user.stripe_customer && !(Number(user.pro_until) > 0);
 }
 
 export function priceFor(env, plan) {
