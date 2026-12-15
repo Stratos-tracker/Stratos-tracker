@@ -6,7 +6,7 @@ import { savedUser, session, request } from './account/api.js';
 
 /** EFB apps that need Pro. Every App Store app needs it too (app.store). */
 export const PRO_APPS = new Set(['routes', 'performance', 'weightbalance', 'fuel', 'cabin']);
-export const PRICES = { monthly: '$4.99', yearly: '$34.99' };
+export const PRICES = { monthly: '$4.99', yearly: '$39.99' };
 
 export const isPro = (user = savedUser()) => Boolean(user && Number(user.proUntil) > Date.now());
 /** Pro features need a subscription. Set false to make them free for everyone again. */

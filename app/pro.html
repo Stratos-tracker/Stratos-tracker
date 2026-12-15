@@ -58,7 +58,7 @@
   <div id="status" role="status" aria-live="polite"></div>
   <section class="plans" aria-label="Plans">
     <div class="plan"><h2>Monthly</h2><div class="price">$4.99<small> /month</small></div><p class="sub">Renews monthly at $4.99 until you cancel.</p><button class="buy" data-plan="monthly" type="button" disabled data-unavailable>Currently unavailable</button></div>
-    <div class="plan best"><span class="badge">Save 42%</span><h2>Yearly</h2><div class="price">$34.99<small> /year</small></div><p class="sub">$34.99 billed once a year. Renews yearly until you cancel.</p><button class="buy" data-plan="yearly" type="button" disabled data-unavailable>Currently unavailable</button></div>
+    <div class="plan best"><span class="badge">Save 33%</span><h2>Yearly</h2><div class="price">$39.99<small> /year</small></div><p class="sub">$39.99 billed once a year. Renews yearly until you cancel.</p><button class="buy" data-plan="yearly" type="button" disabled data-unavailable>Currently unavailable</button></div>
   </section>
   <ul class="features" aria-label="What Pro adds">
     <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div><b>Live aircraft on charts</b><span>Your plane moving on the real approach and arrival plates.</span></div></li>
@@ -76,7 +76,7 @@ import { savedToken, savedUser } from './js/account/api.js';
 import { isPro, refreshPro, startCheckout, openPortal } from './js/pro.js';
 const status = document.getElementById('status');
 // GA events; gtag only exists after the visitor accepted analytics.
-const PLANS = { monthly: 4.99, yearly: 34.99 };
+const PLANS = { monthly: 4.99, yearly: 39.99 };
 const track = (name, plan) => window.gtag && PLANS[plan] && gtag('event', name, { currency: 'USD', value: PLANS[plan], items: [{ item_id: 'pro_' + plan, item_name: 'Stratos Pro ' + plan, price: PLANS[plan], quantity: 1 }] });
 const say = (html, err) => { status.className = 'status' + (err ? ' err' : ''); status.innerHTML = html; };
 async function render() {
