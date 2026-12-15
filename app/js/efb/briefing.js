@@ -118,19 +118,15 @@ function weatherCards(summary, metars) {
 }
 
 function ofpDocument(summary) {
+  const pdf = summary.ofpDocumentUrl ? esc(summary.ofpDocumentUrl) : '';
   if (summary.ofpText) {
-    return `<div class="e-card"><h3>Operational flight plan <em>SimBrief text</em></h3>
-      <pre class="e-code" style="max-height:420px;overflow:auto">${esc(summary.ofpText)}</pre></div>`;
+    return `<div class="e-card"><h3>Operational flight plan <em>SimBrief</em><span class="e-spacer"></span>${pdf ? `<a class="e-btn" href="${pdf}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</h3>
+      <pre class="e-code e-ofp">${esc(summary.ofpText)}</pre></div>`;
   }
-  if (summary.ofpDocumentUrl) {
-    const safe = esc(summary.ofpDocumentUrl);
+  if (pdf) {
     return `<div class="e-card"><h3>Operational flight plan <em>published PDF</em></h3>
-      <p class="e-small e-muted" style="margin:0 0 10px">OFP PDF · opens in a new tab</p>
-      <div class="e-row">
-        <a class="e-btn primary" href="${safe}" target="_blank" rel="noopener">Open the OFP PDF ↗</a>
-        <button class="e-btn" type="button" data-copy="${safe}">Copy link</button>
-      </div>
-      <div class="e-small e-faint" style="margin-top:9px;overflow-wrap:anywhere">${safe}</div>
+      <p class="e-small e-muted" style="margin:0 0 10px">SimBrief sent this plan as a PDF only · refresh the plan to read it here</p>
+      <div class="e-row"><a class="e-btn primary" href="${pdf}" target="_blank" rel="noopener">Open the OFP PDF ↗</a></div>
     </div>`;
   }
   return `<div class="e-card"><h3>Operational flight plan</h3>

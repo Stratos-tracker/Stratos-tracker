@@ -919,6 +919,8 @@ body[data-airline]:not([data-airline=""]) .home-airline-logo { opacity: 1; }
   user-select: text;
   color: #cfdceb;
 }
+/* The OFP keeps its printed columns: no wrapping, scroll sideways on a phone. */
+.e-ofp { white-space: pre; word-break: normal; overflow: auto; max-height: 70vh; font-size: 11px; line-height: 1.45; }
 
 /* ── key/value lists ───────────────────────────────────────────────── */
 

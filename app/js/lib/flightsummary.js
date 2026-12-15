@@ -182,7 +182,7 @@ function ofpTextOf(text) {
     .replace(/&amp;/g, '&')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return plain ? plain.slice(0, 20000) : null;
+  return plain ? plain.slice(0, 80000) : null; // a full airline-style OFP runs 30-60k characters
 }
 
 /**
@@ -291,10 +291,10 @@ export function parseOfp(json, fetchedAt = Date.now()) {
       enrouteMin: firstNum(times.est_time_enroute) != null ? firstNum(times.est_time_enroute) / 60 : null,
     },
     distanceNm: firstNum(general.route_distance),
-    // The real Operational Flight Plan SimBrief generated for this plan: a PDF
-    // link when it published one, and the OFP text when it did not.
+    // The real Operational Flight Plan SimBrief generated for this plan: its
+    // text, read inside the app, and the PDF link when it published one.
     documentUrl,
-    text: documentUrl ? null : ofpTextOf(json.text),
+    text: ofpTextOf(json.text),
     fuel: {
       block: firstNum(fuel.plan_ramp),
       taxi: firstNum(fuel.taxi),

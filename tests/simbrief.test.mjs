@@ -499,3 +499,13 @@ test('simbrief: a plan with no fixes is an error, not an empty route', async () 
     globalThis.fetch = realFetch;
   }
 });
+
+test('the OFP text is kept for reading in the app even when SimBrief also publishes a PDF', () => {
+  const ofp = parseOfp({
+    origin: { icao_code: 'KSFO' }, destination: { icao_code: 'KLAX' },
+    files: { directory: 'https://www.simbrief.com/ofp/flightplans/', pdf: { link: 'KSFOKLAX_PDF.pdf' } },
+    text: { plan_html: '<div><pre>[ OFP ]\nKSFO-KLAX&nbsp; BLOCK FUEL 5200</pre></div>' },
+  });
+  assert.equal(ofp.documentUrl, 'https://www.simbrief.com/ofp/flightplans/KSFOKLAX_PDF.pdf');
+  assert.match(ofp.text, /\[ OFP \]\nKSFO-KLAX  BLOCK FUEL 5200/);
+});
