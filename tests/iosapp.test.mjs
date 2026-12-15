@@ -100,7 +100,7 @@ test('every hosted page loads the iPhone app script once, including pages that t
   const manifest = JSON.parse(fs.readFileSync(app + 'web-manifest.json', 'utf8'));
   for (const [rel, hash] of Object.entries(manifest.files)) {
     let buf = fs.readFileSync(app + rel);
-    if (rel.endsWith('.html')) buf = Buffer.from(buf.toString('utf8').replace(WEB_TAG, ''), 'utf8');
+    if (rel.endsWith('.html')) buf = Buffer.from(buf.toString('utf8').replace(WEB_TAG, '').replace(/<!--\/?email_off-->/g, ''), 'utf8'); // as Cloudflare serves it
     assert.equal(createHash('sha256').update(buf).digest('hex'), hash, `${rel} matches the desktop web manifest`);
   }
 });

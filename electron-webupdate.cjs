@@ -111,7 +111,11 @@ function buildManifest(appDir, { version, shell }) {
     for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const rel = prefix ? `${prefix}/${e.name}` : e.name;
       if (e.isDirectory()) walk(path.join(d, e.name), rel);
-      else if (safeRel(rel) && rel !== 'web-manifest.json' && !rel.endsWith('.map')) files[rel] = sha256(fs.readFileSync(path.join(d, e.name)));
+      else if (safeRel(rel) && rel !== 'web-manifest.json' && !rel.endsWith('.map')) {
+        const buf = fs.readFileSync(path.join(d, e.name));
+        // Cloudflare serves pages with its <!--email_off--> markers removed.
+        files[rel] = sha256(rel.endsWith('.html') ? Buffer.from(buf.toString('utf8').replace(/<!--\/?email_off-->/g, ''), 'utf8') : buf);
+      }
     }
   };
   walk(appDir, '');
