@@ -178,3 +178,42 @@ test('account: password strength never calls a one-character password strong', (
   assert.ok(passwordScore('Str0ng-Passphrase!') >= 3);
   assert.ok(passwordScore('correct horse battery staple') >= 2);
 });
+
+test('accounts from before sign-up asked are asked once about Stratos traffic, and the answer sticks', async () => {
+  const { parseHTML } = await import('linkedom');
+  const vm = await import('node:vm');
+  const fs = await import('node:fs');
+  const code = fs.readFileSync(new URL('../app/js/account/gate.js', import.meta.url), 'utf8');
+  const run = async (user, local = {}) => {
+    const { document } = parseHTML('<!doctype html><html><body></body></html>');
+    const store = { 'stratos.account.token': 'tok', ...local };
+    const localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+    const puts = [];
+    const fetch = async (url, init = {}) => {
+      if (init.method === 'PUT') { puts.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => ({}) }; }
+      return { ok: true, status: 200, json: async () => ({ ok: true, user }) };
+    };
+    const location = { protocol: 'https:', hostname: 'stratos-tracker.com', port: '', pathname: '/app/', search: '', replace() {} };
+    vm.runInNewContext(code, { window: {}, document, localStorage, sessionStorage: localStorage, fetch, location, encodeURIComponent, JSON, String, Number });
+    await new Promise(r => setTimeout(r, 0));
+    return { document, puts, store };
+  };
+  const old = { id: 'u1', createdAt: 1790000000000, prefs: {} };
+
+  const first = await run(old);
+  const ask = first.document.getElementById('share-ask');
+  assert.ok(ask, 'an older account that never chose is asked');
+  assert.equal(ask.getAttribute('role'), 'dialog');
+  ask.querySelector('[data-share="0"]').click();
+  assert.equal(first.document.getElementById('share-ask'), null, 'the question closes');
+  assert.deepEqual(first.puts, [{ prefs: { shareAsked: 1, publicLive: 0 } }], 'the answer is saved to the account');
+
+  const yes = await run(old);
+  yes.document.querySelector('[data-share="1"]').click();
+  assert.deepEqual(yes.puts, [{ prefs: { shareAsked: 1, publicLive: 1 } }]);
+
+  assert.equal((await run({ ...old, prefs: { shareAsked: 1, publicLive: 0 } })).document.getElementById('share-ask'), null, 'never asked twice');
+  assert.equal((await run(old, first.store)).document.getElementById('share-ask'), null, 'not again on this device even if the save failed');
+  assert.equal((await run({ ...old, prefs: { publicLive: 1 } })).document.getElementById('share-ask'), null, 'already sharing');
+  assert.equal((await run({ ...old, createdAt: 1797000000000 })).document.getElementById('share-ask'), null, 'chose at sign-up');
+});

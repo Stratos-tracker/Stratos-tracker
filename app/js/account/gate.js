@@ -102,6 +102,60 @@
     if (response.status === 401) {
       forget();
       location.replace(signInUrl());
+      return null;
     }
+    return response.ok ? response.json() : null;
+  }).then(function (body) {
+    if (body && body.user) askToShare(body.user);
   }).catch(function () { /* offline: the local app still runs */ });
+
+  /* Stratos traffic sharing, asked once of accounts made before sign-up asked
+     it (10 Dec 2026). The answer is kept in the account (shareAsked), so it
+     holds on every device; the local flag covers a save that did not reach it. */
+  var SHARE_CHOICE_SINCE = 1796952799000;
+  var ASKED_KEY = 'stratos.share.asked';
+
+  function askToShare(user) {
+    var prefs = user.prefs || {};
+    if (prefs.shareAsked || Number(prefs.publicLive) === 1) return;
+    if (!(Number(user.createdAt) < SHARE_CHOICE_SINCE)) return;
+    if (read(localStorage, ASKED_KEY).split(',').indexOf(String(user.id)) >= 0) return;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { showShareAsk(user); });
+    } else showShareAsk(user);
+  }
+
+  function showShareAsk(user) {
+    if (document.getElementById('share-ask')) return;
+    var box = document.createElement('div');
+    box.id = 'share-ask';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'share-ask-title');
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,12,20,.55);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif';
+    box.innerHTML = '<div style="max-width:400px;width:100%;background:#fff;color:#1e293b;border-radius:16px;padding:22px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35)">'
+      + '<h2 id="share-ask-title" style="margin:0 0 8px;font-size:19px;line-height:1.3">Show your aircraft on Stratos traffic?</h2>'
+      + '<p style="margin:0 0 6px">Other Stratos pilots would see your callsign, aircraft, route and position on their map while you fly.</p>'
+      + '<p style="margin:0 0 18px;color:#64748b;font-size:13px">You can change this at any time in Settings.</p>'
+      + '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">'
+      + '<button type="button" data-share="0" style="padding:10px 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font:inherit;cursor:pointer">Keep it private</button>'
+      + '<button type="button" data-share="1" style="padding:10px 16px;border-radius:10px;border:0;background:#7c3aed;color:#fff;font:inherit;font-weight:600;cursor:pointer">Share my flight</button>'
+      + '</div></div>';
+    function answer(share) {
+      var asked = read(localStorage, ASKED_KEY);
+      try { localStorage.setItem(ASKED_KEY, (asked ? asked + ',' : '') + user.id); } catch (_) { /* private mode */ }
+      box.remove();
+      fetch(apiBase() + '/api/prefs', {
+        method: 'PUT',
+        headers: { Authorization: 'Bearer ' + current, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefs: { shareAsked: 1, publicLive: share ? 1 : 0 } }),
+        credentials: 'omit',
+        mode: 'cors',
+      }).catch(function () { /* the local flag stops a second ask on this device */ });
+    }
+    box.querySelector('[data-share="1"]').addEventListener('click', function () { answer(true); });
+    box.querySelector('[data-share="0"]').addEventListener('click', function () { answer(false); });
+    document.body.appendChild(box);
+    box.querySelector('[data-share="1"]').focus();
+  }
 })();

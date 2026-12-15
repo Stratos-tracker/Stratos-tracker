@@ -672,6 +672,7 @@ $('#pref-save')?.addEventListener('click', async () => {
     livePublish: Boolean($('#pref-live')?.checked),
     resourceMode: String($('#pref-resources')?.value || 'auto'),
     publicLive: $('#pref-public')?.checked ? 1 : 0,
+    shareAsked: 1, // choosing in Settings answers the one-time Stratos traffic question
   };
   setBusy(button, true, 'Saving…');
   try {
