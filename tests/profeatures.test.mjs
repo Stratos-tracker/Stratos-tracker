@@ -114,3 +114,11 @@ test('checkout shows the promotion code box (EARLYPILOT) only to early supporter
     assert.doesNotMatch(bodies[1], /allow_promotion_codes|discounts/, 'newer accounts get no code box');
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('the Pro page buy buttons are switched on', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../app/pro.html', import.meta.url), 'utf8');
+  const buttons = html.match(/<button class="buy"[^>]*>[^<]*/g);
+  assert.equal(buttons.length, 2);
+  for (const b of buttons) assert.doesNotMatch(b, /disabled|unavailable/i);
+});
