@@ -68,3 +68,12 @@ test('a build for another installer line, or an unsafe path, is never applied', 
   await assert.rejects(updater.check(), /unsafe/);
   assert.equal(updater.current().root, bundled);
 });
+
+test('after installing a newer app, an older downloaded copy of the pages is not used', async () => {
+  const { publish, updater, tmp, bundled } = setup();
+  publish();
+  const ready = await updater.check();
+  assert.equal(updater.current().root, ready.root, 'the 2.4.30 pages on a 2.4.21 app');
+  const newer = createWebUpdater({ dir: path.join(tmp, 'web'), bundled, shellVersion: '2.4.31', base: 'https://x/app/', fetchImpl: async () => ({ ok: false, status: 404 }) });
+  assert.equal(newer.current().root, bundled, 'a 2.4.31 install uses its own pages, not the 2.4.30 copy');
+});

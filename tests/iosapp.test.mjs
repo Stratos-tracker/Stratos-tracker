@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -82,7 +83,7 @@ test('demo flight: plays through the same frames the relay sends, marked as a de
   assert.ok(frames.some(f => f.type === 'track'), 'sends the trail too');
 });
 
-test('every hosted page loads the iPhone app script once, including pages that tag their own analytics', () => {
+test('every hosted page loads the iPhone app script once, including pages that tag their own analytics', async () => {
   execFileSync(process.execPath, [fileURLToPath(new URL('../cloudflare/build.mjs', import.meta.url))], { stdio: 'ignore' });
   const app = fileURLToPath(new URL('../cloudflare/public/app/', import.meta.url));
   const pages = fs.readdirSync(app).filter(f => f.endsWith('.html') && !/^google/.test(f));
@@ -91,6 +92,16 @@ test('every hosted page loads the iPhone app script once, including pages that t
     const html = fs.readFileSync(app + page, 'utf8');
     if (!html.includes('</head>')) continue;
     assert.equal((html.match(/native-app\.js"/g) || []).length, 1, `${page} loads native-app.js once`);
+  }
+  // The desktop app strips only the analytics tag before checking a page, so every
+  // served file must match its hash in web-manifest.json, or desktop web updates stop.
+  const { createHash } = await import('node:crypto');
+  const { WEB_TAG } = createRequire(import.meta.url)('../electron-webupdate.cjs');
+  const manifest = JSON.parse(fs.readFileSync(app + 'web-manifest.json', 'utf8'));
+  for (const [rel, hash] of Object.entries(manifest.files)) {
+    let buf = fs.readFileSync(app + rel);
+    if (rel.endsWith('.html')) buf = Buffer.from(buf.toString('utf8').replace(WEB_TAG, ''), 'utf8');
+    assert.equal(createHash('sha256').update(buf).digest('hex'), hash, `${rel} matches the desktop web manifest`);
   }
 });
 

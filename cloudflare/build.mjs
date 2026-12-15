@@ -14,30 +14,30 @@ const copy = rel => { const src = path.join(ROOT, rel); if (fs.existsSync(src)) 
   .forEach(copy);
 for (const f of fs.readdirSync(ROOT)) if (/^google.*\.html$/.test(f)) copy(f);
 
-// The desktop app's web update manifest, hashed before the analytics tag goes in
-// (the app strips the tag from what it downloads, so the hashes match its copy).
+// native-app.js returns at once outside the iPhone app (ios-app/), which loads these hosted pages.
+// Google Analytics (consent-gated) goes on every hosted page; the desktop app's copy stays without it.
+const TAG = '<script src="/app/analytics.js" defer></script>';
+const NATIVE = '<script src="/app/js/native-app.js" defer></script>';
+const tagPages = (d, script, marker) => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+  const p = path.join(d, e.name);
+  if (e.isDirectory()) return tagPages(p, script, marker);
+  if (!e.name.endsWith('.html') || /^google/.test(e.name)) return;
+  const html = fs.readFileSync(p, 'utf8');
+  // A page can carry its own tag (app/index.html has analytics), so each script is checked on its own.
+  if (html.includes('</head>') && !html.includes(marker)) fs.writeFileSync(p, html.replace('</head>', script + '</head>'));
+});
+tagPages(OUT, NATIVE, 'native-app.js"');
+
+// The desktop app's web update manifest. It is hashed after native-app.js goes in
+// (the desktop app keeps that tag) and before the analytics tag (which it strips),
+// or every page fails its check and desktop web updates stop.
 {
   const { buildManifest } = createRequire(import.meta.url)('../electron-webupdate.cjs');
   const version = (fs.readFileSync(path.join(ROOT, 'app/js/lib/version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
   const shell = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
   fs.writeFileSync(path.join(OUT, 'app', 'web-manifest.json'), JSON.stringify(buildManifest(path.join(OUT, 'app'), { version, shell })));
 }
-
-// Google Analytics (consent-gated) on every hosted page; the desktop app's copy stays without it.
-// native-app.js returns at once outside the iPhone app (ios-app/), which loads these hosted pages.
-const TAG = '<script src="/app/analytics.js" defer></script>';
-const NATIVE = '<script src="/app/js/native-app.js" defer></script>';
-const tagPages = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
-  const p = path.join(d, e.name);
-  if (e.isDirectory()) return tagPages(p);
-  if (!e.name.endsWith('.html') || /^google/.test(e.name)) return;
-  const html = fs.readFileSync(p, 'utf8');
-  if (!html.includes('</head>')) return;
-  // A page can carry its own analytics tag (app/index.html), so each script is checked on its own.
-  const add = (html.includes('analytics.js"') ? '' : TAG) + (html.includes('native-app.js"') ? '' : NATIVE);
-  if (add) fs.writeFileSync(p, html.replace('</head>', add + '</head>'));
-});
-tagPages(OUT);
+tagPages(OUT, TAG, 'analytics.js"');
 
 // vercel.json → Cloudflare _headers and _redirects
 const vc = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));

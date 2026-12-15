@@ -19,6 +19,12 @@ const crypto = require('node:crypto');
 const WEB_TAG = '<script src="/app/analytics.js" defer></script>';
 const sha256 = buf => crypto.createHash('sha256').update(buf).digest('hex');
 const lineOf = v => String(v || '').split('.').slice(0, 2).join('.');
+/** True when version a is older than b (both MAJOR.MINOR.PATCH). */
+const olderThan = (a, b) => {
+  const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+  return false;
+};
 const safeRel = p => typeof p === 'string' && /^[\w\-.@/]+$/.test(p) && !p.split('/').some(s => s === '' || s === '.' || s === '..');
 const readJson = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; } };
 
@@ -31,7 +37,9 @@ function createWebUpdater({ dir, bundled, shellVersion, base = 'https://stratos-
     if (p && typeof p.build === 'string' && /^[0-9a-f]{16,64}$/.test(p.build)) {
       const folder = path.join(dir, p.build);
       const m = readJson(path.join(folder, 'web-manifest.json'));
-      if (m && m.build === p.build && m.shell === lineOf(shellVersion) && fs.existsSync(path.join(folder, 'index.html'))) {
+      // A copy older than the installed app's own pages is never used: after an
+      // install, the new bundled pages win until a newer site build arrives.
+      if (m && m.build === p.build && m.shell === lineOf(shellVersion) && !olderThan(m.version, shellVersion) && fs.existsSync(path.join(folder, 'index.html'))) {
         return { root: folder, version: m.version || shellVersion, build: m.build };
       }
     }
