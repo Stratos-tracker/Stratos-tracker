@@ -93,3 +93,19 @@ test('every hosted page loads the iPhone app script once, including pages that t
     assert.equal((html.match(/native-app\.js"/g) || []).length, 1, `${page} loads native-app.js once`);
   }
 });
+
+test('Pro is locked on the web but stays open inside the iPhone app, which cannot sell it yet', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+  const web = await import('../app/js/pro.js?web');
+  assert.equal(web.PRO_LOCKED, true);
+  assert.equal(web.hasPro(), false);
+  const ua = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (iPhone) StratosApp/iOS' }, configurable: true });
+  try {
+    const ios = await import('../app/js/pro.js?ios');
+    assert.equal(ios.hasPro(), true);
+  } finally {
+    if (ua) Object.defineProperty(globalThis, 'navigator', ua); else delete globalThis.navigator;
+  }
+});
