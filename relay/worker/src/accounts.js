@@ -21,7 +21,7 @@
  *   account's row.
  */
 
-import { isStratosSubscription, priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
+import { earlySupporterCoupon, isStratosSubscription, priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
 import { publicLiveRow } from './live.js';
 import { authorizeUrl, exchangeCode, providerName, readyProviders, usernameBase } from './oauth.js';
 import {
@@ -93,7 +93,7 @@ function safeParse(value, fallback) {
   }
 }
 
-function userView(row) {
+function userView(row, env) {
   return {
     id: row.id,
     email: row.email,
@@ -105,6 +105,7 @@ function userView(row) {
     prefs: safeParse(row.prefs, {}),
     pro: Number(row.pro_until) > Date.now(),
     proUntil: Number(row.pro_until) || 0,
+    earlySupporter: Boolean(earlySupporterCoupon(env, row)),
   };
 }
 
@@ -472,7 +473,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       return json(201, {
         ok: true,
         token,
-        user: userView(row),
+        user: userView(row, env),
         verification: {
           sent: delivery.sent,
           reason: delivery.reason || null,
@@ -554,13 +555,13 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       await db.prepare('UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE id = ?').bind(record.id).run();
       const token = await createSession(env, record.id, request, now,
         body.remember === false ? SESSION_SHORT_TTL_MS : SESSION_TTL_MS);
-      return json(200, { ok: true, token, user: userView(record) }, cors);
+      return json(200, { ok: true, token, user: userView(record, env) }, cors);
     }
 
     // ── Who am I ───────────────────────────────────────────────────
     if (path === '/api/auth/session' && method === 'GET') {
       const { user } = await authenticate(request, env);
-      return json(200, { ok: true, user: userView(user) }, cors);
+      return json(200, { ok: true, user: userView(user, env) }, cors);
     }
 
     // ── A one-time hand-off into the local bridge page ─────────────
@@ -593,7 +594,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       const session = await createSession(env, row.user_id, request, now);
       const user = await db.prepare(`SELECT ${USER_COLUMNS} FROM users u WHERE u.id = ?`)
         .bind(row.user_id).first();
-      return json(200, { ok: true, token: session, user: userView(user) }, cors);
+      return json(200, { ok: true, token: session, user: userView(user, env) }, cors);
     }
 
     // ── Sign out ───────────────────────────────────────────────────
@@ -685,7 +686,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id).run();
       const session = await createSession(env, row.user_id, request, now);
       const user = await db.prepare(`SELECT ${USER_COLUMNS} FROM users u WHERE u.id = ?`).bind(row.user_id).first();
-      return json(200, { ok: true, token: session, user: userView(user) }, cors);
+      return json(200, { ok: true, token: session, user: userView(user, env) }, cors);
     }
 
     // ── Everything below needs a signed-in session ─────────────────
@@ -746,7 +747,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       values.push(now, user.id);
       await db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).bind(...values).run();
       const updated = await db.prepare(`SELECT ${USER_COLUMNS} FROM users u WHERE u.id = ?`).bind(user.id).first();
-      return json(200, { ok: true, user: userView(updated) }, cors);
+      return json(200, { ok: true, user: userView(updated, env) }, cors);
     }
 
     if (path === '/api/account/password' && method === 'POST') {
@@ -846,17 +847,23 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       const price = priceFor(env, body.plan);
       if (!price || !env.STRIPE_SECRET_KEY) throw new ApiError(503, 'Stratos Pro is not open for sign-ups yet. Check back soon.');
       const base = appBase(env);
-      const session = await stripe(env, '/checkout/sessions', {
+      const coupon = earlySupporterCoupon(env, user);
+      const open = discount => stripe(env, '/checkout/sessions', {
         mode: 'subscription',
         client_reference_id: user.id,
         ...(user.stripe_customer ? { customer: user.stripe_customer } : { customer_email: user.email }),
         line_items: { 0: { price, quantity: 1 } },
-        allow_promotion_codes: 'true',
+        // Stripe takes either a set discount or a code box, not both.
+        ...(discount ? { discounts: { 0: { coupon: discount } } } : { allow_promotion_codes: 'true' }),
         custom_text: { submit: { message: 'Pro starts now and renews automatically at this price until you cancel from the Stratos Pro page. First payment refundable within 14 days. Terms: stratos-tracker.com/app/terms.html' } },
         subscription_data: { metadata: { user_id: user.id } },
         success_url: `${base}/app/pro.html?done=1`,
         cancel_url: `${base}/app/pro.html`,
-      }).catch(e => { throw new ApiError(e.status || 502, e.message); });
+      });
+      // A used-up or expired early supporter coupon falls back to normal checkout.
+      const session = await open(coupon)
+        .catch(e => { if (coupon) return open(''); throw e; })
+        .catch(e => { throw new ApiError(e.status || 502, e.message); });
       return json(200, { ok: true, url: session.url }, cors);
     }
 
@@ -990,7 +997,7 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       const live = await liveSnapshot(env, user.id);
       return json(200, {
         ok: true,
-        user: userView(user),
+        user: userView(user, env),
         totals: {
           flights: Number(totals && totals.flights) || 0,
           seconds: Math.round(Number(totals && totals.seconds) || 0),

@@ -48,6 +48,9 @@ ALLOWED_ORIGINS = "*"
 # Live Stratos Pro prices. Empty closes sign-ups (checkout answers "not open yet").
 STRIPE_PRICE_MONTHLY = "price_1Uk4AJGXs1p9UyosrdR4Q38L"
 STRIPE_PRICE_YEARLY = "price_1UmjyVGXs1p9Uyos4PYFqbat"
+# Accounts made before 14 Dec 2026, 00:00 Montreal time get the early supporter coupon at checkout.
+STRIPE_EARLY_COUPON = "STRATOS_EARLY_SUPPORTER"
+EARLY_SUPPORTER_BEFORE = "1797224400000"
 # Where verification and reset links point. Must be the public site.
 APP_BASE_URL = "https://www.stratos-tracker.com"
 # PBKDF2 work factor. workerd refuses anything above 100000, so this is the

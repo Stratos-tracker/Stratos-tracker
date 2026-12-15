@@ -95,6 +95,8 @@ async function render() {
   } else if (new URLSearchParams(location.search).has('done')) {
     say('Thanks! Your payment went through — Pro unlocks as soon as Stripe confirms it (usually a few seconds).');
     setTimeout(render, 4000);
+  } else if (savedUser() && savedUser().earlySupporter && Date.now() < Date.UTC(2027, 0, 16, 5)) {
+    say('<b>Early supporter:</b> you had Stratos before Pro, so 25% off your first 12 months is applied at checkout: $3.74 a month, or $29.99 for your first year. Until January 15, for the first 100 pilots.');
   }
 }
 document.querySelectorAll('button.buy').forEach(b => b.addEventListener('click', async () => {
