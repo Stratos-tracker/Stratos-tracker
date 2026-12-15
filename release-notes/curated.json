@@ -1,4 +1,33 @@
 {
+  "2.4.26": {
+    "summary": "Stratos Pro is open, with a stream overlay for OBS, PIREP export, offline charts and flight alerts. The Flight Deck map can show every waypoint and all your past flights, and SimBrief's full flight plan reads inside the app.",
+    "changelog": {
+      "features": [
+        "Stratos Pro: $4.99 a month or $39.99 a year. Pilots with an account from before 14 December get 25% off for 12 months with the code EARLYPILOT.",
+        "Stream overlay (Pro): a live flight card for OBS or any streaming app, from a private link.",
+        "Copy PIREP (Pro): one button in a logbook flight copies a pilot report ready for your virtual airline.",
+        "Offline charts (Pro): save an airport's charts in the EFB and open them without internet.",
+        "Flight alerts (Pro): top of descent, passing 10,000 ft and landed with your landing rate, even when Stratos is in the background.",
+        "WPT layer on the Flight Deck map: every waypoint in view, from your simulator's own nav data.",
+        "My flights layer: every flight in your logbook drawn on the map, the latest one highlighted."
+      ],
+      "improvements": [
+        "The full SimBrief flight plan (OFP) now reads inside the EFB, with the PDF link next to it.",
+        "Password reset and email confirmation emails now arrive from Stratos.",
+        "Pilots who made their account before sign-up asked are asked once whether to show their aircraft on Stratos traffic."
+      ],
+      "fixes": [
+        "Security: a password reset link could reach someone other than the account owner. It now only ever goes to the account's inbox.",
+        "Security: flight details from an imported file or a shared link can no longer run code in the logbook or share page."
+      ],
+      "performance": [],
+      "ui": [
+        "Airports on the Flight Deck map are drawn as purple gears, larger for major airports."
+      ],
+      "compatibility": [],
+      "other": []
+    }
+  },
   "2.4.25": {
     "summary": "Parked aircraft now show the stand they are really on, the Windows app updates itself at launch, a demo flight lets you try Stratos without a simulator, and the website has a new look.",
     "changelog": {
@@ -391,21 +420,6 @@
       "ui": [
         "The top-bar Go Premium button is gone. Stratos is free, and a Support Stratos button appears only when a support page is set."
       ],
-      "compatibility": [],
-      "other": []
-    }
-  },
-  "2.2.8": {
-    "summary": "MSFS 2020 and 2024 tracking works in the desktop app.",
-    "changelog": {
-      "features": [],
-      "improvements": [],
-      "fixes": [
-        "MSFS 2020 and 2024 are tracked again: the desktop app now ships the SimConnect connector it needs, which earlier builds left out.",
-        "The bridge no longer tells desktop users to run pip install SimConnect; the connector comes with the app."
-      ],
-      "performance": [],
-      "ui": [],
       "compatibility": [],
       "other": []
     }

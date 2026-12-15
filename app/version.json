@@ -1,55 +1,50 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.25",
+  "latestVersion": "2.4.26",
   "minimumSupportedVersion": "",
   "mandatory": false,
-  "releaseDate": "2026-12-14",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.25/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.25/Stratos-Setup.exe",
-      "sha256": "470cb6beff0ad6afda2b424d4f2a37a6b3870e1b4875abbe24f20aa5f8dd5ac2",
-      "size": 120415946
-    },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.25/Stratos-2.4.25-mac-arm64.dmg",
-      "sha256": "fa86d7903c0fc08af3709a2f814da8227150c1d6d87df61260f1edcb660491e7",
-      "size": 138630513
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.25/Stratos-2.4.25-mac-x64.dmg",
-      "sha256": "e8284c8cb2216f5d37658e37f0010eb76e301cc8e939b18a975764263f999ea3",
-      "size": 144061743
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.25/Stratos-2.4.25-linux-x64.AppImage",
-      "sha256": "8c61d3fc346d392453b77f9acdd43cbb6dac522d2f45014292bf0d0eba571475",
-      "size": 161691051
-    }
-  },
-  "summary": "Parked aircraft now show the stand they are really on, the Windows app updates itself at launch, a demo flight lets you try Stratos without a simulator, and the website has a new look.",
+  "releaseDate": "2026-12-15",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "Stratos Pro is open, with a stream overlay for OBS, PIREP export, offline charts and flight alerts. The Flight Deck map can show every waypoint and all your past flights, and SimBrief's full flight plan reads inside the app.",
   "reason": "",
   "releaseNotes": [
-    "Demo flight: press Demo flight on the phone page to watch a KSFO to KLAX flight play out on the map, no simulator needed.",
-    "The Windows desktop app installs a newer release by itself shortly after launch, at most once a day.",
-    "Route Finder names the stand a parked aircraft is really on, not a terminal gate beside it (A18 instead of R275 at Budapest).",
-    "When no charted stand is under a parked aircraft, Route Finder says so instead of guessing a gate.",
-    "New home page with the app shown on a phone and a tablet you can switch between and turn around."
+    "Stratos Pro: $4.99 a month or $39.99 a year. Pilots with an account from before 14 December get 25% off for 12 months with the code EARLYPILOT.",
+    "Stream overlay (Pro): a live flight card for OBS or any streaming app, from a private link.",
+    "Copy PIREP (Pro): one button in a logbook flight copies a pilot report ready for your virtual airline.",
+    "Offline charts (Pro): save an airport's charts in the EFB and open them without internet.",
+    "Flight alerts (Pro): top of descent, passing 10,000 ft and landed with your landing rate, even when Stratos is in the background.",
+    "WPT layer on the Flight Deck map: every waypoint in view, from your simulator's own nav data.",
+    "My flights layer: every flight in your logbook drawn on the map, the latest one highlighted.",
+    "The full SimBrief flight plan (OFP) now reads inside the EFB, with the PDF link next to it.",
+    "Password reset and email confirmation emails now arrive from Stratos.",
+    "Pilots who made their account before sign-up asked are asked once whether to show their aircraft on Stratos traffic.",
+    "Security: a password reset link could reach someone other than the account owner. It now only ever goes to the account's inbox.",
+    "Security: flight details from an imported file or a shared link can no longer run code in the logbook or share page.",
+    "Airports on the Flight Deck map are drawn as purple gears, larger for major airports."
   ],
   "notes": {
     "features": [
-      "Demo flight: press Demo flight on the phone page to watch a KSFO to KLAX flight play out on the map, no simulator needed."
+      "Stratos Pro: $4.99 a month or $39.99 a year. Pilots with an account from before 14 December get 25% off for 12 months with the code EARLYPILOT.",
+      "Stream overlay (Pro): a live flight card for OBS or any streaming app, from a private link.",
+      "Copy PIREP (Pro): one button in a logbook flight copies a pilot report ready for your virtual airline.",
+      "Offline charts (Pro): save an airport's charts in the EFB and open them without internet.",
+      "Flight alerts (Pro): top of descent, passing 10,000 ft and landed with your landing rate, even when Stratos is in the background.",
+      "WPT layer on the Flight Deck map: every waypoint in view, from your simulator's own nav data.",
+      "My flights layer: every flight in your logbook drawn on the map, the latest one highlighted."
     ],
     "improvements": [
-      "The Windows desktop app installs a newer release by itself shortly after launch, at most once a day."
+      "The full SimBrief flight plan (OFP) now reads inside the EFB, with the PDF link next to it.",
+      "Password reset and email confirmation emails now arrive from Stratos.",
+      "Pilots who made their account before sign-up asked are asked once whether to show their aircraft on Stratos traffic."
     ],
     "fixes": [
-      "Route Finder names the stand a parked aircraft is really on, not a terminal gate beside it (A18 instead of R275 at Budapest).",
-      "When no charted stand is under a parked aircraft, Route Finder says so instead of guessing a gate."
+      "Security: a password reset link could reach someone other than the account owner. It now only ever goes to the account's inbox.",
+      "Security: flight details from an imported file or a shared link can no longer run code in the logbook or share page."
     ],
     "performance": [],
     "ui": [
-      "New home page with the app shown on a phone and a tablet you can switch between and turn around."
+      "Airports on the Flight Deck map are drawn as purple gears, larger for major airports."
     ],
     "compatibility": [],
     "other": []
