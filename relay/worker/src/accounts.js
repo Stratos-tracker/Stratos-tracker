@@ -258,6 +258,11 @@ function appBase(env) {
   return String(env.APP_BASE_URL || 'https://www.stratos-tracker.com').replace(/\/+$/, '');
 }
 
+/** Only a relay serving a local dev site may hand back an email link it could not send. */
+function devLinks(env) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(appBase(env));
+}
+
 /**
  * One email helper for both messages. A provider is optional: without
  * EMAIL_API_KEY the link is returned to the caller in development so the flow
@@ -652,13 +657,16 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       // addresses have accounts.
       const generic = { ok: true, sent: true };
       if (!record) return json(200, generic, cors);
+      // One reset email a minute per account, so the form cannot be used to flood an inbox.
+      const recent = await db.prepare('SELECT 1 FROM email_tokens WHERE user_id = ? AND purpose = ? AND created_at > ?')
+        .bind(record.id, 'reset', Date.now() - 60 * 1000).first();
+      if (recent) return json(200, generic, cors);
       const token = await issueEmailToken(env, record.id, 'reset', RESET_TTL_MS);
       const mail = resetMail(appBase(env), token);
       const delivery = await sendMail(env, { to: record.email, subject: mail.subject, text: mail.text });
-      return json(200, {
-        ok: true, sent: delivery.sent, reason: delivery.reason || null,
-        devLink: delivery.sent ? null : mail.link,
-      }, cors);
+      // Never return the link itself in production: whoever typed the address would get the account.
+      if (!devLinks(env)) return json(200, generic, cors);
+      return json(200, { ok: true, sent: delivery.sent, reason: delivery.reason || null, devLink: delivery.sent ? null : mail.link }, cors);
     }
 
     // ── Choose a new password from a reset link ────────────────────

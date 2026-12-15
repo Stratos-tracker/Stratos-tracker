@@ -61,7 +61,10 @@ try {
   if (!token) throw new Error('This link has no flight in it.');
   const d = await decodeShare(token);
   document.title = `${d.d || '?'} → ${d.a || '?'} · Stratos`;
-  const vs = d.vs == null ? '—' : `${d.vs} fpm`;
+  // Everything in the link is untrusted: numbers are forced to numbers before they reach the page.
+  const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  d.vs = num(d.vs); d.nm = num(d.nm); d.du = num(d.du); d.mx = num(d.mx); d.s = num(d.s);
+  const vs = d.vs == null ? '—' : `${Math.round(d.vs)} fpm`;
   out.innerHTML = `<h1>${esc(d.d || '?')} → ${esc(d.a || '?')}</h1>
     <div class="sub">${esc([d.c, d.t, d.r].filter(Boolean).join(' · '))}${d.s ? ' · ' + new Date(d.s).toUTCString().slice(5, 16) : ''}</div>
     <canvas id="map" width="1440" height="820" role="img" aria-label="Map of the flown route"></canvas>

@@ -122,3 +122,36 @@ test('the Pro page buy buttons are switched on', async () => {
   assert.equal(buttons.length, 2);
   for (const b of buttons) assert.doesNotMatch(b, /disabled|unavailable/i);
 });
+
+test('forgot password never hands the reset link back in production', async () => {
+  const issued = [];
+  const DB = { prepare(sql) { let args = []; const st = {
+    bind(...a) { args = a; return st; },
+    async first() { if (sql.includes('FROM users WHERE email_norm')) return { id: 'u1', email: 'victim@example.com' }; if (sql.includes('FROM email_tokens')) return issued.length ? {} : null; return null; },
+    async run() { if (sql.startsWith('INSERT INTO email_tokens')) issued.push(args); return {}; },
+  }; return st; } };
+  const ask = env => handleAccountApi(new Request('https://relay.test/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email: 'victim@example.com' }) }), env, new URL('https://relay.test/api/auth/forgot'));
+  const prod = await (await ask({ DB })).json();
+  assert.equal(prod.devLink, undefined);
+  assert.doesNotMatch(JSON.stringify(prod), /reset/i);
+  assert.equal(issued.length, 1);
+  await ask({ DB });
+  assert.equal(issued.length, 1, 'a second request within a minute sends nothing');
+  issued.length = 0;
+  const dev = await (await ask({ DB, APP_BASE_URL: 'http://localhost:8123' })).json();
+  assert.match(dev.devLink, /reset/, 'a local dev relay still shows the link');
+});
+
+test('the logbook escapes flight fields before putting them in the page', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../app/logbook.html', import.meta.url), 'utf8');
+  for (const raw of ["'${f.id}'", '${f.aircraft', '${f.callsign}', '${f.registration}', '${f.sim', '<b>${landing.runway ? landing.runway.id']) {
+    assert.equal(html.includes(raw), false, `unescaped ${raw}`);
+  }
+});
+
+test('a crafted share link cannot put markup in the page', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../app/share.html', import.meta.url), 'utf8');
+  assert.match(html, /d\.vs = num\(d\.vs\); d\.nm = num\(d\.nm\)/);
+});

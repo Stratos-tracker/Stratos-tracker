@@ -936,10 +936,10 @@ function renderOverview() {
   // Mini profile header
   document.getElementById('profile-header-mini').innerHTML = `
     <div class="pilot-header">
-      <div class="avatar-circle">${profile.avatar || '✈'}</div>
+      <div class="avatar-circle">${escHtml(profile.avatar || '✈')}</div>
       <div class="pilot-info">
-        <h3>${profile.displayName || 'Pilot'}</h3>
-        <p>${profile.sim || 'Flight Simulator'} · ${s.totalFlights} flights logged</p>
+        <h3>${escHtml(profile.displayName || 'Pilot')}</h3>
+        <p>${escHtml(profile.sim || 'Flight Simulator')} · ${s.totalFlights} flights logged</p>
       </div>
     </div>`;
 
@@ -1040,7 +1040,7 @@ function logbookTableHtml(flights) {
     total += ms; landings += ldg;
     const vs = f.landing && f.landing.vsFpm != null ? f.landing.vsFpm : f.landingVS != null ? Math.round(f.landingVS) : null;
     const remarks = [f.callsign, vs != null ? vs + ' fpm' : '', f.incomplete || !f.complete ? 'Incomplete' : '', f.sim && f.sim !== 'Unknown' ? f.sim : ''].filter(Boolean).join(' · ');
-    return `<tr onclick="openFlight('${f.id}')">
+    return `<tr onclick="openFlight('${jsId(f.id)}')">
       <td>${day(f.startTime)}</td>
       <td class="lb-place">${escHtml(f.depAirport || '')}</td><td>${hm(f.takeoffTime || f.startTime)}</td>
       <td class="lb-place">${escHtml(f.arrAirport || '')}</td><td>${hm(f.landingTime || f.endTime)}</td>
@@ -1057,23 +1057,23 @@ function logbookTableHtml(flights) {
 }
 
 function flightRowHtml(f) {
-  const dep = f.depAirport || '?';
-  const arr = f.arrAirport || '?';
+  const dep = escHtml(f.depAirport || '?');
+  const arr = escHtml(f.arrAirport || '?');
   const dur = f.takeoffTime && f.landingTime ? fmtHours((f.landingTime-f.takeoffTime)/3600000) : '—';
   const dist = f.distanceNm ? f.distanceNm.toFixed(0) + ' nm' : '—';
   const date = f.startTime ? new Date(f.startTime).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '—';
   const incomplete = f.incomplete || !f.complete;
   const landing = f.landing && f.landing.vsFpm != null ? f.landing : null;
   const landingText = landing
-    ? landing.vsFpm + ' fpm' + (landing.runway ? ' · RWY ' + landing.runway.id : '') + (landing.classification ? ' · ' + landing.classification.key : '')
-    : (f.landingVS != null ? Math.round(f.landingVS) + ' fpm' : '');
+    ? escHtml(landing.vsFpm + ' fpm' + (landing.runway ? ' · RWY ' + landing.runway.id : '') + (landing.classification ? ' · ' + landing.classification.key : ''))
+    : (f.landingVS != null ? escHtml(Math.round(f.landingVS)) + ' fpm' : '');
   const replayable = Array.isArray(f.track) && f.track.length > 1;
-  return `<div class="flight-row ${incomplete?'fl-incomplete':''}" onclick="openFlight('${f.id}')">
+  return `<div class="flight-row ${incomplete?'fl-incomplete':''}" onclick="openFlight('${jsId(f.id)}')">
     ${f.registration ? `<img class="fl-shot" alt="" loading="lazy" data-flight-reg="${escHtml(f.registration)}">` : ''}
     <div class="fl-badge">${dep}→${arr}</div>
     <div class="fl-main">
       <div class="fl-route">${dep} → ${arr}</div>
-      <div class="fl-sub">${f.aircraft || '—'} ${f.callsign ? '· ' + f.callsign : ''} ${landingText ? '· ' + landingText : ''} ${incomplete ? '· <span style="color:var(--warn)">Incomplete</span>' : ''}</div>
+      <div class="fl-sub">${escHtml(f.aircraft || '—')} ${f.callsign ? '· ' + escHtml(f.callsign) : ''} ${landingText ? '· ' + landingText : ''} ${incomplete ? '· <span style="color:var(--warn)">Incomplete</span>' : ''}</div>
     </div>
     <div class="fl-right"><b>${dur}</b>${dist}<br><span>${date}</span>${replayable ? '<br><span style="color:var(--acc)">Replay ›</span>' : ''}</div>
   </div>`;
@@ -1089,10 +1089,10 @@ function renderAircraft() {
     return;
   }
   el.innerHTML = sorted.map(([name, data]) => `
-    <div class="ac-card" onclick="openAircraft(decodeURIComponent('${encodeURIComponent(name)}'))">
+    <div class="ac-card" onclick="openAircraft(decodeURIComponent('${encodeURIComponent(name).replace(/'/g, '%27')}'))">
       ${data.reg ? `<img class="ac-photo" alt="" loading="lazy" data-flight-reg="${escHtml(data.reg)}">` : ''}
-      <div class="ac-type">${name}</div>
-      <div class="ac-reg">${data.reg || ''} · Last flown ${data.last ? new Date(data.last).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '—'}</div>
+      <div class="ac-type">${escHtml(name)}</div>
+      <div class="ac-reg">${escHtml(data.reg || '')} · Last flown ${data.last ? new Date(data.last).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '—'}</div>
       <div class="ac-stats">
         <div class="ac-stat"><b>${data.flights}</b><span>FLIGHTS</span></div>
         <div class="ac-stat"><b>${fmtHours(data.hours)}</b><span>HOURS</span></div>
@@ -1113,9 +1113,9 @@ function renderAirportsTab() {
   el.innerHTML = '<div class="section"><h2>Airports Visited</h2>' +
     sorted.map(([id, data]) => `
     <div class="flight-row" onclick="window.open('index.html','_self')">
-      <div class="fl-badge">${id}</div>
+      <div class="fl-badge">${escHtml(id)}</div>
       <div class="fl-main">
-        <div class="fl-route">${id}</div>
+        <div class="fl-route">${escHtml(id)}</div>
         <div class="fl-sub">${data.dep} departures · ${data.arr} arrivals</div>
       </div>
       <div class="fl-right"><span>${data.last ? new Date(data.last).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '—'}</span></div>
@@ -1139,6 +1139,8 @@ function renderAchievements() {
 }
 
 /* ── Profile tab ── */
+/* An id placed inside an onclick='…' attribute: HTML escaping is undone before the script runs, so keep only safe characters. */
+function jsId(v) { return String(v == null ? '' : v).replace(/[^\w.:-]/g, ''); }
 function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function renderProfileTab() {
@@ -1288,46 +1290,46 @@ function openFlight(id) {
   const dur = f.takeoffTime && f.landingTime ? fmtHours((f.landingTime-f.takeoffTime)/3600000) : '—';
   const dist = f.distanceNm ? f.distanceNm.toFixed(1) + ' nm' : '—';
   const landing = f.landing && f.landing.vsFpm != null ? f.landing : null;
-  const vs = landing ? landing.vsFpm + ' fpm' + (landing.runway ? ' · RWY ' + landing.runway.id : '') : (f.landingVS !== null && f.landingVS !== undefined ? Math.round(f.landingVS) + ' fpm' : '—');
+  const vs = landing ? escHtml(landing.vsFpm + ' fpm' + (landing.runway ? ' · RWY ' + landing.runway.id : '')) : (f.landingVS !== null && f.landingVS !== undefined ? Math.round(f.landingVS) + ' fpm' : '—');
   const date = f.startTime ? new Date(f.startTime).toLocaleString() : '—';
   const incomplete = f.incomplete || !f.complete;
   const replayable = Array.isArray(f.track) && f.track.length > 1;
 
   document.getElementById('detail-inner').innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <h2 style="margin:0">${f.depAirport||'?'} → ${f.arrAirport||'?'}</h2>
+      <h2 style="margin:0">${escHtml(f.depAirport||'?')} → ${escHtml(f.arrAirport||'?')}</h2>
       <button onclick="closeDetail()" style="background:var(--ui2);border:1px solid var(--coast);border-radius:8px;color:var(--txt);font:inherit;padding:6px 10px;cursor:pointer">✕</button>
     </div>
     ${incomplete ? '<div style="background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--warn);margin-bottom:10px">⚠ This flight was incomplete (bridge disconnected or flight shorter than 60 s airborne).</div>' : ''}
     <div class="detail-grid">
       <div class="detail-cell"><span>DURATION</span><b>${dur}</b></div>
       <div class="detail-cell"><span>DISTANCE</span><b>${dist}</b></div>
-      <div class="detail-cell"><span>AIRCRAFT</span><b>${f.aircraft||'—'}</b></div>
+      <div class="detail-cell"><span>AIRCRAFT</span><b>${escHtml(f.aircraft||'—')}</b></div>
       <div class="detail-cell"><span>MAX ALTITUDE</span><b>${f.maxAlt ? Math.round(f.maxAlt).toLocaleString() + ' ft' : '—'}</b></div>
       <div class="detail-cell"><span>LANDING RATE</span><b>${vs}</b></div>
-      <div class="detail-cell"><span>SIMULATOR</span><b>${f.sim||'—'}</b></div>
-      ${f.callsign ? `<div class="detail-cell"><span>CALLSIGN</span><b>${f.callsign}</b></div>` : ''}
-      ${f.registration ? `<div class="detail-cell"><span>REGISTRATION</span><b>${f.registration}</b></div>` : ''}
+      <div class="detail-cell"><span>SIMULATOR</span><b>${escHtml(f.sim||'—')}</b></div>
+      ${f.callsign ? `<div class="detail-cell"><span>CALLSIGN</span><b>${escHtml(f.callsign)}</b></div>` : ''}
+      ${f.registration ? `<div class="detail-cell"><span>REGISTRATION</span><b>${escHtml(f.registration)}</b></div>` : ''}
     </div>
     <div style="font-size:12px;color:var(--mut);margin-top:8px">Departed: ${date}</div>
     ${replayable ? `<div style="margin-top:8px;font-size:12px;color:var(--mut)">Track: ${f.track.length} recorded samples${landing ? ' · touchdown at ' + landing.lat.toFixed(4) + ', ' + landing.lon.toFixed(4) : ''}</div>` : '<div style="margin-top:8px;font-size:12px;color:var(--mut)">No recorded position track for this flight, so replay is unavailable.</div>'}
     ${landing ? `<div class="section" style="margin-top:12px;padding:12px">
       <h2>Landing analysis</h2>
       <div class="detail-grid">
-        <div class="detail-cell"><span>VERTICAL SPEED</span><b>${landing.vsFpm} fpm</b></div>
-        <div class="detail-cell"><span>GROUND SPEED</span><b>${landing.gsKt != null ? landing.gsKt + ' kt' : '—'}</b></div>
-        <div class="detail-cell"><span>RUNWAY</span><b>${landing.runway ? landing.runway.id : 'not matched'}</b></div>
+        <div class="detail-cell"><span>VERTICAL SPEED</span><b>${escHtml(landing.vsFpm)} fpm</b></div>
+        <div class="detail-cell"><span>GROUND SPEED</span><b>${landing.gsKt != null ? escHtml(landing.gsKt) + ' kt' : '—'}</b></div>
+        <div class="detail-cell"><span>RUNWAY</span><b>${landing.runway ? escHtml(landing.runway.id) : 'not matched'}</b></div>
         <div class="detail-cell"><span>FROM THRESHOLD</span><b>${landing.runway ? Math.round(landing.runway.distanceFromThresholdFt).toLocaleString() + ' ft' : '—'}</b></div>
-        <div class="detail-cell"><span>RATING</span><b>${landing.classification ? landing.classification.key : '—'}</b></div>
-        <div class="detail-cell"><span>SOURCE</span><b>${landing.vsSource || 'recorded'}</b></div>
+        <div class="detail-cell"><span>RATING</span><b>${landing.classification ? escHtml(landing.classification.key) : '—'}</b></div>
+        <div class="detail-cell"><span>SOURCE</span><b>${escHtml(landing.vsSource || 'recorded')}</b></div>
       </div>
       <div style="font-size:11px;color:var(--mut);margin-top:6px">Runway and touchdown distance are estimates from the recorded position. Ratings use configurable per-aircraft thresholds.</div>
     </div>` : ''}
     <div style="display:flex;gap:8px;margin-top:14px">
-      ${replayable ? `<button onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${f.id}')" style="flex:1;background:var(--acc);border:1px solid var(--acc);border-radius:8px;color:#04212b;font:inherit;font-weight:700;padding:10px;cursor:pointer">Replay flight</button>` : ''}
-      <button onclick="copyPirep('${f.id}')" title="Copy a PIREP for your virtual airline (Stratos Pro)" style="flex:1;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.35);border-radius:8px;color:#c4b5fd;font:inherit;font-weight:700;padding:10px;cursor:pointer">Copy PIREP</button>
-      <button onclick="shareFlight('${f.id}')" style="flex:1;background:rgba(76,155,255,.12);border:1px solid rgba(76,155,255,.35);border-radius:8px;color:#8cc0ff;font:inherit;font-weight:700;padding:10px;cursor:pointer">Share flight</button>
-      <button onclick="deleteFlight('${f.id}')" style="flex:1;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;color:var(--red);font:inherit;padding:10px;cursor:pointer">Delete flight</button>
+      ${replayable ? `<button onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${jsId(f.id)}')" style="flex:1;background:var(--acc);border:1px solid var(--acc);border-radius:8px;color:#04212b;font:inherit;font-weight:700;padding:10px;cursor:pointer">Replay flight</button>` : ''}
+      <button onclick="copyPirep('${jsId(f.id)}')" title="Copy a PIREP for your virtual airline (Stratos Pro)" style="flex:1;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.35);border-radius:8px;color:#c4b5fd;font:inherit;font-weight:700;padding:10px;cursor:pointer">Copy PIREP</button>
+      <button onclick="shareFlight('${jsId(f.id)}')" style="flex:1;background:rgba(76,155,255,.12);border:1px solid rgba(76,155,255,.35);border-radius:8px;color:#8cc0ff;font:inherit;font-weight:700;padding:10px;cursor:pointer">Share flight</button>
+      <button onclick="deleteFlight('${jsId(f.id)}')" style="flex:1;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;color:var(--red);font:inherit;padding:10px;cursor:pointer">Delete flight</button>
     </div>`;
   document.getElementById('detail-panel').classList.add('show');
 }
