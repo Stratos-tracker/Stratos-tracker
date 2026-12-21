@@ -30,12 +30,13 @@ export function easeAngle(shown, target, dt) {
  * shown:  { lat, lon } currently drawn, or null.
  * sample: { lat, lon, gs (kt), trk, hdg } latest bridge sample.
  * ageS:   seconds since that sample arrived.  dt: seconds since the last frame.
+ * maxS:   how long to project ahead without a new sample.
  */
-export function smoothPosition(shown, sample, ageS, dt) {
+export function smoothPosition(shown, sample, ageS, dt, maxS = MAX_PREDICT_S) {
   if (!sample || !validLatLon(sample.lat, sample.lon)) return shown;
   const gs = Number(sample.gs);
   const course = Number.isFinite(sample.trk) ? sample.trk : sample.hdg;
-  const age = Math.max(0, Math.min(MAX_PREDICT_S, Number(ageS) || 0));
+  const age = Math.max(0, Math.min(maxS, Number(ageS) || 0));
   const target = gs > 1 && Number.isFinite(course)
     ? destination(sample, course, (gs / 3600) * age)
     : { lat: sample.lat, lon: sample.lon };

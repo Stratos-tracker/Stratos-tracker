@@ -696,12 +696,12 @@ export class MiniMap {
     const dt = Math.min(0.2, (t - (this.smoothLast || t)) / 1000);
     this.smoothLast = t;
     const age = (t - this.sampleAt) / 1000;
-    const shown = smoothPosition(this.position, this.sample, age, dt);
+    const shown = smoothPosition(this.position, this.sample, age, dt, this.options.predictS);
     this.position = { ...this.sample, lat: shown.lat, lon: shown.lon };
     this.heading = Number.isFinite(this.sampleHeading) ? easeAngle(this.heading, this.sampleHeading, dt) : this.sampleHeading;
     this.draw();
     // Settle a moment past the prediction cap, then stop until the next sample.
-    if (age > MAX_PREDICT_S + 1) { this.stopSmoothing(); return; }
+    if (age > (this.options.predictS || MAX_PREDICT_S) + 1) { this.stopSmoothing(); return; }
     // shortcut: 30 fps cap keeps phones cool; raise if a desktop-only page wants 60.
     const next = typeof requestAnimationFrame === 'function'
       ? cb => requestAnimationFrame(cb) : cb => setTimeout(() => cb(now()), 33);

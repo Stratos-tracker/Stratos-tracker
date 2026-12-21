@@ -775,6 +775,41 @@ class RelayTrafficTests(unittest.TestCase):
         self.assertLessEqual(len(batch["points"]), bridge.TRAFFIC_RELAY_MAX_POINTS)
 
 
+class PushPaceTests(unittest.TestCase):
+    """Every push counts against one daily limit shared by all pilots."""
+
+    def test_an_idle_pc_is_almost_silent(self):
+        self.assertGreaterEqual(bridge.relay_interval(999, 999), 300, "no simulator")
+        self.assertGreaterEqual(bridge.relay_interval(0.5, 3600), 300, "left running on the ramp")
+        self.assertGreaterEqual(bridge.account_interval(1, 3600), 300)
+
+    def test_a_flight_stays_inside_the_freshness_window(self):
+        for still in (0, 90, 1700):
+            self.assertLess(bridge.relay_interval(0.5, still), 15)
+            self.assertLess(bridge.account_interval(0, still), 15)
+        self.assertLess(bridge.account_interval(1, 0), bridge.account_interval(0, 0), "a viewer gets a faster feed")
+
+    def test_a_service_over_its_limit_is_left_alone(self):
+        self.assertEqual([bridge.push_backoff(n, 429) for n in (1, 2, 3, 50)], [60, 120, 240, 900])
+        self.assertEqual(bridge.push_backoff(1, 0), 5, "a network blip is retried soon")
+        self.assertEqual(bridge.push_backoff(50, 503), 60)
+
+    def test_moving_restarts_the_still_clock(self):
+        with bridge.state_lock:
+            keep = {key: bridge.state.get(key) for key in ("lat", "lon", "t")}
+            bridge.state.update(lat=45.5, lon=-73.6, t=time.time())
+        try:
+            bridge.telemetry_activity()
+            bridge._last_move["since"] -= 500
+            self.assertGreaterEqual(bridge.telemetry_activity()[1], 500)
+            with bridge.state_lock:
+                bridge.state["lat"] = 45.51
+            self.assertLess(bridge.telemetry_activity()[1], 5)
+        finally:
+            with bridge.state_lock:
+                bridge.state.update(keep)
+
+
 class StreamTrackTests(unittest.TestCase):
     def test_the_stream_carries_the_whole_flight_evenly_sampled(self):
         track = [{"lat": 37.0 + i * 0.001, "lon": -122.0, "alt": 1000 + i, "t": i}

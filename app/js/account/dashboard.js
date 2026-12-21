@@ -7,7 +7,7 @@
  */
 
 import * as api from './api.js';
-import { LiveFeed, startPublisher, findBridge, LIVE_STALE_MS } from './live.js';
+import { LiveFeed, startPublisher, findBridge, linkBridge, unlinkBridge, LIVE_STALE_MS } from './live.js';
 import { startBridgePresence, startAutoConnect } from './discovery.js';
 import {
   $, $$, showAlert, hideAlert, setBusy, guard, goTo, paintAvatar, brandMark,
@@ -398,6 +398,8 @@ async function startPublishing() {
   const bridge = await findBridge();
   S.bridge = bridge;
   if (!bridge) return;
+  // A linked bridge publishes by itself; feeding it from here too would send the flight twice.
+  if (await linkBridge(bridge.base).catch(() => false)) return;
   S.stopPublisher = startPublisher(bridge.base, {
     onProblem: message => {
       const chip = $('[data-live-state]');
@@ -682,7 +684,10 @@ $('#pref-save')?.addEventListener('click', async () => {
     if (typeof store.setSetting === 'function') await store.setSetting('resourceMode', prefs.resourceMode);
     okay('Preferences saved. They follow you to every device.');
     if (prefs.livePublish && !S.stopPublisher) startPublishing();
-    if (!prefs.livePublish && S.stopPublisher) { S.stopPublisher(); S.stopPublisher = null; }
+    if (!prefs.livePublish) {
+      if (S.stopPublisher) { S.stopPublisher(); S.stopPublisher = null; }
+      if (S.bridge) unlinkBridge(S.bridge.base);
+    }
   } catch (error) {
     fail(error.message);
   } finally {

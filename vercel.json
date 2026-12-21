@@ -5,6 +5,11 @@
   },
   "redirects": [
     {
+      "source": "/download/:p",
+      "destination": "/api/download?p=:p",
+      "permanent": false
+    },
+    {
       "source": "/api/auth/chartfox/callback",
       "destination": "/app/chartfox-callback.html",
       "permanent": false

@@ -8,8 +8,8 @@
  *
  *   startPublisher — the PC. It reads the telemetry the bridge already streams to
  *               the tracker (GET /stream, server-sent events) and posts one small
- *               snapshot a second to the account service. The bridge keeps doing
- *               exactly what it did before; nothing on the simulator side changed.
+ *               snapshot every few seconds to the account service. The bridge keeps
+ *               doing exactly what it did before; nothing on the simulator side changed.
  *
  * The phone never runs a bridge and never learns the PC's address: it only talks
  * to the account service.
@@ -227,7 +227,7 @@ export class LiveFeed {
 
   /**
    * If the socket cannot stay up (a proxy that strips upgrades, for example),
-   * keep the data flowing with plain HTTP. Same payload, one second apart.
+   * keep the data flowing with plain HTTP. Same payload, a few seconds apart.
    */
   startPolling() {
     if (this.stopped || this.polling) return;
@@ -241,7 +241,7 @@ export class LiveFeed {
       } catch (_) { /* the next tick tries again */ }
     };
     tick();
-    this.polling = setInterval(tick, 3000);
+    this.polling = setInterval(tick, 5000);
   }
 }
 
@@ -307,7 +307,7 @@ export function startPublisher(base, { onPublished, onProblem } = {}) {
   let source = null;
   let stopped = false;
   let lastSent = 0;
-  let lastKey = '';
+  let gap = 0;
   let lastProblem = '';
 
   const problem = message => {
@@ -330,18 +330,15 @@ export function startPublisher(base, { onPublished, onProblem } = {}) {
     const snapshot = toSnapshot(raw);
     if (!snapshot) return;
 
+    // The same pace as the bridge's own publisher: every 2 s while somebody
+    // watches, 5 s otherwise, and a minute after a refusal.
     const now = Date.now();
-    const position = snapshot.telemetry;
-    const key = [position.lat.toFixed(3), position.lon.toFixed(3), position.alt, position.gs, position.hdg].join('|');
-    // One a second is plenty for a phone and keeps the free plan comfortable;
-    // a heartbeat still goes out every five seconds while nothing changes.
-    if (now - lastSent < 900) return;
-    if (key === lastKey && now - lastSent < 5000) return;
-
+    if (now - lastSent < gap) return;
     lastSent = now;
-    lastKey = key;
+    gap = 5000;
     try {
       const result = await api.ingestLive(snapshot);
+      if (result && result.viewers) gap = 2000;
       lastProblem = '';
       if (onPublished) onPublished(result);
     } catch (error) {
@@ -351,6 +348,7 @@ export function startPublisher(base, { onPublished, onProblem } = {}) {
         problem('The account session ended, so live publishing stopped. Sign in again.');
         return;
       }
+      gap = 60_000;
       problem(error.message || 'The live snapshot could not be published.');
     }
   });

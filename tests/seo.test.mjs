@@ -67,7 +67,7 @@ test('the homepage offers desktop and Phone Mode as equal choices', () => {
   assert.match(home, /<span class="ac-k">Phone mode<\/span>/i);
   const phoneLinks = [...home.matchAll(/href="\/phone"/g)];
   assert.ok(phoneLinks.length >= 2, 'Phone Mode is offered from the header, the card and the hero');
-  assert.match(home, /href="\/api\/download\?p=windows"/, 'the desktop download is preserved');
+  assert.match(home, /href="\/download\/windows"/, 'the desktop download is preserved');
   assert.match(home, /The full flight deck, EFB and logbook, with the simulator bridge built in\./);
   assert.match(home, /A touchscreen version made for the phone beside your yoke, not the desktop shrunk down\./);
 });
@@ -125,7 +125,7 @@ test('ChromeOS is offered beside the Windows download, which stays the main butt
   assert.match(home, /<article class="card" id="chromeos">/, 'there is a ChromeOS install card');
   assert.match(home, /Install page as app/, 'with the real Chrome install steps');
   assert.doesNotMatch(home, /CrOS/, 'the main button is never swapped by device');
-  assert.match(home, /id="pc-download" href="\/api\/download\?p=windows">↓ Download for Windows</, 'the hero keeps the Windows download');
+  assert.match(home, /id="pc-download" href="\/download\/windows">↓ Download for Windows</, 'the hero keeps the Windows download');
   assert.match(home, /<li>ChromeOS<\/li>/, 'ChromeOS is listed with the desktop platforms');
   const data = JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.match(data.operatingSystem, /ChromeOS/);
@@ -139,4 +139,17 @@ test('the Phone Mode steps name screens that exist', () => {
   const settings = fs.readFileSync(new URL('../app/js/pilot/settings.js', import.meta.url), 'utf8');
   assert.match(live, />Connect to Simulator</, 'and those labels are the real ones');
   assert.match(settings, /<h2>Phone access<\/h2>/);
+});
+
+test('every Download button is a static redirect with an installer behind it', async () => {
+  const { PLATFORMS, resolveDownload } = await import('../api/download.js');
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(new URL('../app/releases.json', import.meta.url), 'utf8'));
+  const linked = [...page.matchAll(/href="\/download\/([^"]+)"/g)].map(match => match[1]);
+  assert.ok(linked.includes('windows'));
+  for (const platform of linked) {
+    assert.ok(PLATFORMS[platform], `${platform} is a known platform`);
+    assert.match(resolveDownload(manifest, platform) || '', /^https:\/\//);
+  }
+  assert.doesNotMatch(page, /href="\/api\/download/, 'a button on the API dies with its daily request limit');
 });

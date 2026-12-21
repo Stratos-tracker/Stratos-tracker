@@ -318,7 +318,7 @@ export class TelemetryClient {
 
 /** Poll a relay for a paired phone. */
 export class RelayClient {
-  constructor({ url, token, onState, onStatus, intervalMs = 3000 } = {}) {
+  constructor({ url, token, onState, onStatus, intervalMs = 5000 } = {}) {
     this.url = String(url || '').replace(/\/+$/, '');
     this.token = token;
     this.onState = onState || (() => {});
@@ -331,6 +331,8 @@ export class RelayClient {
 
   async poll() {
     if (this.closed) return;
+    // Nobody is looking at a hidden page; it catches up within a second of returning.
+    if (document.hidden) { this.timer = setTimeout(() => this.poll(), 1000); return; }
     const timerStart = Date.now();
     try {
       const controller = new AbortController();
@@ -366,7 +368,7 @@ export class RelayClient {
     } finally {
       if (!this.closed) {
         const elapsed = Date.now() - timerStart;
-        this.timer = setTimeout(() => this.poll(), Math.max(1200, this.intervalMs - elapsed));
+        this.timer = setTimeout(() => this.poll(), Math.max(1200, this.failures > 3 ? 30_000 : this.intervalMs - elapsed));
       }
     }
   }

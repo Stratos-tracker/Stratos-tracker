@@ -918,9 +918,54 @@ def relay_post_json(url, token, path, payload, timeout=10):
         response.read(256)
 
 
+# The hosted services allow a fixed number of requests a day for everybody
+# together, so a PC pushes only as often as somebody could notice.
+RELAY_FLY_S = 5.0
+PUSH_PARKED_S = 10.0       # under the 15 s after which a phone shows the PC as idle
+PUSH_IDLE_S = 300.0        # no simulator, or it was left running on the ramp
+STILL_PARKED_S = 60.0
+STILL_IDLE_S = 1800.0
+_last_move = {"at": None, "since": 0.0}
+
+
+def telemetry_activity():
+    """(age of the last sample, seconds since the aircraft last moved ~100 m)."""
+    now = time.time()
+    with state_lock:
+        age = now - state["t"] if state.get("t") else 999
+        at = (round(state.get("lat") or 0, 3), round(state.get("lon") or 0, 3))
+        if at != _last_move["at"]:
+            _last_move.update(at=at, since=now)
+        return age, now - _last_move["since"]
+
+
+def relay_interval(age, still):
+    if age >= 5 or still >= STILL_IDLE_S:
+        return PUSH_IDLE_S
+    return PUSH_PARKED_S if still >= STILL_PARKED_S else RELAY_FLY_S
+
+
+def account_interval(viewers, still):
+    if still >= STILL_IDLE_S:
+        return PUSH_IDLE_S
+    if still >= STILL_PARKED_S:
+        return PUSH_PARKED_S
+    return ACCOUNT_WATCHED_S if viewers else ACCOUNT_FLY_S
+
+
+def push_backoff(failures, code):
+    """Seconds to wait after a failed push. 429 means the service is over its
+    limit, often until midnight UTC, so that wait grows to a quarter of an hour."""
+    doubled = 2 ** min(failures - 1, 8)
+    return min(900, 60 * doubled) if code == 429 else min(60, 5 * doubled)
+
+
 def relay_loop():
     last_config_read = 0.0
     cached = None
+    token = None
+    last_push = float("-inf")
+    failures = fail_code = 0
     traffic_cursor = {}
     last_traffic_push = 0.0
     while True:
@@ -934,14 +979,22 @@ def relay_loop():
         if not cached:
             time.sleep(3)
             continue
-        telemetry_age = 999
-        with state_lock:
-            telemetry_age = time.time() - state.get("t", 0) if state.get("t") else 999
+        if cached["token"] != token:
+            # A new pairing gets its first snapshot at once, simulator or not.
+            token, last_push, failures = cached["token"], float("-inf"), 0
+        telemetry_age, still = telemetry_activity()
+        gap = push_backoff(failures, fail_code) if failures else relay_interval(telemetry_age, still)
+        if time.monotonic() - last_push < gap:
+            time.sleep(1)
+            continue
+        last_push = time.monotonic()
         try:
             relay_post_json(cached["url"], cached["token"], "/api/ingest", relay_snapshot())
+            failures = 0
             with relay_lock:
                 relay_status.update(lastPushAt=int(time.time() * 1000), lastError="")
         except urllib.error.HTTPError as exc:
+            failures, fail_code = failures + 1, exc.code
             detail = ""
             try:
                 detail = exc.read(200).decode("utf-8", "replace")
@@ -959,12 +1012,13 @@ def relay_loop():
                     relay_status.update(configured=False, url="", code="", expiresAt=0,
                                         lastError="Pairing was rejected or revoked. Generate a new code in Settings.")
         except Exception as exc:
+            failures, fail_code = failures + 1, 0
             with relay_lock:
                 relay_status["lastError"] = str(exc)[:200]
         # The traffic list and its new trail samples go on their own, slower
         # cadence: the phone polls them every 15 s, so nothing is gained by
         # sending them with every telemetry snapshot.
-        if cached and telemetry_age < 60 and time.time() - last_traffic_push >= TRAFFIC_RELAY_EVERY_S:
+        if cached and not failures and telemetry_age < 60 and time.time() - last_traffic_push >= TRAFFIC_RELAY_EVERY_S:
             last_traffic_push = time.time()
             try:
                 batch = relay_traffic_batch(traffic_cursor)
@@ -980,7 +1034,7 @@ def relay_loop():
                 # cursor is unchanged, so the next push includes these samples.
                 with relay_lock:
                     relay_status["lastError"] = ("Traffic relay: %s" % str(exc))[:200]
-        time.sleep(2 if telemetry_age < 5 else 5)
+        time.sleep(1)
 
 
 # ── Stratos account: the bridge publishes the flight itself ────────
@@ -993,8 +1047,8 @@ def relay_loop():
 ACCOUNT_API = os.environ.get("STRATOS_ACCOUNT_API", "https://stratos-relay.jadhariri108.workers.dev").rstrip("/")
 ACCOUNT_ORIGINS = {"https://www.stratos-tracker.com", "https://stratos-tracker.com",
                    "https://stratos-tracker.pages.dev", "null"}
-ACCOUNT_FAST_S = 1.0       # someone is watching: one snapshot a second
-ACCOUNT_IDLE_S = 5.0       # nobody watching: enough for the public map and a late viewer
+ACCOUNT_WATCHED_S = 2.0    # someone is watching
+ACCOUNT_FLY_S = 5.0        # nobody watching: enough for the public map, the stream overlay and a late viewer
 ACCOUNT_TRACK_EVERY_S = 60.0
 account_lock = threading.Lock()
 account_status = {"linked": False, "username": "", "lastPushAt": 0, "lastError": "", "viewers": 0}
@@ -1097,13 +1151,22 @@ def account_loop():
     last_track = 0.0
     sent_track = ("", 0)
     viewers = 0
+    token = None
+    last_push = float("-inf")
+    failures = fail_code = 0
     while True:
         config = load_account()
-        with state_lock:
-            age = time.time() - state.get("t", 0) if state.get("t") else 999
+        age, still = telemetry_activity()
         if not config or age > 10:
             time.sleep(3)
             continue
+        if config["token"] != token:
+            token, last_push, failures = config["token"], float("-inf"), 0
+        gap = push_backoff(failures, fail_code) if failures else account_interval(viewers, still)
+        if time.monotonic() - last_push < gap:
+            time.sleep(1)
+            continue
+        last_push = time.monotonic()
         try:
             snapshot = account_snapshot()
             if snapshot:
@@ -1118,7 +1181,9 @@ def account_loop():
                 if key[1] > 1 and key != sent_track and due:
                     account_request(config["api"], "/api/live/track", track, config["token"], timeout=20)
                     last_track, sent_track = time.time(), key
+            failures = 0
         except urllib.error.HTTPError as exc:
+            failures, fail_code = failures + 1, exc.code
             if exc.code == 401:
                 # Signed out elsewhere or the session was revoked: stop, never retry a dead token.
                 log("The Stratos account signed this bridge out; sign in again on this PC to resume.")
@@ -1129,9 +1194,10 @@ def account_loop():
                 with account_lock:
                     account_status["lastError"] = "Account HTTP %s" % exc.code
         except Exception as exc:
+            failures, fail_code = failures + 1, 0
             with account_lock:
                 account_status["lastError"] = str(exc)[:200]
-        time.sleep(ACCOUNT_FAST_S if viewers else ACCOUNT_IDLE_S)
+        time.sleep(1)
 
 
 def account_link_allowed(origin, host, content_type, loopback):

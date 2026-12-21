@@ -217,3 +217,33 @@ test('accounts from before sign-up asked are asked once about Stratos traffic, a
   assert.equal((await run({ ...old, prefs: { publicLive: 1 } })).document.getElementById('share-ask'), null, 'already sharing');
   assert.equal((await run({ ...old, createdAt: 1797000000000 })).document.getElementById('share-ask'), null, 'chose at sign-up');
 });
+
+test('account: the page publisher slows down when nobody watches or the service refuses', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const keep = { EventSource: globalThis.EventSource, fetch: globalThis.fetch, location: globalThis.location };
+  let source; let sent = 0; let reply = { ok: true, viewers: 0 }; let status = 200;
+  globalThis.location = { protocol: 'file:', hostname: '' };
+  globalThis.EventSource = class extends EventTarget { constructor() { super(); source = this; } close() {} };
+  globalThis.fetch = async () => { sent += 1; return new Response(JSON.stringify(reply), { status, headers: { 'Content-Type': 'application/json' } }); };
+  const during = async seconds => {
+    sent = 0;
+    for (let i = 0; i < seconds; i += 1) {
+      const event = new Event('message');
+      event.data = JSON.stringify({ lat: 45, lon: -73, alt: 1000, gs: 200 });
+      source.dispatchEvent(event);
+      await new Promise(resolve => setImmediate(resolve));
+      t.mock.timers.tick(1000);
+    }
+    return sent;
+  };
+  try {
+    const { startPublisher } = await import('../app/js/account/live.js');
+    const stop = startPublisher('http://127.0.0.1:8765');
+    assert.equal(await during(60), 12, 'nobody watching: every five seconds');
+    reply = { ok: true, viewers: 1 };
+    assert.ok(await during(60) >= 28, 'watched: every two seconds');
+    status = 429;
+    assert.ok(await during(120) <= 3, 'refused: once a minute');
+    stop();
+  } finally { Object.assign(globalThis, keep); }
+});

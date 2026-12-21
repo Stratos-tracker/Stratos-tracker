@@ -11,7 +11,7 @@
 // Nothing is proxied or republished: the installer is served by whoever
 // published it, with its own digest and size in the manifest.
 
-const PLATFORMS = {
+export const PLATFORMS = {
   windows: /^Stratos-Setup\.exe$/i,
   'mac-arm64': /-mac-arm64\.dmg$/i,
   'mac-x64': /-mac-x64\.dmg$/i,

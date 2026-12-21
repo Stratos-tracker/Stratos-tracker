@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { PLATFORMS, resolveDownload } from '../api/download.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const OUT = path.join(ROOT, 'cloudflare', 'public');
@@ -43,7 +44,10 @@ tagPages(OUT, TAG, 'analytics.js"');
 const vc = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const toCf = src => src.replace(/\(\.\*\)/g, '*').replace(/:path\*/g, '*');
 fs.writeFileSync(path.join(OUT, '_headers'), (vc.headers || []).map(h => `${toCf(h.source)}\n${h.headers.map(x => `  ${x.key}: ${x.value}`).join('\n')}`).join('\n\n') + '\n');
+// The Download buttons are plain redirects, so they keep working when the API's daily request limit is used up.
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'app/releases.json'), 'utf8'));
 const redirects = [
+  ...Object.keys(PLATFORMS).map(p => [p, resolveDownload(manifest, p)]).filter(([, url]) => url).map(([p, url]) => `/download/${p} ${url} 302`),
   ...(vc.redirects || []).filter(r => !r.has).map(r => `${r.source} ${r.destination} ${r.permanent ? 301 : 302}`),
   ...(vc.rewrites || []).filter(r => !r.source.startsWith('/api/')).map(r => `${r.source} ${r.destination} 200`),
 ];

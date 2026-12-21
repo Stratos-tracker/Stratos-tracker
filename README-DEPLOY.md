@@ -155,7 +155,7 @@ One-time setup in the Cloudflare dashboard:
 
 With those secrets present the release workflow mirrors every installer before it writes the download table, so `app/releases.json` carries our URLs; without them it skips the step and the release still publishes with the release's own URLs. `scripts/check-release.mjs` accepts either source, and when the manifest names our host it fetches that URL and compares the byte count, so a manifest can never point at a file the host does not serve.
 
-`/api/download?p=<platform>` is what the site's buttons use: it reads the published manifest and answers `302` to whatever URL that entry carries, so moving the files is a manifest change, not a site change.
+The site's buttons use `/download/<platform>`: `cloudflare/build.mjs` writes one static `302` per platform from the published manifest, so downloads never depend on the API's daily request limit. A platform missing from the manifest falls through to `/api/download?p=<platform>`, which resolves it at request time. Either way, moving the files is a manifest change, not a site change.
 
 ### Automatic updates
 

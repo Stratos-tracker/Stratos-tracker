@@ -16,8 +16,8 @@ import * as api from './api.js';
 import { findBridge } from './live.js';
 import { pairingStatus } from '../bridge.js';
 
-const HEARTBEAT_MS = 30_000;
-const SEARCH_MS = 15_000;
+const HEARTBEAT_MS = 50_000; // the account forgets a PC after two minutes
+const SEARCH_MS = 30_000;
 const STATUS_ID = 'lan-status';
 const CHOICE_ID = 'lan-choice';
 

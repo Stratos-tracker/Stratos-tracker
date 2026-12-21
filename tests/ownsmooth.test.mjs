@@ -46,3 +46,10 @@ test('antimeridian and heading wrap take the short way', () => {
   assert.ok(h > 350 || h < 10, `turned through north: ${h}`);
   assert.equal(easeAngle(undefined, 45, 0.1), 45);
 });
+
+test('a slow remote feed may glide for longer than the local one', () => {
+  const s = { lat: 45, lon: -73, gs: 360, trk: 90, hdg: 90 };
+  const flown = maxS => distanceNm(s, smoothPosition(null, s, 10, 0.016, maxS));
+  assert.ok(Math.abs(flown(6) - 0.6) < 0.01);
+  assert.ok(Math.abs(flown(undefined) - MAX_PREDICT_S / 10) < 0.01);
+});

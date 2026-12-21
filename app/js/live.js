@@ -530,7 +530,6 @@ function startRelay() {
   relayClient = new RelayClient({
     url: relayConfig.url,
     token: relayConfig.token,
-    intervalMs: 3000,
     onState: state => {
       lastState = state;
       render();
@@ -763,6 +762,8 @@ function ensureMap() {
     // Nothing is plotted until the simulator reports a position.
     map.setTrack(mapTrack);
   }
+  // Away from the PC's network samples come seconds apart: keep the aircraft gliding between them.
+  map.options.predictS = bridgeSource ? undefined : 6;
   map.attach(host);
   return map;
 }
