@@ -1,72 +1,35 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.26",
+  "latestVersion": "2.4.27",
   "minimumSupportedVersion": "",
   "mandatory": false,
-  "releaseDate": "2026-12-15",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-Setup.exe",
-      "sha256": "90d51dc5ab9a73e98c5965aa917380de2929a318c39b9c886c1b1aa17bc9b11c",
-      "size": 120445166
-    },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-2.4.26-mac-arm64.dmg",
-      "sha256": "17b871704b44e3119a19ceda232089d1803db6cc20582cc720e101cbe9aaf4a1",
-      "size": 138697905
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-2.4.26-mac-x64.dmg",
-      "sha256": "7c3fb691df45874c1fbd47d87cb0eeb7781cf7f8243484f2f87ca15760a71336",
-      "size": 144129763
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.26/Stratos-2.4.26-linux-x64.AppImage",
-      "sha256": "bbea8811a21978d03e32d1cfdde63addeceba2e938dd397c7bfba620572dc63b",
-      "size": 161727676
-    }
-  },
-  "summary": "Stratos Pro is open, with a stream overlay for OBS, PIREP export, offline charts and flight alerts. The Flight Deck map can show every waypoint and all your past flights, and SimBrief's full flight plan reads inside the app.",
+  "releaseDate": "2026-12-21",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "Stratos now sends far less data to its online service, which should make sign-in, phone tracking and Pro more dependable. On busy days the service could reach its daily limit and stop until midnight UTC. Please update: the fix works once your PC has it.",
   "reason": "",
   "releaseNotes": [
-    "Stratos Pro: $4.99 a month or $39.99 a year. Pilots with an account from before 14 December get 25% off for 12 months with the code EARLYPILOT.",
-    "Stream overlay (Pro): a live flight card for OBS or any streaming app, from a private link.",
-    "Copy PIREP (Pro): one button in a logbook flight copies a pilot report ready for your virtual airline.",
-    "Offline charts (Pro): save an airport's charts in the EFB and open them without internet.",
-    "Flight alerts (Pro): top of descent, passing 10,000 ft and landed with your landing rate, even when Stratos is in the background.",
-    "WPT layer on the Flight Deck map: every waypoint in view, from your simulator's own nav data.",
-    "My flights layer: every flight in your logbook drawn on the map, the latest one highlighted.",
-    "The full SimBrief flight plan (OFP) now reads inside the EFB, with the PDF link next to it.",
-    "Password reset and email confirmation emails now arrive from Stratos.",
-    "Pilots who made their account before sign-up asked are asked once whether to show their aircraft on Stratos traffic.",
-    "Security: a password reset link could reach someone other than the account owner. It now only ever goes to the account's inbox.",
-    "Security: flight details from an imported file or a shared link can no longer run code in the logbook or share page.",
-    "Airports on the Flight Deck map are drawn as purple gears, larger for major airports."
+    "A PC with no simulator running now checks in with the online service every 5 minutes instead of every 5 seconds.",
+    "In flight, your phone and other devices get a new position every few seconds and the aircraft keeps gliding between them.",
+    "When the online service is busy, Stratos waits before trying again instead of asking non-stop.",
+    "The website's Download button keeps working even when the online service has reached its daily limit.",
+    "With the account page open on your PC, your flight was sent twice. It is now sent once.",
+    "Turning off live sharing on the account page now also stops the Stratos bridge on that PC from sharing your flight."
   ],
   "notes": {
-    "features": [
-      "Stratos Pro: $4.99 a month or $39.99 a year. Pilots with an account from before 14 December get 25% off for 12 months with the code EARLYPILOT.",
-      "Stream overlay (Pro): a live flight card for OBS or any streaming app, from a private link.",
-      "Copy PIREP (Pro): one button in a logbook flight copies a pilot report ready for your virtual airline.",
-      "Offline charts (Pro): save an airport's charts in the EFB and open them without internet.",
-      "Flight alerts (Pro): top of descent, passing 10,000 ft and landed with your landing rate, even when Stratos is in the background.",
-      "WPT layer on the Flight Deck map: every waypoint in view, from your simulator's own nav data.",
-      "My flights layer: every flight in your logbook drawn on the map, the latest one highlighted."
-    ],
+    "features": [],
     "improvements": [
-      "The full SimBrief flight plan (OFP) now reads inside the EFB, with the PDF link next to it.",
-      "Password reset and email confirmation emails now arrive from Stratos.",
-      "Pilots who made their account before sign-up asked are asked once whether to show their aircraft on Stratos traffic."
+      "A PC with no simulator running now checks in with the online service every 5 minutes instead of every 5 seconds.",
+      "In flight, your phone and other devices get a new position every few seconds and the aircraft keeps gliding between them.",
+      "When the online service is busy, Stratos waits before trying again instead of asking non-stop."
     ],
     "fixes": [
-      "Security: a password reset link could reach someone other than the account owner. It now only ever goes to the account's inbox.",
-      "Security: flight details from an imported file or a shared link can no longer run code in the logbook or share page."
+      "The website's Download button keeps working even when the online service has reached its daily limit.",
+      "With the account page open on your PC, your flight was sent twice. It is now sent once.",
+      "Turning off live sharing on the account page now also stops the Stratos bridge on that PC from sharing your flight."
     ],
     "performance": [],
-    "ui": [
-      "Airports on the Flight Deck map are drawn as purple gears, larger for major airports."
-    ],
+    "ui": [],
     "compatibility": [],
     "other": []
   }

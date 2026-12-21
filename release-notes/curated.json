@@ -1,4 +1,24 @@
 {
+  "2.4.27": {
+    "summary": "Stratos now sends far less data to its online service, which should make sign-in, phone tracking and Pro more dependable. On busy days the service could reach its daily limit and stop until midnight UTC. Please update: the fix works once your PC has it.",
+    "changelog": {
+      "features": [],
+      "improvements": [
+        "A PC with no simulator running now checks in with the online service every 5 minutes instead of every 5 seconds.",
+        "In flight, your phone and other devices get a new position every few seconds and the aircraft keeps gliding between them.",
+        "When the online service is busy, Stratos waits before trying again instead of asking non-stop."
+      ],
+      "fixes": [
+        "The website's Download button keeps working even when the online service has reached its daily limit.",
+        "With the account page open on your PC, your flight was sent twice. It is now sent once.",
+        "Turning off live sharing on the account page now also stops the Stratos bridge on that PC from sharing your flight."
+      ],
+      "performance": [],
+      "ui": [],
+      "compatibility": [],
+      "other": []
+    }
+  },
   "2.4.26": {
     "summary": "Stratos Pro is open, with a stream overlay for OBS, PIREP export, offline charts and flight alerts. The Flight Deck map can show every waypoint and all your past flights, and SimBrief's full flight plan reads inside the app.",
     "changelog": {
@@ -420,22 +440,6 @@
       "ui": [
         "The top-bar Go Premium button is gone. Stratos is free, and a Support Stratos button appears only when a support page is set."
       ],
-      "compatibility": [],
-      "other": []
-    }
-  },
-  "2.2.9": {
-    "summary": "Website downloads always lead to an installer, and search results go to the Stratos homepage.",
-    "changelog": {
-      "features": [],
-      "improvements": [
-        "Searching for Stratos now leads to the homepage instead of inner app pages or an old preview address."
-      ],
-      "fixes": [
-        "The website's macOS download links work again: when a release has no build for a platform, the newest one that does is offered."
-      ],
-      "performance": [],
-      "ui": [],
       "compatibility": [],
       "other": []
     }
