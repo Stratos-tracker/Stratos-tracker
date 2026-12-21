@@ -4,8 +4,29 @@
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-21",
-  "downloadUrl": "",
-  "downloads": {},
+  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-Setup.exe",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-Setup.exe",
+      "sha256": "9f724396556eadf0b445d583a15c846ffa0e67bd604df1e1303dbcb4194aca05",
+      "size": 120446854
+    },
+    "mac-arm64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-2.4.27-mac-arm64.dmg",
+      "sha256": "6fb8d4f045e73f4ca9692a51cc64c3838b86da04fa69cc6fe0318ef6f78a8733",
+      "size": 138698036
+    },
+    "mac-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-2.4.27-mac-x64.dmg",
+      "sha256": "deaf54b4a4b6d87182a1d6af7b0453dc97d3cc75b61dfda79ec56a42ab590431",
+      "size": 144125270
+    },
+    "linux-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-2.4.27-linux-x64.AppImage",
+      "sha256": "3c350d37ce6ced9d63e6ec4dc04bea8773f790cd1e92fb6a382c178cd680f967",
+      "size": 161731720
+    }
+  },
   "summary": "Stratos now sends far less data to its online service, which should make sign-in, phone tracking and Pro more dependable. On busy days the service could reach its daily limit and stop until midnight UTC. Please update: the fix works once your PC has it.",
   "reason": "",
   "releaseNotes": [
