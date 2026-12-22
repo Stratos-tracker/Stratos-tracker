@@ -26,6 +26,28 @@
       ],
       "compatibility": [],
       "other": []
+    },
+    "downloads": {
+      "windows": {
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-Setup.exe",
+        "sha256": "a5d0bee8efcd9d5e229e75973ede2f1ea03d771b1af30ef7baa1b4b9566a1c2a",
+        "size": 120437358
+      },
+      "mac-arm64": {
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-mac-arm64.dmg",
+        "sha256": "c7720d1461d7997a8b6b708ba0617f1cdbce9cb1f1c314232c7a9d1e548a6742",
+        "size": 138642635
+      },
+      "mac-x64": {
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-mac-x64.dmg",
+        "sha256": "6a87265ba6b604daef50f3c3eea81c301659a3eb1e1f0ec46d446a1b33a869ec",
+        "size": 144093658
+      },
+      "linux-x64": {
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-linux-x64.AppImage",
+        "sha256": "06f365fdc4318d67163800a67e04934af9c6d3790e268ac3946fa8f3fa729536",
+        "size": 161713991
+      }
     }
   },
   "releases": [
@@ -53,6 +75,28 @@
         ],
         "compatibility": [],
         "other": []
+      },
+      "downloads": {
+        "windows": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-Setup.exe",
+          "sha256": "a5d0bee8efcd9d5e229e75973ede2f1ea03d771b1af30ef7baa1b4b9566a1c2a",
+          "size": 120437358
+        },
+        "mac-arm64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-mac-arm64.dmg",
+          "sha256": "c7720d1461d7997a8b6b708ba0617f1cdbce9cb1f1c314232c7a9d1e548a6742",
+          "size": 138642635
+        },
+        "mac-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-mac-x64.dmg",
+          "sha256": "6a87265ba6b604daef50f3c3eea81c301659a3eb1e1f0ec46d446a1b33a869ec",
+          "size": 144093658
+        },
+        "linux-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-linux-x64.AppImage",
+          "sha256": "06f365fdc4318d67163800a67e04934af9c6d3790e268ac3946fa8f3fa729536",
+          "size": 161713991
+        }
       }
     },
     {
