@@ -5,7 +5,7 @@ import { searchPlaces } from '../lib/planner.js';
 import { esc, fmtDate, statusDot, tag } from '../ui.js';
 
 let directoryCache = null;
-let directorySource = 'Bundled OurAirports snapshot';
+let directorySource = 'OurAirports';
 
 export function bundledDirectory() {
   return BUNDLED_AIRPORTS.map(airport => ({ ...airport, source: 'bundled' }));
@@ -41,7 +41,7 @@ export async function loadDirectory(bridgeBase) {
               source: 'bridge',
             });
           }
-          directorySource = `Bridge airport database (${rows.length.toLocaleString()} airports)`;
+          directorySource = 'OurAirports, worldwide';
         }
       }
     } catch (_) {

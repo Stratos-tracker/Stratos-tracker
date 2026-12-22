@@ -140,8 +140,8 @@ export async function mount(root, ctx) {
               <dt>Elevation</dt><dd>${num(airport.elev)} ft</dd>
               <dt>Position</dt><dd>${Number(airport.lat).toFixed(5)}, ${Number(airport.lon).toFixed(5)}</dd>
               <dt>Runways</dt><dd>${runways.length}</dd>
-              <dt>Data source</dt><dd>${esc(airport.source === 'bridge' ? 'Bridge (OurAirports)' : 'Bundled OurAirports snapshot')}</dd>
-            </dl>` : '<div class="notice warn">This code is not in the current airport directory. It may still exist; connect the bridge to search the full worldwide database.</div>'}
+              <dt>Data source</dt><dd>${esc(airport.source === 'bridge' ? 'OurAirports, worldwide' : 'OurAirports, main airports')}</dd>
+            </dl>` : '<div class="notice warn">Airport not found. Open Stratos on your PC to search every airport.</div>'}
             <div class="map-wrap preview" style="margin-top:12px"><canvas id="airport-map" aria-label="Airport location"></canvas></div>
           </div>
 
@@ -180,7 +180,7 @@ export async function mount(root, ctx) {
               <a class="btn small ghost" href="https://ourairports.com/airports/${encodeURIComponent(selected)}/" target="_blank" rel="noopener">OurAirports ↗</a>
               <a class="btn small ghost" href="https://www.airnav.com/airport/${encodeURIComponent(selected)}" target="_blank" rel="noopener">AirNav ↗</a>
             </div>
-            <p class="help" style="margin-top:10px">Official terminal procedures open in the integrated Charts viewer. Reference links above open outside Stratos; licensed providers such as Jeppesen are never bundled.</p>
+            <p class="help" style="margin-top:10px">Charts open inside Stratos. The links above open in your browser.</p>
           </div>
 
           <div class="notice"><div><strong>Data notes.</strong><br>OurAirports is public domain (CC0). Runway headings are derived from designators unless the bridge supplies threshold coordinates. Weather is NOAA public-domain data and can be unavailable.</div></div>

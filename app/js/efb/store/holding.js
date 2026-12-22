@@ -76,8 +76,8 @@ export async function mount(root) {
           <path d="${racetrack}" fill="none" stroke="#ff9f0a" stroke-width="4" stroke-linejoin="round"/>
           <path d="M0,${L}V6" stroke="#ff9f0a" stroke-width="6"/>
           <path d="m-9,${L / 2 + 8} 9,-14 9,14" fill="none" stroke="#ff9f0a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <line x1="${from[0]}" y1="${from[1]}" x2="0" y2="0" stroke="#22d3ee" stroke-width="3" stroke-dasharray="8 7"/>
-          <circle cx="${from[0]}" cy="${from[1]}" r="7" fill="#22d3ee"/>
+          <line x1="${from[0]}" y1="${from[1]}" x2="0" y2="0" stroke="#e58ae0" stroke-width="3" stroke-dasharray="8 7"/>
+          <circle cx="${from[0]}" cy="${from[1]}" r="7" fill="#e58ae0"/>
         </g>
         <circle r="8" fill="#fff" stroke="#000" stroke-width="2"/>
         <text y="182" text-anchor="middle" class="sa-t">FIX · inbound ${pad(s.course)}° · you are on ${pad(s.heading)}°</text>

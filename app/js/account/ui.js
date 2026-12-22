@@ -19,14 +19,6 @@ export function $$(selector, root = document) {
   return root ? [...root.querySelectorAll(selector)] : [];
 }
 
-const ICON = {
-  plane: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 15.5v-1.8l-7.6-4.4V4.6a1.4 1.4 0 0 0-2.8 0v4.7L3 13.7v1.8l7.6-2.3v4.2l-2.2 1.5v1.4l3.6-1 3.6 1v-1.4l-2.2-1.5v-4.2z"/></svg>',
-};
-
-export function brandMark() {
-  return ICON.plane;
-}
-
 /** A message with an optional one link, assembled as nodes so nothing is parsed. */
 export function showAlert(element, kind, message, link) {
   if (!element) return;

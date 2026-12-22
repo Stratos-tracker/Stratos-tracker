@@ -118,7 +118,7 @@ export async function mount(root, ctx) {
       ${frequencies.length
         ? `<dl class="e-kv">${frequencies.map(item => `<dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd>`).join('')}</dl>
            <div class="e-small e-faint" style="margin-top:8px">From the bridge airport database. Always confirm against the current AIP.</div>`
-        : `<div class="e-small e-muted">No frequencies are available for this airport in the directory. They are not invented here.</div>`}
+        : `<div class="e-small e-muted">No frequencies listed for this airport.</div>`}
     </div>`;
   }
 
@@ -147,7 +147,7 @@ export async function mount(root, ctx) {
     else if (!ils.simulatorNavData) content = '<div class="e-small e-muted">No X-Plane nav data on this PC · ILS needs X-Plane 11 or 12</div>';
     else if (!rows.length) content = `<div class="e-small e-muted">The navigation data lists no ILS or localizer at ${esc(icao)}.</div>`;
     else content = `<table class="e-table"><thead><tr><th>Rwy</th><th>Type</th><th>Ident</th><th>Freq</th><th>Course</th><th>GS</th><th>DME</th></tr></thead><tbody>
-        ${rows.map(row => `<tr${row.runway === planned ? ' style="background:rgba(34,211,238,.10)"' : ''}>
+        ${rows.map(row => `<tr${row.runway === planned ? ' style="background:rgba(229,138,224,.10)"' : ''}>
           <td><b>${esc(row.runway)}</b>${row.runway === planned ? ' <span class="e-badge accent">plan</span>' : ''}</td>
           <td>${esc(String(row.type).replace(/^ILS CAT /, 'CAT '))}</td><td><b>${esc(row.ident)}</b></td>
           <td>${esc(Number(row.freqMHz).toFixed(2))}</td>
@@ -192,7 +192,7 @@ export async function mount(root, ctx) {
     if (ground && groundCode === airport.id) return;
     if (ground) { ground.destroy(); ground = null; }
     groundCode = airport.id;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--efb-accent').trim() || '#22d3ee';
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--efb-accent').trim() || '#e58ae0';
     ground = new GroundChart(host, { airport, runway: planRunway(), accent });
     if (lastTelemetry) ground.setPosition(lastTelemetry);
   }
@@ -215,7 +215,7 @@ export async function mount(root, ctx) {
     }
     if (!airport) {
       ensureGround();
-      body.innerHTML = `<div class="e-empty"><b>Search for an airport</b><p>The directory covers the bundled snapshot and, with the bridge running, the world.</p></div>`;
+      body.innerHTML = `<div class="e-empty"><b>Search for an airport</b><p>Open Stratos on your PC to search every airport.</p></div>`;
       return;
     }
     ctx.setSubtitle(airport.name || airport.id);

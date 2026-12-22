@@ -15,7 +15,7 @@
 .discover .cat {
   position: relative; text-align: left; cursor: pointer;
   display: flex; flex-direction: column; gap: 6px;
-  padding: 13px 14px 14px; border-radius: 12px;
+  padding: 13px 14px 14px; border-radius: 8px;
   background: var(--ui); border: 1px solid var(--line);
   color: var(--txt); font: inherit;
   transition: border-color .14s ease, background-color .14s ease, transform .14s ease;
@@ -23,7 +23,7 @@
 .discover .cat:hover { border-color: color-mix(in srgb, var(--acc) 45%, var(--line)); transform: translateY(-1px); }
 .discover .cat:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .discover .cat .cat-icon {
-  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
   background: color-mix(in srgb, var(--acc) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--acc) 24%, transparent);
   color: var(--acc);
@@ -59,17 +59,17 @@
 }
 .discover .chip:hover { color: var(--txt); border-color: color-mix(in srgb, var(--acc) 40%, var(--line)); }
 .discover .chip[aria-pressed="true"] {
-  color: #04212b; background: var(--acc); border-color: var(--acc);
+  color: var(--sel-txt); background: var(--sel); border-color: var(--sel-line);
 }
 .discover .input, .discover select {
-  height: 36px; padding: 0 10px; border-radius: 9px;
+  height: 36px; padding: 0 10px; border-radius: 6px;
   background: var(--ui2); border: 1px solid var(--line); color: var(--txt);
   font: inherit; font-size: 12.5px;
 }
 .discover .input::placeholder { color: var(--mut); }
 .discover .find-row { display: flex; align-items: flex-end; gap: 8px; grid-column: 1 / -1; }
 .discover .btn.primary {
-  background: var(--acc); border-color: transparent; color: #04212b;
+  background: var(--pri); border-color: transparent; color: var(--on-pri);
   font-weight: 750; min-height: 40px; padding: 0 22px; font-size: 13px;
 }
 .discover .btn.primary:hover { filter: brightness(1.06); }
@@ -89,7 +89,7 @@
 .discover .route-list { display: flex; flex-direction: column; gap: 10px; }
 
 .discover .route-card {
-  padding: 14px 16px; border-radius: 12px;
+  padding: 14px 16px; border-radius: 8px;
   background: var(--ui); border: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 10px;
   cursor: pointer; transition: border-color .14s ease, background-color .14s ease;
@@ -112,7 +112,7 @@
 .discover .route-track .arrow { color: var(--mut); }
 .discover .route-track .name { color: var(--mut); }
 .discover .route-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.discover .route-metrics div { background: var(--ui2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; min-width: 0; }
+.discover .route-metrics div { background: var(--ui2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; min-width: 0; }
 .discover .route-metrics b { display: block; font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .discover .route-metrics span { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
 .discover .route-why { font-size: 12.5px; line-height: 1.55; color: #b9c9d8; }
@@ -126,7 +126,7 @@
 
 .discover .map-panel {
   position: sticky; top: calc(var(--shell-bar) + 12px);
-  border-radius: 12px; overflow: hidden;
+  border-radius: 8px; overflow: hidden;
   border: 1px solid var(--line); background: var(--ui);
   display: flex; flex-direction: column;
 }
@@ -137,7 +137,7 @@
 .discover .map-meta .legend { display: flex; gap: 10px; margin-top: 4px; }
 .discover .map-meta .legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); display: inline-block; margin-right: 4px; }
 
-.discover .notice { border-radius: 10px; }
+.discover .notice { border-radius: 8px; }
 .discover .notice ul { margin: 4px 0 0 16px; padding: 0; }
 .discover .notice li { margin: 2px 0; }
 
@@ -165,7 +165,7 @@
   display: block;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--ui);
   color: var(--txt);
   text-decoration: none;
@@ -183,7 +183,6 @@
 }
 
 /* One neutral icon style for every flight type; only the selected card gets the accent. */
-.discover .cat .cat-icon { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); color: #b9c3ce; border-radius: 7px; }
-.discover .cat[aria-pressed="true"] .cat-icon { color: #4c9bff; border-color: rgba(76, 155, 255, .4); background: rgba(76, 155, 255, .1); }
-.discover .cat, .discover .cat[aria-pressed="true"] { --acc: #4c9bff; }
+.discover .cat .cat-icon { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); color: #b9c3ce; border-radius: 6px; }
+.discover .cat[aria-pressed="true"] .cat-icon { color: var(--acc); border-color: var(--sel-line); background: var(--sel); }
 .discover .cat:hover { transform: none; }

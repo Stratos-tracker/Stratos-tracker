@@ -24,7 +24,7 @@ function fmtClock(stamp) {
 }
 
 export class Track3DView {
-  constructor(canvas, tip, { accent = '#22d3ee', leftTilt = true, ownMarker = false } = {}) {
+  constructor(canvas, tip, { accent = '#e58ae0', leftTilt = true, ownMarker = false } = {}) {
     this.canvas = canvas;
     this.tip = tip;
     this.track = [];
@@ -213,7 +213,7 @@ export class Track3DView {
     const every = Math.max(1, Math.round(projection.points.length / 18));
     ctx.setLineDash([3, 4]);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(34, 211, 238, .22)';
+    ctx.strokeStyle = 'rgba(229, 138, 224, .22)';
     projection.points.forEach((point, index) => {
       if (index % every !== 0 || index === projection.points.length - 1) return;
       const ground = toScreen(point.lat, point.lon, minAlt);
@@ -300,7 +300,7 @@ export class Track3DView {
     ctx.strokeStyle = this.accent;
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(end.x, end.y, 5.5, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(34, 211, 238, .35)';
+    ctx.fillStyle = 'rgba(229, 138, 224, .35)';
     ctx.beginPath(); ctx.arc(end.x, end.y, 2.4, 0, Math.PI * 2); ctx.fill();
 
     // Recorded samples: a dot when the recording is short enough to read.

@@ -8,7 +8,7 @@
 import * as api from './api.js';
 import {
   $, $$, showAlert, hideAlert, setBusy, safeNext, guard, goTo,
-  passwordScore, strengthLabel, brandMark,
+  passwordScore, strengthLabel,
 } from './ui.js';
 
 const page = document.body.dataset.auth || '';
@@ -18,7 +18,6 @@ const continueLink = $('#auth-continue');
 const form = $('#auth-form');
 const submit = $('#submit');
 
-for (const slot of $$('[data-brand-mark]')) slot.innerHTML = brandMark();
 
 function fail(message) {
   if (errorBox) showAlert(errorBox, 'bad', message);

@@ -79,7 +79,7 @@ function renderCategories() {
   if (!host) return;
   host.innerHTML = CATEGORIES.map(category => `
     <button class="cat" type="button" data-category="${esc(category.id)}"
-      aria-pressed="${category.id === state.category}" style="--acc:${esc(category.accent)}">
+      aria-pressed="${category.id === state.category}">
       <span class="cat-icon"><svg viewBox="0 0 24 24">${category.icon}</svg></span>
       <b>${esc(category.label)}</b>
       <small>${esc(category.blurb)}</small>

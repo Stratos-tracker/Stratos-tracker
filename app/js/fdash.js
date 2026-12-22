@@ -26,22 +26,22 @@ const CSS = `
 #fdash .fd-sp{flex:1}
 #fdash .fd-x{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(8,14,30,.45);color:#e6eef8;font:600 13px 'Inter',var(--s-font,system-ui);cursor:pointer;backdrop-filter:blur(10px)}
 #fdash .fd-x:hover{background:rgba(255,255,255,.12)}
-#fdash .fd-x:focus-visible{outline:2px solid #7cc8ff;outline-offset:2px}
+#fdash .fd-x:focus-visible{outline:2px solid #e58ae0;outline-offset:2px}
 #fdash .fd-x kbd{font:600 11px var(--s-font-mono,monospace);padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.12)}
 #fdash .fd-hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:end;gap:clamp(16px,3vw,48px);min-height:0}
 #fdash .fd-lbl{display:block;font-size:12px;font-weight:700;letter-spacing:.2em;color:rgba(214,229,247,.66);text-transform:uppercase;margin-bottom:6px}
 #fdash .fd-clock{font-size:clamp(64px,11vw,176px);font-weight:200;line-height:.92;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #fdash .fd-clock small{font-size:.36em;font-weight:300;color:rgba(214,229,247,.7);margin-left:.12em}
-#fdash .fd-clock em{font-style:normal;font-size:.3em;font-weight:600;color:#7cc8ff;margin-left:.15em;letter-spacing:.04em}
+#fdash .fd-clock em{font-style:normal;font-size:.3em;font-weight:600;color:#e58ae0;margin-left:.15em;letter-spacing:.04em}
 #fdash .fd-date{margin-top:12px;font-size:clamp(15px,1.6vw,22px);font-weight:500;letter-spacing:.08em;color:rgba(230,239,250,.86)}
 #fdash .fd-over{display:flex;align-items:center;gap:14px;margin-top:clamp(14px,2.2vh,26px);min-width:0}
-#fdash .fd-over svg{width:clamp(30px,2.6vw,40px);height:auto;flex:0 0 auto;color:#7cc8ff}
+#fdash .fd-over svg{width:clamp(30px,2.6vw,40px);height:auto;flex:0 0 auto;color:#e58ae0}
 #fdash .fd-over>div{min-width:0}
 #fdash .fd-over .fd-lbl{margin-bottom:2px}
 #fdash .fd-over b{display:block;font-size:clamp(22px,2.6vw,38px);font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fdash .fd-over span[data-k]{display:block;font-size:clamp(13px,1.2vw,16px);color:rgba(214,229,247,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fdash .fd-eta{justify-self:end;text-align:right}
-#fdash .fd-eta .fd-big{font-size:clamp(44px,6.4vw,104px);font-weight:300;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#bfe6ff,#5fb6f5);-webkit-background-clip:text;background-clip:text;color:transparent}
+#fdash .fd-eta .fd-big{font-size:clamp(44px,6.4vw,104px);font-weight:300;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#fff}
 #fdash .fd-eta .fd-big em{font-style:normal;font-size:.4em;font-weight:600;margin-left:.1em}
 #fdash .fd-eta p{margin:10px 0 0;font-size:clamp(13px,1.3vw,17px);color:rgba(225,236,250,.8);font-variant-numeric:tabular-nums}
 #fdash .fd-eta p b{color:#fff;font-weight:600}
@@ -67,7 +67,7 @@ const CSS = `
 #fdash .fd-plane{transition:transform 1s linear}
 /* Theme toggle: the icon of the current theme, a moon on black and a sun on white. */
 #fdash .fd-theme{position:relative;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
-#fdash .fd-theme:focus-visible{outline:2px solid #7cc8ff;outline-offset:2px}
+#fdash .fd-theme:focus-visible{outline:2px solid #e58ae0;outline-offset:2px}
 #fdash .fd-theme img{position:absolute;inset:6px;width:36px;height:36px;transition:transform .55s cubic-bezier(.3,1.4,.5,1),opacity .35s ease}
 #fdash .fd-theme .fd-i-sun{opacity:0;transform:rotate(-120deg) scale(.3)}
 #fdash.fd-light .fd-theme .fd-i-moon{opacity:0;transform:rotate(120deg) scale(.3)}
@@ -85,8 +85,8 @@ const CSS = `
 #fdash.fd-light::after{opacity:0}
 #fdash.fd-light .fd-mark{background:#0d1726}
 #fdash.fd-light .fd-id span,#fdash.fd-light .fd-lbl,#fdash.fd-light .fd-clock small,#fdash.fd-light .fd-date,#fdash.fd-light .fd-over span[data-k],#fdash.fd-light .fd-eta p,#fdash.fd-light .fd-end span,#fdash.fd-light .fd-mid span,#fdash.fd-light .fd-card .fd-v em,#fdash.fd-light .fd-card .fd-s,#fdash.fd-light .fd-ico{color:rgba(13,23,38,.62)}
-#fdash.fd-light .fd-clock em,#fdash.fd-light .fd-over svg{color:#1d6fd8}
-#fdash.fd-light .fd-eta .fd-big{background-image:linear-gradient(180deg,#2f86ea,#0b4fa8)}
+#fdash.fd-light .fd-clock em,#fdash.fd-light .fd-over svg{color:#96288f}
+#fdash.fd-light .fd-eta .fd-big{color:#0d1726}
 #fdash.fd-light .fd-eta p b{color:#0d1726}
 #fdash.fd-light .fd-live{background:rgba(22,163,74,.1);color:#15803d;border-color:rgba(22,163,74,.35)}
 #fdash.fd-light .fd-x{border-color:rgba(13,23,38,.16);background:rgba(255,255,255,.75);color:#0d1726}
@@ -141,13 +141,12 @@ function build() {
     <div class="fd-eta"><span class="fd-lbl">Estimated arrival</span><div class="fd-big" data-k="eta">--:--</div><p data-k="etaSub"></p></div></section>
   <section class="fd-route" aria-label="Route progress">
     <svg viewBox="0 0 1000 200" role="img" aria-label="Progress along the route" data-k="routeSvg">
-      <defs><linearGradient id="fdProg" x1="0" x2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#67e8f9"/></linearGradient>
-        <filter id="fdGlow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+      <defs><filter id="fdGlow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>
       <path d="M40 180 Q500 -10 960 180" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
-      <path data-k="glow" d="M40 180 Q500 -10 960 180" pathLength="100" fill="none" stroke="#5fb6f5" stroke-width="10" stroke-linecap="round" filter="url(#fdGlow)" opacity=".55" stroke-dasharray="0 100"/>
-      <path data-k="prog" d="M40 180 Q500 -10 960 180" pathLength="100" fill="none" stroke="url(#fdProg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 100"/>
-      <circle cx="40" cy="180" r="7" fill="#3b82f6"/><circle cx="960" cy="180" r="7" fill="none" stroke="#e2ecf7" stroke-width="2.5"/>
-      <g class="fd-plane" data-k="plane"><circle r="20" fill="rgba(103,232,249,.16)"/><path d="M0-15 2.2-4.5 13 2v3L2.2 2.4 1.5 10 5 12.6V15L0 13.6-5 15v-2.4L-1.5 10-2.2 2.4-13 5V2l10.8-6.5z" fill="#fff" transform="rotate(90)"/></g>
+      <path data-k="glow" d="M40 180 Q500 -10 960 180" pathLength="100" fill="none" stroke="#e58ae0" stroke-width="10" stroke-linecap="round" filter="url(#fdGlow)" opacity=".55" stroke-dasharray="0 100"/>
+      <path data-k="prog" d="M40 180 Q500 -10 960 180" pathLength="100" fill="none" stroke="#e58ae0" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 100"/>
+      <circle cx="40" cy="180" r="7" fill="#e58ae0"/><circle cx="960" cy="180" r="7" fill="none" stroke="#e2ecf7" stroke-width="2.5"/>
+      <g class="fd-plane" data-k="plane"><circle r="20" fill="rgba(229,138,224,.16)"/><path d="M0-15 2.2-4.5 13 2v3L2.2 2.4 1.5 10 5 12.6V15L0 13.6-5 15v-2.4L-1.5 10-2.2 2.4-13 5V2l10.8-6.5z" fill="#fff" transform="rotate(90)"/></g>
     </svg>
     <div class="fd-ends"><div class="fd-end"><b data-k="dep">—</b><span data-k="depName"></span></div>
       <div class="fd-mid"><b data-k="pct">—</b><span data-k="nm"></span></div>

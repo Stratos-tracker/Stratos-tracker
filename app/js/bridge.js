@@ -354,7 +354,7 @@ export class RelayClient {
       this.onState(state);
       this.onStatus({
         state: state.waiting ? 'waiting' : state.stale ? 'stale' : 'connected',
-        detail: state.stale ? 'The desktop has not sent new telemetry recently.' : '',
+        detail: state.stale ? 'Your PC has not sent anything recently.' : '',
       });
     } catch (error) {
       this.failures++;

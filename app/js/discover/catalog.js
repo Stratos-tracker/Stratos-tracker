@@ -18,43 +18,43 @@ const ICON = {
 
 export const CATEGORIES = [
   {
-    id: 'scenic', label: 'Scenic', accent: '#38bdf8', icon: ICON.scenic,
+    id: 'scenic', label: 'Scenic', icon: ICON.scenic,
     blurb: 'Mountains, coastlines, islands, fjords and the views worth the detour.',
   },
   {
-    id: 'storm', label: 'Weather Practice', accent: '#a78bfa', icon: ICON.storm,
+    id: 'storm', label: 'Weather Practice', icon: ICON.storm,
     blurb: 'Dramatic weather. Simulated scenarios, never a real storm report.',
   },
   {
-    id: 'challenging', label: 'Challenging', accent: '#fb7185', icon: ICON.challenging,
+    id: 'challenging', label: 'Challenging', icon: ICON.challenging,
     blurb: 'High-elevation fields, short runways and terrain that asks for care.',
   },
   {
-    id: 'islands', label: 'Island Hopping', accent: '#34d399', icon: ICON.islands,
+    id: 'islands', label: 'Island Hopping', icon: ICON.islands,
     blurb: 'Island chains, coastal strips and several short legs in one sitting.',
   },
   {
-    id: 'mountain', label: 'Mountain Flying', accent: '#f6c453', icon: ICON.mountain,
+    id: 'mountain', label: 'Mountain Flying', icon: ICON.mountain,
     blurb: 'Routes that genuinely cross mountain country, with elevated destinations.',
   },
   {
-    id: 'longhaul', label: 'Long Haul', accent: '#60a5fa', icon: ICON.longhaul,
+    id: 'longhaul', label: 'Long Haul', icon: ICON.longhaul,
     blurb: 'Longer legs for airliners and sessions that last an evening.',
   },
   {
-    id: 'short', label: 'Short Sectors', accent: '#22d3ee', icon: ICON.short,
+    id: 'short', label: 'Short Sectors', icon: ICON.short,
     blurb: 'Quick, interesting flights that fit into a spare hour.',
   },
   {
-    id: 'bush', label: 'Bush Flying', accent: '#a3e635', icon: ICON.bush,
+    id: 'bush', label: 'Bush Flying', icon: ICON.bush,
     blurb: 'Short strips and remote fields, limited to airports with real runway data.',
   },
   {
-    id: 'night', label: 'Night Flight', accent: '#818cf8', icon: ICON.night,
+    id: 'night', label: 'Night Flight', icon: ICON.night,
     blurb: 'Evening departures into city lights. Scenery quality varies by sim.',
   },
   {
-    id: 'random', label: 'Random Route', accent: '#f472b6', icon: ICON.random,
+    id: 'random', label: 'Random Route', icon: ICON.random,
     blurb: 'A different route each time, from any category.',
   },
 ];

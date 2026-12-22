@@ -43,28 +43,28 @@ const CSS = `
 .su-backdrop{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
   padding:24px;background:rgba(3,7,12,.68);backdrop-filter:blur(3px)}
 .su-modal{width:min(620px,100%);max-height:min(86vh,780px);overflow:auto;box-sizing:border-box;
-  background:#0b1621;color:#e7eef7;border:1px solid rgba(122,160,205,.22);border-radius:16px;
-  box-shadow:0 28px 70px rgba(0,0,0,.55);font-family:"Bahnschrift","Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+  background:#131d27;color:#e7eef7;border:1px solid rgba(138,154,168,.22);border-radius:10px;
+  box-shadow:0 28px 70px rgba(0,0,0,.55);font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
 .su-head{padding:22px 24px 0}
 .su-eyebrow{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.16em;
   text-transform:uppercase;color:#7f95ab}
-.su-eyebrow i{width:7px;height:7px;border-radius:50%;background:#4d9fe8;flex:0 0 auto}
+.su-eyebrow i{width:7px;height:7px;border-radius:50%;background:#e58ae0;flex:0 0 auto}
 .su-eyebrow.is-important i{background:#e9c05e}
 .su-eyebrow.is-critical i{background:#f0736a}
 .su-modal h2{margin:8px 0 6px;font-size:22px;letter-spacing:.005em;line-height:1.2}
 .su-sub{margin:0;color:#9db0c3;font-size:13px;line-height:1.55}
 .su-versions{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:14px 16px;
-  background:rgba(255,255,255,.035);border:1px solid rgba(122,160,205,.14);border-radius:12px}
+  background:rgba(255,255,255,.035);border:1px solid rgba(138,154,168,.14);border-radius:8px}
 .su-version{display:flex;flex-direction:column;gap:2px;min-width:0}
 .su-version span{font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7f95ab}
 .su-version b{font-size:17px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
-.su-version.is-new b{color:#6fb6f5}
+.su-version.is-new b{color:#e58ae0}
 .su-arrow{flex:0 0 auto;color:#61748a;font-size:15px}
 .su-meta{margin-left:auto;text-align:right;font-size:11px;color:#8397ac;line-height:1.5}
 .su-meta b{display:block;color:#e7eef7;font-size:11.5px}
 .su-severity{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:3px 9px;border-radius:999px;
   font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  border:1px solid rgba(122,160,205,.24);color:#9db0c3}
+  border:1px solid rgba(138,154,168,.24);color:#9db0c3}
 .su-severity.is-important{color:#e9c05e;border-color:rgba(233,192,94,.34);background:rgba(233,192,94,.08)}
 .su-severity.is-critical{color:#f0736a;border-color:rgba(240,115,106,.36);background:rgba(240,115,106,.08)}
 .su-reason{margin:14px 0 0;padding:11px 13px;border-left:2px solid #f0736a;background:rgba(240,115,106,.07);
@@ -74,39 +74,39 @@ const CSS = `
 .su-group h3{margin:0 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#7f95ab}
 .su-group ul{margin:0;padding:0;list-style:none}
 .su-group li{position:relative;padding:3px 0 3px 15px;font-size:12.5px;line-height:1.55;color:#c3d1df}
-.su-group li::before{content:"";position:absolute;left:2px;top:11px;width:4px;height:4px;border-radius:50%;background:#4d9fe8}
+.su-group li::before{content:"";position:absolute;left:2px;top:11px;width:4px;height:4px;border-radius:50%;background:#e58ae0}
 .su-empty{margin:0;color:#8397ac;font-size:12.5px}
-.su-more{align-self:flex-start;background:none;border:0;padding:2px 0;color:#6fb6f5;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
-.su-more:hover{color:#9dcbf7}
-.su-progress{margin:16px 0 0;padding:12px 14px;border:1px solid rgba(122,160,205,.16);border-radius:10px;background:rgba(255,255,255,.025)}
+.su-more{align-self:flex-start;background:none;border:0;padding:2px 0;color:#e58ae0;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.su-more:hover{color:#f3b4ef}
+.su-progress{margin:16px 0 0;padding:12px 14px;border:1px solid rgba(138,154,168,.16);border-radius:10px;background:rgba(255,255,255,.025)}
 .su-progress-row{display:flex;align-items:baseline;gap:10px;font-size:11.5px;color:#9db0c3}
 .su-progress-row b{margin-left:auto;color:#e7eef7;font-variant-numeric:tabular-nums}
 .su-bar{height:5px;margin-top:9px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
-.su-bar span{display:block;height:100%;width:0;background:#4d9fe8;border-radius:3px;transition:width .2s ease}
+.su-bar span{display:block;height:100%;width:0;background:#e58ae0;border-radius:3px;transition:width .2s ease}
 .su-progress.is-error{border-color:rgba(240,115,106,.34)}
 .su-progress.is-error .su-bar span{background:#f0736a}
 .su-progress-note{margin:7px 0 0;font-size:11.5px;line-height:1.5;color:#9db0c3}
 .su-progress.is-error .su-progress-note{color:#f0a9a3}
 .su-foot{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  padding:14px 24px 16px;margin-top:6px;background:#0b1621;
-  border-top:1px solid rgba(122,160,205,.12)}
+  padding:14px 24px 16px;margin-top:6px;background:#131d27;
+  border-top:1px solid rgba(138,154,168,.12)}
 .su-foot .su-spacer{flex:1 1 auto}
-.su-btn{height:34px;padding:0 14px;border-radius:8px;border:1px solid rgba(122,160,205,.22);
+.su-btn{height:34px;padding:0 14px;border-radius:6px;border:1px solid rgba(138,154,168,.22);
   background:rgba(255,255,255,.04);color:#e7eef7;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;
   transition:background-color .12s ease,border-color .12s ease}
-.su-btn:hover:not(:disabled){background:rgba(255,255,255,.08);border-color:rgba(122,160,205,.34)}
-.su-btn.primary{background:#2f7fc4;border-color:#3f92d8;color:#fff}
-.su-btn.primary:hover:not(:disabled){background:#3a8bd0}
+.su-btn:hover:not(:disabled){background:rgba(255,255,255,.08);border-color:rgba(138,154,168,.34)}
+.su-btn.primary{background:#eef2f5;border-color:#eef2f5;color:#0c141c}
+.su-btn.primary:hover:not(:disabled){background:#fff}
 .su-btn.ghost{background:none;border-color:transparent;color:#9db0c3}
 .su-btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.05);color:#e7eef7}
 .su-btn:disabled{opacity:.55;cursor:default}
-.su-btn:focus-visible,.su-more:focus-visible,.su-release:focus-visible{outline:2px solid #6fb6f5;outline-offset:2px}
+.su-btn:focus-visible,.su-more:focus-visible,.su-release:focus-visible{outline:2px solid #e58ae0;outline-offset:2px}
 .su-note{margin:0;padding:0 24px 18px;font-size:11px;line-height:1.5;color:#6f8498}
 
 /* Settings centre */
 .su-centre{display:flex;flex-direction:column;gap:14px}
 .su-centre-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.su-fact{background:rgba(255,255,255,.03);border:1px solid rgba(122,160,205,.14);border-radius:10px;padding:10px 12px}
+.su-fact{background:rgba(255,255,255,.03);border:1px solid rgba(138,154,168,.14);border-radius:8px;padding:10px 12px}
 .su-fact span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7f95ab}
 .su-fact b{display:block;margin-top:3px;font-size:15px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 .su-fact small{display:block;margin-top:2px;font-size:10.5px;color:#8397ac}
@@ -116,14 +116,14 @@ const CSS = `
 .su-status.is-error{color:#f0a9a3}
 .su-history{display:flex;flex-direction:column;gap:6px}
 .su-release{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;width:100%;
-  padding:9px 11px;border-radius:9px;border:1px solid rgba(122,160,205,.13);background:rgba(255,255,255,.02);
+  padding:9px 11px;border-radius:6px;border:1px solid rgba(138,154,168,.13);background:rgba(255,255,255,.02);
   color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
-.su-release:hover{background:rgba(255,255,255,.05);border-color:rgba(122,160,205,.26)}
+.su-release:hover{background:rgba(255,255,255,.05);border-color:rgba(138,154,168,.26)}
 .su-release b{font-size:12.5px;font-variant-numeric:tabular-nums}
 .su-release span{font-size:11.5px;color:#9db0c3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .su-release em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7f95ab}
-.su-release.is-latest{border-color:rgba(111,182,245,.32);background:rgba(77,159,232,.07)}
-.su-release.is-latest em{color:#6fb6f5}
+.su-release.is-latest{border-color:rgba(229,138,224,.32);background:rgba(229,138,224,.07)}
+.su-release.is-latest em{color:#e58ae0}
 .su-centre-empty{margin:0;font-size:12px;color:#8397ac}
 @media (max-width:560px){
   .su-centre-top{grid-template-columns:1fr}
@@ -153,7 +153,7 @@ function friendlyMessage(text) {
   const raw = String(text == null ? '' : text).trim();
   if (!raw) return 'The update could not start.';
   if (/latest(-\w+)?\.ya?ml|Cannot find .*in the latest release|HttpError/i.test(raw)) {
-    return 'This build looked for an updater feed that releases no longer publish. Download the installer instead.';
+    return 'This version cannot update itself any more. Download the installer instead.';
   }
   return raw.split(/\r?\n|Headers:/)[0].slice(0, 220);
 }
@@ -244,7 +244,7 @@ export function showChangelogDialog(release, { installedVersion = APP_VERSION } 
       <span class="su-spacer"></span>
       <button class="su-btn primary" data-close type="button">Close</button>
     </div>
-    <p class="su-note">These notes were generated from the release's own changes.${installedVersion ? ` Installed build: v${esc(installedVersion)}.` : ''}</p>`;
+    <p class="su-note">${installedVersion ? `You have version ${esc(installedVersion)}.` : ''}</p>`;
   for (const button of modal.querySelectorAll('[data-close]')) {
     button.addEventListener('click', close);
   }
@@ -511,7 +511,7 @@ export async function mountUpdateCenter({ root, installedVersion = APP_VERSION, 
             <em>${esc(item.version === installedVersion ? 'Installed' : item.version === latestVersion() ? 'Latest' : formatDate(item.releasedAt))}</em>
           </button>`).join('') || '<p class="su-centre-empty">Release history appears after the first successful check.</p>'}
       </div>
-      <p class="su-centre-empty">Updates are published with each official release. Downloads use HTTPS and are verified before they run; flight logs and settings are never touched.</p>
+      <p class="su-centre-empty">Updating keeps your flights and settings.</p>
     </div>`;
 
     root.querySelector('[data-check]')?.addEventListener('click', () => runCheck());

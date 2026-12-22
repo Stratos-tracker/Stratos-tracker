@@ -244,42 +244,23 @@ export async function mount(root, ctx) {
           <div class="btn-row" style="margin-top:8px"><button class="btn small ghost" id="map-own-reset">Reset aircraft map style</button></div>
         </div>
         <div class="card colour-board" style="grid-column:1/-1">
-          <div class="card-head"><h2>Aviation colour board</h2><span class="spacer"></span>${tag('system palette', 'accent')}</div>
-          <p class="help">Every colour has one job, in the map, the rail, the cards and the phone. These are the values the interface actually uses, so a change here is a change everywhere.</p>
+          <div class="card-head"><h2>Map colours</h2></div>
           <div class="swatches">
-            <div class="swatch"><i class="chip" style="background:#2563eb" aria-hidden="true"></i><div><b>Route blue</b><code>#2563EB</code><span>Primary actions, active navigation, selected waypoints and interactive controls. The Stratos signature, used sparingly.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#c084fc" aria-hidden="true"></i><div><b>Departure purple</b><code>#C084FC</code><span>Published SID geometry, procedure fixes and the departure procedure label. Selected waypoints keep the deeper violet halo.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#f59e0b" aria-hidden="true"></i><div><b>Arrival amber</b><code>#F59E0B</code><span>Published STAR geometry and arrival procedure labels. Amber also marks the Top of Descent and time-sensitive cautions.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#f472b6" aria-hidden="true"></i><div><b>Approach pink</b><code>#F472B6</code><span>Approach geometry, kept distinct from the STAR it follows.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#a78bfa" aria-hidden="true"></i><div><b>Navigation violet</b><code>#A78BFA</code><span>Selected waypoint emphasis only. The light map uses the deeper #7C3AED for contrast.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#ffffff" aria-hidden="true"></i><div><b>Instrument white</b><code>#FFFFFF</code><span>Primary text, headings and the on-ground flight trail.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#0f172a" aria-hidden="true"></i><div><b>Slate</b><code>#0F172A</code><span>Primary background, exactly the night map and panel base.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#94a3b8" aria-hidden="true"></i><div><b>Muted grey</b><code>#94A3B8</code><span>Secondary text, inactive controls and dividers.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#f26b6b" aria-hidden="true"></i><div><b>Alert red</b><code>#F26B6B</code><span>Genuine errors and destructive actions only.</span></div></div>
-            <div class="swatch"><i class="chip" style="background:#4ade80" aria-hidden="true"></i><div><b>Confirmed green</b><code>#4ADE80</code><span>Successful states and a live connection.</span></div></div>
-          </div>
-          <div class="board-demo" aria-label="Colour board in use">
-            <span class="demo-label">In use</span>
-            <span class="demo-btn">Import flight plan</span>
-            <span class="demo-route" aria-hidden="true"><i></i>Route</span>
-            <svg class="demo-wp" viewBox="0 0 40 40" aria-label="Selected waypoint" role="img">
-              <circle cx="20" cy="20" r="15" fill="rgba(167,139,250,.16)" stroke="#a78bfa" stroke-width="2"/>
-              <circle cx="20" cy="20" r="19" fill="none" stroke="rgba(216,180,254,.5)" stroke-width="1"/>
-              <path d="M20 9 L27 20 L20 31 L13 20 Z" fill="none" stroke="#a78bfa" stroke-width="2"/>
-              <circle cx="20" cy="20" r="2.4" fill="#a78bfa"/>
-            </svg>
-            <span class="demo-tod" aria-hidden="true">TOD</span>
-            <span class="demo-live" aria-hidden="true"><i></i>Live</span>
+            <div class="swatch"><i class="chip" style="background:#c04cc0"></i>Your route</div>
+            <div class="swatch"><i class="chip" style="background:#c084fc"></i>Departure (SID)</div>
+            <div class="swatch"><i class="chip" style="background:#f59e0b"></i>Arrival (STAR)</div>
+            <div class="swatch"><i class="chip" style="background:#f472b6"></i>Approach</div>
+            <div class="swatch"><i class="chip" style="background:#a78bfa"></i>Selected waypoint</div>
           </div>
         </div>
       </div>
 
-      <div class="section-title"><h2>Simulator bridge</h2><span class="hint">Runs on this PC, not in the cloud</span></div>
+      <div class="section-title"><h2>Simulator</h2></div>
       <div class="grid grid-main">
         <div class="card">
           <div class="card-head">
             <h2>Connection</h2><span class="spacer"></span>
-            ${bridgeOk ? `<span class="status-inline"><i class="dot ${sim?.connected ? 'dot-connected' : 'dot-waiting'}"></i>${sim?.connected ? esc(sim.source || 'Simulator') : 'Waiting for simulator'}</span>` : '<span class="status-inline"><i class="dot dot-disconnected"></i>Bridge offline</span>'}
+            ${bridgeOk ? `<span class="status-inline"><i class="dot ${sim?.connected ? 'dot-connected' : 'dot-waiting'}"></i>${sim?.connected ? esc(sim.source || 'Simulator') : 'Waiting for simulator'}</span>` : '<span class="status-inline"><i class="dot dot-disconnected"></i>Not connected</span>'}
           </div>
           ${bridgeOk ? `<dl class="kv">
             <dt>Bridge version</dt><dd>${esc(health.version)} · up ${Math.round(health.uptimeSeconds / 60)} min</dd>
@@ -290,7 +271,7 @@ export async function mount(root, ctx) {
             <dt>FAA charts</dt><dd>${health.faaCharts ? `${health.faaCharts.toLocaleString()} airports` : 'not loaded'}</dd>
             <dt>Bridge logbook</dt><dd>${health.logbook?.flights || 0} flights · ${health.logbook?.hours || 0} h</dd>
             <dt>Data folder</dt><dd class="mono">${esc(health.dataDir)}</dd>
-            ${desktop ? `<dt>Desktop supervisor</dt><dd>${esc(desktopStatus ? `${desktopStatus.state}${desktopStatus.owned ? ' · started by Stratos' : ''}` : 'available')}</dd>` : ''}
+            ${desktop ? `<dt>Desktop app</dt><dd>${esc(desktopStatus ? `${desktopStatus.state}${desktopStatus.owned ? ' · started by Stratos' : ''}` : 'available')}</dd>` : ''}
           </dl>` : ''}
           <div class="btn-row" style="margin-top:12px">
             <button class="btn" id="refresh-bridge" ${busy ? 'disabled' : ''}>Refresh status</button>
@@ -298,15 +279,9 @@ export async function mount(root, ctx) {
             ${desktop ? '<button class="btn ghost" id="restart-bridge">Restart bridge</button><button class="btn ghost" id="bridge-diagnostics">Diagnostics</button>' : ''}
             <a class="btn ghost" href="${esc(defaultBridgeBase())}" target="_blank" rel="noopener">Open bridge</a>
           </div>
-          ${desktop && desktopStatus ? `<div class="notice ${desktopStatus.state === 'error' ? 'bad' : ''}" style="margin-top:10px"><div><strong>Desktop supervisor:</strong> ${esc(desktopStatus.detail || desktopStatus.state)}</div></div>` : ''}
+          ${desktop && desktopStatus ? `<div class="notice ${desktopStatus.state === 'error' ? 'bad' : ''}" style="margin-top:10px"><div><strong>Desktop app:</strong> ${esc(desktopStatus.detail || desktopStatus.state)}</div></div>` : ''}
           ${diagnostics ? `<details open style="margin-top:10px"><summary>Bridge diagnostics</summary><pre class="mono" style="max-height:260px;overflow:auto;white-space:pre-wrap;font-size:11px">${esc(diagnostics)}</pre></details>` : ''}
-          <div class="notice" style="margin-top:12px">
-            <div><strong>Setup.</strong><br>
-            X-Plane 11/12: nothing to set. Start a flight and the bridge finds the simulator on this PC.<br>
-            MSFS 2020/2024: run <code>pip install SimConnect</code> once (optional connector), then start a flight.<br>
-            The bridge is started automatically by the Stratos desktop app. If you run it manually, <code>python stratos_bridge.py</code>.
-            </div>
-          </div>
+          <p class="help" style="margin-top:12px">Open Stratos on the PC you fly on and start a flight. There is nothing to set up in the simulator.</p>
           ${message ? `<div class="notice" style="margin-top:10px">${esc(message)}</div>` : ''}
         </div>
 
@@ -319,20 +294,20 @@ export async function mount(root, ctx) {
         </div>
       </div>
 
-      <div class="section-title"><h2>Phone access</h2><span class="hint">Live telemetry without exposing your PC</span></div>
+      <div class="section-title"><h2>Phone access</h2></div>
       <div class="grid grid-2">
         <div class="card" id="phone-pairing" style="grid-column:1/-1">
           <div class="card-head"><h2>Connect a phone on this network</h2><span class="spacer"></span>
             ${pairedPhones().length
               ? tag(`${pairedPhones().length} phone${pairedPhones().length === 1 ? '' : 's'}`, 'good', `Last paired ${new Date(pairingInfo.claimedAt || Math.max(...pairedPhones().map(phone => phone.pairedAt || 0))).toLocaleTimeString()}`)
               : pairingInfo?.claimedAt ? tag(`last paired ${new Date(pairingInfo.claimedAt).toLocaleTimeString()}`, 'muted') : tag('not paired', 'muted')}</div>
-          <p class="help" style="margin-bottom:8px"><b>Nothing to scan.</b> Open Stratos on the phone and tap <b>Connect to Simulator</b>. The phone finds this PC at <code class="mono">${esc(pairingInfo?.hostName ? `http://${pairingInfo.hostName}:${health?.ports?.http || 8765}` : 'http://stratos.local:8765')}</code> and pairs itself; the address is published by the bridge over multicast DNS, so nothing is typed.</p>
+          <p class="help" style="margin-bottom:8px"><b>Nothing to scan.</b> Open Stratos on the phone and tap <b>Connect to Simulator</b>. The phone finds this PC at <code class="mono">${esc(pairingInfo?.hostName ? `http://${pairingInfo.hostName}:${health?.ports?.http || 8765}` : 'http://stratos.local:8765')}</code> and pairs itself.</p>
           <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
             ${pairingInfo?.autoPair ? tag('one-tap pairing on', 'good', 'A phone on this network can enroll itself') : tag('one-tap pairing off', 'muted')}
             ${pairingInfo?.discovery?.running ? tag('discovery running', 'good', `Answering ${pairingInfo.discovery.name || 'stratos.local'}`) : tag('discovery unavailable', 'muted', pairingInfo?.discovery?.error || 'The LAN address still works')}
             ${pairingInfo?.lanIp ? tag(`LAN ${pairingInfo.lanIp}`, 'muted') : ''}
           </div>
-          <p class="help" style="margin-bottom:10px">Fallback only: a six-digit code, valid for two minutes and once, for a phone that cannot use the one-tap route. The phone keeps a secure cookie either way, so later visits reconnect without typing anything.</p>
+          <p class="help" style="margin-bottom:10px">If that does not work, use a six-digit code. It lasts two minutes, and the phone stays paired afterwards.</p>
           ${pairing ? `<div class="pair-grid">
             <div class="pair-qr" id="pair-qr"></div>
             <div class="pair-detail">
@@ -350,11 +325,11 @@ export async function mount(root, ctx) {
             <button class="btn small danger" data-forget-phone="${esc(phone.id)}">Forget</button>
           </div>`).join('')}</div>` : '<p class="help" style="margin-top:10px">No phone is paired over this network yet. A paired phone reconnects on its own after a Wi-Fi change or a bridge restart.</p>'}
           ${pairing && !pairing.lanEnabled ? `<div class="notice warn" style="margin-top:10px"><div><strong>The bridge is bound to this PC only.</strong><br>Start it with <code>STRATOS_HOST=0.0.0.0</code> (the desktop app does this by default) so the phone can reach it.</div></div>` : ''}
-          <p class="help" style="margin-top:8px">One-tap pairing accepts a new phone only from a private network address, is rate limited, and issues the same per-phone cookie the code path does; every telemetry, checklist and logbook request still needs it. Disable it by starting the bridge with <code>STRATOS_AUTO_PAIR=0</code>. Never forward port 8765 from your router.</p>
+          <p class="help" style="margin-top:8px">Only phones on your own network can pair. Never forward port 8765 on your router.</p>
         </div>
         <div class="card">
-          <div class="card-head"><h2>Relay pairing</h2><span class="spacer"></span>${relay?.configured ? tag('paired', 'good') : tag('not paired', 'muted')}</div>
-          <p class="help" style="margin-bottom:10px">The relay receives snapshots pushed by this PC and serves them to your phone with a separate read token. It never accepts commands for your PC.</p>
+          <div class="card-head"><h2>Your own relay (advanced)</h2><span class="spacer"></span>${relay?.configured ? tag('paired', 'good') : tag('not paired', 'muted')}</div>
+          <p class="help" style="margin-bottom:10px">For people who host their own relay server. Most pilots do not need this: signing in on both devices is enough.</p>
           ${relay?.configured ? `<dl class="kv">
             <dt>Relay</dt><dd class="mono">${esc(relay.url)}</dd>
             <dt>Current code</dt><dd class="mono" style="font-size:16px;letter-spacing:.12em">${esc(relay.code || '—')}</dd>
@@ -388,7 +363,7 @@ export async function mount(root, ctx) {
       <div class="section-title"><h2>Flight planning</h2><span class="hint">Saved on this device</span></div>
       <div class="card" id="simbrief-card">
         <div class="card-head"><h2>SimBrief Pilot ID</h2><span class="spacer"></span>${simbriefId ? tag('configured', 'good') : tag('not set', 'muted')}</div>
-        <p class="help" style="margin-bottom:10px">Enter your SimBrief Pilot ID or username once. The route planner and Flight Deck reuse it for every import; it is never shared or sent anywhere except SimBrief.</p>
+        <p class="help" style="margin-bottom:10px">Enter your SimBrief Pilot ID or username once. Stratos uses it to fetch your latest plan.</p>
         ${simbriefId ? `<dl class="kv"><dt>Pilot ID</dt><dd class="mono">${esc(simbriefId)}</dd></dl>
         <div class="btn-row" style="margin-top:10px"><button class="btn small" id="simbrief-edit">Edit</button><button class="btn small danger" id="simbrief-disconnect">Disconnect</button></div>` : `<div class="field"><label for="simbrief-id">Pilot ID or username</label>
           <input class="input" id="simbrief-id" autocomplete="off" placeholder="e.g. 123456"></div>
@@ -429,8 +404,8 @@ export async function mount(root, ctx) {
       <div class="section-title"><h2>About</h2></div>
       <div class="card">
         <div class="row"><strong>Stratos</strong><span class="tag">v${esc(APP_VERSION)}</span></div>
-        <p class="help" style="margin-top:8px">Independent flight-simulation companion. Map data © OpenStreetMap contributors. Airports: OurAirports (CC0). Weather: NOAA Aviation Weather Center (public domain). Charts: FAA Digital Terminal Procedures (U.S. Government work, public domain) fetched from the publishing authority. Every published category opens in the viewer, and licensed providers such as Jeppesen are never bundled.</p>
-        <p class="help" style="margin-top:6px">Not for real-world navigation. No analytics or personal data are collected by the app itself.</p>
+        <p class="help" style="margin-top:8px">Independent flight-simulation companion. Map data © OpenStreetMap contributors. Airports: OurAirports (CC0). Weather: NOAA Aviation Weather Center (public domain). Charts: FAA Digital Terminal Procedures (U.S. Government work, public domain).</p>
+        <p class="help" style="margin-top:6px">Not for real-world navigation. <a href="privacy.html">Privacy</a></p>
       </div>
     `;
 

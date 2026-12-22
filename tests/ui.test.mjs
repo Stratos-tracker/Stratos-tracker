@@ -79,7 +79,7 @@ test('settings page renders bridge and phone sections', async () => {
     },
     async reload() {},
   });
-  assert.match(root.textContent, /Simulator bridge/);
+  assert.match(root.textContent, /Bridge version/);
   assert.match(root.textContent, /Phone access/);
   assert.match(root.textContent, /Resource profile/);
 });
@@ -405,7 +405,7 @@ test('weather center drops its own chrome only when embedded', async () => {
 
   const embedded = boot('?embed=1');
   assert.equal(embedded.document.documentElement.getAttribute('data-embed'), '1', 'the map panel gets a chrome-free page');
-  assert.ok(embedded.document.getElementById('bottom-nav'), 'the nav still exists in the markup, only hidden by CSS');
+  assert.ok(embedded.document.getElementById('appbar'), 'the bar still exists in the markup, only hidden by CSS');
 
   const standalone = boot('');
   assert.equal(standalone.document.documentElement.getAttribute('data-embed'), null, 'the standalone page keeps its chrome');
@@ -856,7 +856,7 @@ test('dashboard: the flight overview band shows the saved route and stays honest
   assert.ok(ops, 'the flight overview band renders');
   assert.equal(root.querySelectorAll('.ops-cell').length, 7);
   assert.equal(root.querySelectorAll('.dashboard-cards .stat').length, 4, 'the coordinated stats stay at four tiles');
-  assert.match(ops.textContent, /Bridge offline/, 'no bridge is reported as no bridge');
+  assert.match(ops.textContent, /Not connected/, 'no bridge is reported as no connection');
   assert.match(ops.textContent, /MMPB → MMMX/, 'the pair comes from the saved route');
   assert.match(ops.textContent, /planned track/, 'distance is labelled as planned, not flown');
   assert.match(ops.textContent, /set it in Briefing/, 'an unknown cruise level is admitted, not invented');
@@ -897,7 +897,7 @@ test('dashboard: an airborne flight drives real progress against the planned rou
   assert.equal(bar.getAttribute('aria-valuenow'), String(expected), 'progress is flown over planned');
 });
 
-test('dashboard: an empty logbook and no route produce a designed empty state', async () => {
+test('dashboard: an empty logbook says so once instead of filling tiles with zeros', async () => {
   installDom();
   const { computeCareer } = await import('../app/js/lib/stats.js');
   const { mount } = await import('../app/js/pilot/career.js');
@@ -906,10 +906,9 @@ test('dashboard: an empty logbook and no route produce a designed empty state', 
   const root = document.getElementById('view');
   await mount(root, ctx);
   await new Promise(resolve => setTimeout(resolve, 20));
-  const empty = root.querySelector('.ops-empty');
-  assert.ok(empty, 'the empty state renders');
-  assert.match(empty.textContent, /nothing is flying and no route is saved/i);
-  assert.equal(root.querySelectorAll('.dashboard-cards .stat').length, 4, 'honest zeros still fill the tiles');
+  assert.match(root.textContent, /No finished flights yet/);
+  assert.equal(root.querySelector('.ops'), null, 'no overview band with nothing to show');
+  assert.equal(root.querySelectorAll('.dashboard-cards .stat').length, 0, 'no tiles of zeros');
 });
 
 // ── World layer: bundled country outlines, names and water names ─────
@@ -1486,22 +1485,17 @@ test('a drawn trail is smoothed for the map without moving the recorded path', a
   assert.match(mini, /const line = smoothPath\(/, 'its line is smoothed too');
 });
 
-test('the colour board documents the palette the interface really uses', async () => {
+test('the accent is one colour across the map, the shell and the tokens', async () => {
   const fs = await import('node:fs');
   const settings = fs.readFileSync(new URL('../app/js/pilot/settings.js', import.meta.url), 'utf8');
   const page = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
   const shell = fs.readFileSync(new URL('../app/shell.css', import.meta.url), 'utf8');
   const ui = fs.readFileSync(new URL('../app/tokens.css', import.meta.url), 'utf8');
-  assert.match(settings, /Aviation colour board/, 'the board lives in Settings');
-  for (const hex of ['#2563eb', '#a78bfa', '#f59e0b', '#ffffff', '#0f172a', '#94a3b8', '#f26b6b', '#4ade80']) {
-    assert.ok(settings.toLowerCase().includes(hex), `${hex} is shown with its job`);
-  }
-  assert.match(settings, /class="board-demo"/, 'the board shows real controls, markers and a TOD');
-  // The documented values are the live tokens, not a second palette.
-  assert.match(page, /--acc:#2563eb/);
+  assert.match(settings, /Map colours/, 'the route legend lives in Settings');
+  assert.match(page, /--acc:#e58ae0/);
   assert.match(page, /const MKSELN='#a78bfa'/);
-  assert.match(shell, /--shell-accent: #2563eb/);
-  assert.match(ui, /--acc:#2563eb/);
+  assert.match(shell, /--shell-accent: #e58ae0/);
+  assert.match(ui, /--acc:#e58ae0/);
 });
 
 test('every page offers the same five destinations', async () => {
@@ -1516,11 +1510,11 @@ test('every page offers the same five destinations', async () => {
   for (const href of ['index.html', 'index.html#plan', 'logbook.html', 'discover.html', 'pilot.html#settings']) {
     assert.ok(nav.includes(`'${href}'`), `${href} is one of the five`);
   }
-  // The pages without a rail carry the same five in their own bottom bar.
-  for (const name of ['logbook.html', 'weather.html', 'live.html']) {
+  // Computers use the top bar and phones the bar mobile.js draws; a third one is a duplicate.
+  for (const name of ['logbook.html', 'weather.html']) {
     const page = read(name);
-    assert.equal((page.match(/class="bnav-item|bottom-live[\s\S]*?<\/nav>/g) || []).length >= 1, true, `${name} has a bottom bar`);
-    assert.ok(!/href="weather.html"[^>]*>\s*<span[^>]*>⛅/.test(page), `${name} no longer gives Weather its own tab`);
+    assert.ok(!page.includes('bottom-nav'), `${name} has no menu of its own`);
+    assert.ok(page.includes('js/shell.js') && page.includes('js/mobile.js'), `${name} gets the shared menus`);
   }
   // Features that lost a tab are one step inside Explore.
   const discover = read('discover.html');

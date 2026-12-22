@@ -31,9 +31,8 @@ export async function mount(root, ctx) {
   let dragging = false;
 
   function emptyReplay() {
-    return `<div class="empty-state"><div class="empty-glyph">◷</div>
-      <h2>No replayable flights yet</h2>
-      <p>Replay is available for flights recorded after telemetry logging was enabled. Older logbook entries are kept exactly as they are, but they do not contain a position track, so Stratos will not invent one.</p>
+    return `<div class="empty-state"><h2>No replayable flights yet</h2>
+      <p>Fly with Stratos open and you can replay the flight here. Older flights without a recorded track cannot be replayed.</p>
       <div class="empty-actions"><a class="btn primary" href="index.html">Open the map</a>
       <a class="btn" href="logbook.html">Open logbook</a></div></div>`;
   }
@@ -156,7 +155,6 @@ export async function mount(root, ctx) {
               <button class="btn small ghost" id="open-thresholds">Landing analytics</button></div>
           </div>
           ${replay.warnings.length ? `<div class="notice warn"><div><strong>Incomplete telemetry.</strong><br>${replay.warnings.map(esc).join('<br>')}</div></div>` : ''}
-          <div class="notice"><div>Between recorded samples the replay interpolates position and telemetry. The badge above the readout always says which one you are seeing; the profile line never invents missing fields.</div></div>
         </div>
       </div>` : `<div class="card">${emptyReplay()}</div>`}
     `;
@@ -264,8 +262,8 @@ export async function mount(root, ctx) {
     const badge = document.getElementById('sample-badge');
     if (badge) {
       badge.innerHTML = sample.recorded
-        ? '<span class="tag tag-good" title="This is a point the simulator actually reported">Recorded sample</span>'
-        : '<span class="tag tag-warn" title="Interpolated between two recorded samples">Interpolated</span>';
+        ? '<span class="tag tag-good" title="Sent by the simulator">Recorded</span>'
+        : '<span class="tag tag-warn" title="Filled in between two recorded points">Estimated</span>';
     }
     const readout = document.getElementById('sample-readout');
     if (readout) {

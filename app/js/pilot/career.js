@@ -153,6 +153,8 @@ export async function mount(root, ctx) {
     const health = live.health;
     const current = live.message && live.message.currentFlight ? live.message.currentFlight : null;
     const plan = plannedRoute();
+    // Nothing flying or planned: seven dashes would say nothing.
+    if (!current && !plan) return '';
     const done = flights.filter(f => f.complete && !f.incomplete).sort((a, b) => (b.startTime || 0) - (a.startTime || 0));
     const last = done[0] || null;
     const cruiseAlt = Number(live.briefing && live.briefing.cruiseAlt) || null;
@@ -160,24 +162,22 @@ export async function mount(root, ctx) {
 
     const connected = Boolean(health && health.simulator && health.simulator.connected);
     const sim = !health
-      ? { tone: 'is-off', value: 'Bridge offline', note: 'No bridge on this address' }
+      ? { tone: 'is-off', value: 'Not connected', note: 'Open Stratos on your PC' }
       : connected
         ? { tone: 'is-live', value: 'Simulator live', note: (health.simulator.source || 'simulator') + (health.version ? ' \u00b7 v' + health.version : '') }
         : { tone: 'is-wait', value: 'Waiting for simulator', note: (health.simulator && health.simulator.source) || 'bridge ready' };
 
     const aircraft = (current && current.aircraft) || (last && last.aircraft) || null;
     const registration = (current && current.registration) || (last && last.registration) || null;
-    const from = current ? (current.depAirport || '????') : plan ? plan.from : last ? (last.depAirport || '????') : null;
-    const to = current ? (current.arrAirport || '????') : plan ? plan.to : last ? (last.arrAirport || '????') : null;
-    const routeNote = current ? 'in progress' : plan ? plan.count + ' waypoints' : last ? 'last recorded flight' : 'no route yet';
+    const from = current ? (current.depAirport || '????') : plan.from;
+    const to = current ? (current.arrAirport || '????') : plan.to;
+    const routeNote = current ? 'in progress' : plan.count + ' waypoints';
 
     let distance = null, distanceNote = '';
     if (current && Number.isFinite(Number(current.distanceNm))) {
       distance = Math.round(Number(current.distanceNm)) + ' nm'; distanceNote = 'flown this flight';
     } else if (plan) {
       distance = Math.round(plan.distanceNm) + ' nm'; distanceNote = 'planned track';
-    } else if (last && Number.isFinite(Number(last.distanceNm))) {
-      distance = Math.round(Number(last.distanceNm)) + ' nm'; distanceNote = 'last recorded flight';
     }
 
     let ete = null, eteNote = '';
@@ -198,7 +198,6 @@ export async function mount(root, ctx) {
       progress = Math.max(0, Math.min(1, Number(current.distanceNm) / plan.distanceNm));
     }
 
-    const empty = !current && !plan && !last;
     const cell = (label, value, note, tone) => '<div class="ops-cell"><span>' + esc(label) + '</span>'
       + '<b class="' + (tone || '') + '">' + esc(value) + '</b>'
       + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>';
@@ -218,34 +217,28 @@ export async function mount(root, ctx) {
       + '<div class="ops-progress-note"><span>' + esc((current.phase || 'Airborne')) + '</span><span>'
       + Math.round(Number(current.distanceNm)) + ' of ' + Math.round(plan.distanceNm) + ' nm planned</span></div></div>';
 
-    const prompt = empty ? '<div class="ops-empty"><div><strong>Nothing is flying and no route is saved.</strong>'
-      + '<br>Import a SimBrief plan or open the Flight Deck and plan a route; this band then reports the real thing.</div>'
-      + '<span class="spacer"></span><a class="btn small" href="index.html">Open the Flight Deck</a></div>' : '';
-
     return '<section class="ops" aria-label="Flight overview"><div class="ops-head">'
-      + '<h2>Flight overview</h2><span class="hint">Reported from the bridge, the live stream and your saved route</span></div>'
-      + strip + bar + prompt + '</section>';
+      + '<h2>' + (current ? 'Current flight' : 'Next flight') + '</h2></div>'
+      + strip + bar + '</section>';
   }
 
   const render = () => {
     root.innerHTML = `
       <div class="page-head">
         <div>
-          <h1>${esc(career.flights ? 'Your flight deck' : 'Start your career')}</h1>
-          <p>Every number below is calculated from your recorded flights${incomplete.length ? `; ${incomplete.length} incomplete record${incomplete.length === 1 ? ' is' : 's are'} kept but excluded from totals` : ''}.</p>
+          <h1>Career</h1>
         </div>
         <span class="spacer"></span>
-        <button class="btn small ghost" data-customize>Customize</button>
-        <span class="tag tag-accent">${esc(career.rank.name)}</span>
+        ${career.flights ? '<button class="btn small ghost" data-customize>Customize</button>' : ''}
       </div>
 
       ${opsBand()}
 
-      <div class="grid grid-4 dashboard-cards">
+      ${career.flights ? `<div class="grid grid-4 dashboard-cards">
         ${cards.map(key => RENDER[key]()).join('')}
       </div>
 
-      <div class="section-title"><h2>Progress</h2><span class="hint">Ranks are milestones based on recorded hours, not a licence.</span></div>
+      <div class="section-title"><h2>Progress</h2></div>
       <div class="grid grid-main">
         <div class="card">
           <div class="card-head"><h2>${esc(career.rank.name)}</h2><span class="spacer"></span>
@@ -261,7 +254,7 @@ export async function mount(root, ctx) {
             <div><span class="stat-label">This month</span><b>${career.windows.month}</b></div>
             <div><span class="stat-label">This year</span><b>${career.windows.year}</b></div>
           </div>
-          <button class="btn small ghost" data-drill="flights" style="margin-top:14px">Inspect the ${career.flights} flights behind these totals</button>
+          <button class="btn small ghost" data-drill="flights" style="margin-top:14px">Show these ${career.flights} flights</button>
         </div>
         <div class="card">
           <div class="card-head"><h2>Recent activity</h2></div>
@@ -276,7 +269,7 @@ export async function mount(root, ctx) {
         ${barChart(monthly.map(m => ({ label: m.label, value: Number(m.hours.toFixed(2)), title: `${m.month}: ${hoursText(m.hours)} across ${m.flights} flights` })), { height: 140, aria: 'Flight hours per month' })}
       </div>
 
-      <div class="section-title"><h2>Weekly rhythm</h2><span class="hint">Flights per week, last 12 weeks</span></div>
+      <div class="section-title"><h2>Flights per week</h2><span class="hint">Last 12 weeks</span></div>
       <div class="card">
         ${lineChart(weekly.map(w => w.flights), { height: 110, aria: 'Flights per week' })}
         <div class="row muted small" style="justify-content:space-between;margin-top:4px"><span>${esc(weekly[0].start)}</span><span>${esc(weekly[weekly.length - 1].end)}</span></div>
@@ -304,7 +297,7 @@ export async function mount(root, ctx) {
         </div>
       </div>
 
-      <div class="section-title"><h2>Milestones</h2><span class="hint">Derived from real totals</span></div>
+      <div class="section-title"><h2>Milestones</h2></div>
       <div class="grid grid-auto">
         ${milestones.map(m => `<div class="card" style="padding:13px 15px">
           <div class="row"><span class="tag ${m.reached ? 'tag-good' : ''}">${m.reached ? 'Reached' : 'In progress'}</span></div>
@@ -324,12 +317,13 @@ export async function mount(root, ctx) {
           <div class="muted small">${career.farthestFlight ? `${esc(career.farthestFlight.depAirport || '????')} → ${esc(career.farthestFlight.arrAirport || '????')}` : 'No completed flights'}</div></div>
         <div class="card"><span class="stat-label">Highest altitude</span>
           <div style="font-size:18px;font-weight:700;margin-top:4px">${career.highestAltitudeFt ? `${num(career.highestAltitudeFt)} ft` : '—'}</div>
-          <div class="muted small">From recorded telemetry</div></div>
-      </div>
+        </div>
+      </div>` : `<div class="card"><h2>No finished flights yet</h2>
+        <p class="help" style="margin:6px 0 14px">Fly with Stratos open on your PC. Your hours, routes and records appear here after you land.</p>
+        <a class="btn primary" href="index.html">Open the map</a></div>`}
 
       ${incomplete.length ? `<div class="notice warn" style="margin-top:22px">
-        <div><strong>${incomplete.length} incomplete record${incomplete.length === 1 ? '' : 's'} preserved.</strong>
-        <br>They are excluded from totals so they cannot inflate your hours, but nothing was deleted. Open the logbook to review them.</div>
+        <div>${incomplete.length} unfinished flight${incomplete.length === 1 ? ' is' : 's are'} in your logbook and not counted here.</div>
         <span class="spacer"></span><a class="btn small" href="logbook.html">Open logbook</a></div>` : ''}
 
       ${underlying()}

@@ -10,7 +10,7 @@ import * as api from './api.js';
 import { LiveFeed, startPublisher, findBridge, linkBridge, unlinkBridge, LIVE_STALE_MS } from './live.js';
 import { startBridgePresence, startAutoConnect } from './discovery.js';
 import {
-  $, $$, showAlert, hideAlert, setBusy, guard, goTo, paintAvatar, brandMark,
+  $, $$, showAlert, hideAlert, setBusy, guard, goTo, paintAvatar,
   formatHours, formatDuration, formatNumber, formatDate, timeAgo,
   shrinkImage, passwordScore, strengthLabel,
 } from './ui.js';
@@ -39,7 +39,6 @@ function okay(message, link) {
   hideAlert(errorBox);
 }
 
-for (const slot of $$('[data-brand-mark]')) slot.innerHTML = brandMark();
 
 // ── Rendering ────────────────────────────────────────────────────────
 function paintUser(user) {

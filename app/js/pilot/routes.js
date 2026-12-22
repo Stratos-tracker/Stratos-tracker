@@ -992,7 +992,7 @@ export async function mount(root, ctx) {
                 </div>` : '<p class="muted small" style="padding:0 14px 14px">No saved routes yet.</p>'}
               </section>
 
-              <p class="help plan-source-note">Airports: bundled OurAirports snapshot plus the bridge's worldwide database. Navaids: bundled snapshot. SimBrief is an external service and may be unavailable or rate limited. Not for real-world navigation.</p>
+              <p class="help plan-source-note">Airports and navaids: OurAirports. Not for real-world navigation.</p>
             </div>
           </aside>
         </div>

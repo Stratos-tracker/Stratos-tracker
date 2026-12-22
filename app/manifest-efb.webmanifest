@@ -7,8 +7,8 @@
  "display": "standalone",
  "display_override": ["standalone", "minimal-ui"],
  "orientation": "any",
- "background_color": "#060a11",
- "theme_color": "#060a11",
+ "background_color": "#0c141c",
+ "theme_color": "#0c141c",
  "id": "./efb.html",
  "icons": [
   {

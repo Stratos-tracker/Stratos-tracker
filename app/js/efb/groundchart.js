@@ -120,7 +120,7 @@ export function hedgedOverpass(query, { mirrors = OVERPASS_MIRRORS, staggerMs = 
 }
 
 export class GroundChart {
-  constructor(container, { airport, runway = '', accent = '#22d3ee', ways = null } = {}) {
+  constructor(container, { airport, runway = '', accent = '#e58ae0', ways = null } = {}) {
     this.container = container;
     this.airport = airport;
     this.runway = String(runway || '');
@@ -538,9 +538,9 @@ export class GroundChart {
     for (const way of byType.terminal) {
       pathFor(way);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(34, 211, 238, .14)';
+      ctx.fillStyle = 'rgba(229, 138, 224, .14)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(34, 211, 238, .42)';
+      ctx.strokeStyle = 'rgba(229, 138, 224, .42)';
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
@@ -654,7 +654,7 @@ export class GroundChart {
       });
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(34, 211, 238, .25)';
+      ctx.strokeStyle = 'rgba(229, 138, 224, .25)';
       ctx.lineWidth = 9;
       ctx.stroke();
       ctx.strokeStyle = this.accent;
@@ -752,7 +752,7 @@ export class GroundChart {
 
     if (this.routeTarget) {
       const target = this.project(this.localFromLatLon(this.routeTarget));
-      ctx.strokeStyle = 'rgba(34, 211, 238, .8)';
+      ctx.strokeStyle = 'rgba(229, 138, 224, .8)';
       ctx.lineWidth = 1.4;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();

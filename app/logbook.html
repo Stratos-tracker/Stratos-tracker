@@ -5,15 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b1118">
+<meta name="theme-color" content="#0c141c">
 <title>Stratos — Pilot Logbook</title>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
 <style>
 :root {
-  --bg:#0b1118; --land:#121a23; --coast:#3a4a5c;
-  --txt:#e6edf4; --ui:rgba(13,18,25,.94); --ui2:#1a2330; --mut:#8696a8;
-  --acc:#22d3ee; --red:#f87171; --grn:#34d399; --warn:#fbbf24; --mag:#c084fc;
-  color-scheme: dark; box-sizing: border-box;
+  box-sizing: border-box;
   padding-top: env(safe-area-inset-top,0px);
   padding-bottom: env(safe-area-inset-bottom,0px);
 }
@@ -42,7 +39,7 @@ a { color: var(--acc); }
   letter-spacing: .04em; text-transform: uppercase; border-left: 1px solid var(--ui2); padding-left: 10px; }
 .spacer { flex: 1; }
 .topbar-btn {
-  background: var(--ui2); border: 1px solid var(--coast); border-radius: 8px;
+  background: var(--ui2); border: 1px solid var(--coast); border-radius: 6px;
   color: var(--txt); font: inherit; font-size: 12px; padding: 6px 10px; cursor: pointer;
 }
 
@@ -63,7 +60,7 @@ a { color: var(--acc); }
 /* ── Live status bar ── */
 #live-bar {
   display: none; align-items: center; gap: 8px; padding: 8px 14px;
-  background: rgba(34,211,238,.07); border-bottom: 1px solid rgba(34,211,238,.2);
+  background: color-mix(in srgb, var(--acc) 7%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--acc) 20%, transparent);
   font-size: 12px;
 }
 #live-bar.show { display: flex; }
@@ -76,22 +73,16 @@ a { color: var(--acc); }
 #main { flex: 1; padding: 14px; max-width: 900px; width: 100%; margin: 0 auto; }
 
 /* ── Grid stat tiles ── */
-.stat-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 10px; margin-bottom: 14px;
-}
-.stat-tile {
-  background: var(--ui2); border: 1px solid var(--coast); border-radius: 12px;
-  padding: 12px 14px;
-}
+.stat-grid { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-bottom: 22px; }
 .stat-tile b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .stat-tile.big b { font-size: 32px; }
 .stat-tile span { font-size: 11px; color: var(--mut); letter-spacing: .04em; }
 
 
 /* ── Pilot logbook page ── */
-.lb-book { overflow-x: auto; border: 1px solid rgba(255,255,255,.1); border-radius: 6px; background: #121417; }
+.lb-book { overflow-x: auto; border: 1px solid rgba(255,255,255,.1); border-radius: 6px; background: #131d27; }
 .lb-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.lb-table th { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #9aa5b1; background: #181b20; padding: 7px 10px; border: 1px solid rgba(255,255,255,.08); text-align: left; vertical-align: bottom; white-space: nowrap; }
+.lb-table th { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #9aa5b1; background: #131d27; padding: 7px 10px; border: 1px solid rgba(255,255,255,.08); text-align: left; vertical-align: bottom; white-space: nowrap; }
 .lb-table th small { display: block; font-size: 9px; letter-spacing: .02em; text-transform: none; color: #6b7682; font-weight: 500; }
 .lb-table .lb-h1 th[colspan] { text-align: center; }
 .lb-table td { padding: 8px 10px; border-left: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); white-space: nowrap; font-family: ui-monospace, "SF Mono", Consolas, monospace; color: #dfe5ec; }
@@ -100,37 +91,31 @@ a { color: var(--acc); }
 .lb-table td.lb-rem { font-family: inherit; color: #9aa5b1; white-space: normal; min-width: 160px; }
 .lb-table tbody tr { cursor: pointer; }
 .lb-table tbody tr:hover td { background: rgba(255,255,255,.035); }
-.lb-table tfoot td { border-top: 2px solid rgba(255,255,255,.18); background: #181b20; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #c7d0da; }
+.lb-table tfoot td { border-top: 2px solid rgba(255,255,255,.18); background: #131d27; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #c7d0da; }
 .lb-table tfoot td.lb-num { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12.5px; text-transform: none; }
 
 /* ── Section ── */
-.section { background: var(--ui2); border: 1px solid var(--coast); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.section { background: var(--ui2); border: 1px solid var(--coast); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
 .section h2 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--mut); text-transform: uppercase; }
 
 /* ── Flight list ── */
 .flight-row {
   display: flex; gap: 10px; align-items: flex-start; padding: 10px 0;
-  border-bottom: 1px solid rgba(58,74,92,.35); cursor: pointer;
+  border-bottom: 1px solid rgba(138, 154, 168, .35); cursor: pointer;
 }
 .flight-row:last-child { border-bottom: none; }
-.flight-row:hover { background: rgba(34,211,238,.04); border-radius: 8px; margin: 0 -8px; padding: 10px 8px; }
-.fl-badge {
-  background: var(--land); border: 1px solid var(--coast); border-radius: 8px;
-  padding: 6px 10px; font-size: 11px; font-weight: 700; color: var(--acc);
-  min-width: 56px; text-align: center; letter-spacing: .05em;
-}
+.flight-row:hover { background: color-mix(in srgb, var(--acc) 4%, transparent); border-radius: 8px; margin: 0 -8px; padding: 10px 8px; }
 .fl-main { flex: 1; min-width: 0; }
 .fl-route { font-size: 15px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fl-sub { font-size: 12px; color: var(--mut); }
 .fl-right { text-align: right; font-size: 12px; color: var(--mut); }
 .fl-right b { display: block; font-size: 13px; color: var(--txt); }
 .fl-incomplete { opacity: .55; }
-.fl-incomplete .fl-badge { color: var(--warn); border-color: var(--warn); }
 
 /* ── Aircraft / Airport cards ── */
 .ac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 10px; }
 .ac-card {
-  background: var(--land); border: 1px solid var(--coast); border-radius: 12px;
+  background: var(--land); border: 1px solid var(--coast); border-radius: 8px;
   padding: 12px 14px; cursor: pointer;
 }
 .ac-card:hover { border-color: var(--acc); }
@@ -151,7 +136,7 @@ a { color: var(--acc); }
 .acp-head h2 { margin: 0; font-size: 18px; }
 .acp-reg { font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--acc); }
 .acp-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--mut); margin-bottom: 10px; }
-.acp-shot { margin: 0 0 8px; border-radius: 14px; overflow: hidden; background: var(--ui2); border: 1px solid var(--coast); }
+.acp-shot { margin: 0 0 8px; border-radius: 8px; overflow: hidden; background: var(--ui2); border: 1px solid var(--coast); }
 .acp-shot img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
 .acp-shot figcaption { padding: 7px 10px; font-size: 10.5px; color: var(--mut); }
 .acp-shot a { color: var(--acc); text-decoration: none; }
@@ -160,13 +145,13 @@ a { color: var(--acc); }
 .acp-shot.none b { font-size: 15px; }
 .acp-shot.none span { font-size: 11.5px; color: var(--mut); }
 .acp-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 2px; }
-.acp-btn { background: var(--ui2); border: 1px solid var(--coast); border-radius: 9px; color: var(--txt); font: inherit; font-size: 12px; font-weight: 600; padding: 8px 13px; cursor: pointer; }
+.acp-btn { background: var(--ui2); border: 1px solid var(--coast); border-radius: 6px; color: var(--txt); font: inherit; font-size: 12px; font-weight: 600; padding: 8px 13px; cursor: pointer; }
 .acp-btn:hover { border-color: var(--acc); }
 .acp-btn:disabled { opacity: .45; cursor: default; }
-.acp-btn.primary { background: var(--acc); border-color: var(--acc); color: #04212b; }
+.acp-btn.primary { background: var(--pri); border-color: var(--pri); color: var(--on-pri); }
 .acp-msg { font-size: 11.5px; color: var(--mut); }
 .acp-gallery { display: grid; gap: 8px; }
-.acp-stage { position: relative; border-radius: 12px; overflow: hidden; background: var(--ui2); border: 1px solid var(--coast); }
+.acp-stage { position: relative; border-radius: 8px; overflow: hidden; background: var(--ui2); border: 1px solid var(--coast); }
 .acp-stage img { display: block; width: 100%; max-height: 280px; object-fit: contain; background: #05090f; }
 .acp-stage .acp-nav { position: absolute; top: 50%; transform: translateY(-50%); }
 .acp-stage .acp-nav.prev { left: 8px; }
@@ -177,23 +162,23 @@ a { color: var(--acc); }
 .acp-thumb.on { border-color: var(--acc); }
 .acp-thumb .pick { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .acp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.acp-thumb .x { position: absolute; top: 1px; right: 1px; width: 17px; height: 17px; border: 0; border-radius: 5px; background: rgba(3,7,18,.72); color: #e2e8f0; font-size: 11px; line-height: 1; cursor: pointer; }
+.acp-thumb .x { position: absolute; top: 1px; right: 1px; width: 17px; height: 17px; border: 0; border-radius: 6px; background: rgba(3,7,18,.72); color: #dde4ea; font-size: 11px; line-height: 1; cursor: pointer; }
 .acp-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .acp-bar label { font-size: 11px; color: var(--mut); display: flex; align-items: center; gap: 6px; }
-.acp-bar select { background: var(--land); border: 1px solid var(--coast); border-radius: 8px; color: var(--txt); font: inherit; font-size: 12px; padding: 6px 8px; }
-.acp-upload { display: inline-flex; align-items: center; gap: 6px; background: var(--ui2); border: 1px dashed var(--coast); border-radius: 9px; padding: 7px 11px; font-size: 12px; cursor: pointer; }
+.acp-bar select { background: var(--land); border: 1px solid var(--coast); border-radius: 6px; color: var(--txt); font: inherit; font-size: 12px; padding: 6px 8px; }
+.acp-upload { display: inline-flex; align-items: center; gap: 6px; background: var(--ui2); border: 1px dashed var(--coast); border-radius: 8px; padding: 7px 11px; font-size: 12px; cursor: pointer; }
 .acp-upload input { display: none; }
 @media (max-width: 480px) { .fl-shot { width: 52px; flex-basis: 52px; height: 40px; } }
 
 /* ── Achievements ── */
 .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 10px; }
 .ach-card {
-  background: var(--land); border: 1px solid var(--coast); border-radius: 12px;
+  background: var(--land); border: 1px solid var(--coast); border-radius: 8px;
   padding: 12px; text-align: center;
 }
 .ach-card.earned { border-color: var(--warn); background: rgba(251,191,36,.06); }
-.ach-icon { font-size: 32px; line-height: 1; margin-bottom: 6px; }
-.ach-card.locked .ach-icon { filter: grayscale(1) opacity(.4); }
+.ach-icon { font-size: 24px; font-weight: 700; line-height: 1; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.ach-card.locked .ach-icon { color: var(--mut); }
 .ach-name { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
 .ach-card.locked .ach-name { color: var(--mut); }
 .ach-desc { font-size: 11px; color: var(--mut); }
@@ -215,30 +200,30 @@ a { color: var(--acc); }
 #detail-panel.show { display: flex; align-items: flex-end; }
 #detail-inner {
   background: var(--bg); border-top: 1px solid var(--coast);
-  border-radius: 20px 20px 0 0; width: 100%; max-height: 80dvh; overflow-y: auto;
+  border-radius: 10px 10px 0 0; width: 100%; max-height: 80dvh; overflow-y: auto;
   padding: 20px 16px; padding-bottom: calc(20px + env(safe-area-inset-bottom,0px));
 }
 #detail-inner h2 { margin: 0 0 12px; font-size: 18px; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-.detail-cell { background: var(--ui2); border-radius: 10px; padding: 10px 12px; }
+.detail-cell { background: var(--ui2); border-radius: 8px; padding: 10px 12px; }
 .detail-cell b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
 .detail-cell span { font-size: 11px; color: var(--mut); }
 
 /* ── Profile edit ── */
 #profile-section input, #profile-section textarea, #profile-section select {
-  width: 100%; background: var(--land); border: 1px solid var(--coast); border-radius: 8px;
+  width: 100%; background: var(--land); border: 1px solid var(--coast); border-radius: 6px;
   color: var(--txt); font: inherit; padding: 10px 12px; margin-top: 4px; outline: none;
 }
 #profile-section input:focus, #profile-section textarea:focus { border-color: var(--acc); }
 #profile-section label { font-size: 12px; color: var(--mut); display: block; margin-top: 10px; }
 .save-btn {
-  background: var(--acc); color: #04212b; border: none; border-radius: 10px;
+  background: var(--pri); color: var(--on-pri); border: none; border-radius: 6px;
   font: inherit; font-size: 14px; font-weight: 700; padding: 12px 24px;
   cursor: pointer; margin-top: 14px; width: 100%;
 }
 .save-btn:hover { filter: brightness(1.1); }
 .share-btn {
-  background: var(--ui2); border: 1px solid var(--coast); border-radius: 10px;
+  background: var(--ui2); border: 1px solid var(--coast); border-radius: 6px;
   font: inherit; font-size: 13px; font-weight: 600; padding: 10px 16px;
   cursor: pointer; color: var(--txt); margin-top: 8px; width: 100%;
 }
@@ -255,23 +240,8 @@ a { color: var(--acc); }
 .empty-block { text-align: center; padding: 40px 20px; color: var(--mut); }
 .empty-block .big-icon { font-size: 44px; margin-bottom: 10px; }
 
-/* ── Bottom nav ── */
-#bottom-nav {
-  position: sticky; bottom: 0; display: flex;
-  background: var(--ui); border-top: 1px solid var(--ui2);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  padding-bottom: env(safe-area-inset-bottom,0px);
-}
-.bnav-item {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 8px 0; font-size: 10px; font-weight: 600; color: var(--mut);
-  text-decoration: none; letter-spacing: .03em;
-}
-.bnav-item .icon { font-size: 20px; line-height: 1; }
-.bnav-item.act { color: var(--acc); }
 
 @media (max-width: 480px) {
-  .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .detail-grid { grid-template-columns: 1fr 1fr; }
 }
 </style>
@@ -302,7 +272,6 @@ a { color: var(--acc); }
   <button class="tab-btn" data-tab="airports" onclick="switchTab(this)">Airports</button>
   <button class="tab-btn" data-tab="achievements" onclick="switchTab(this)">Achievements</button>
   <button class="tab-btn" data-tab="leaderboard" onclick="switchTab(this)">Leaderboard</button>
-  <button class="tab-btn" data-tab="profile" onclick="switchTab(this)">Profile</button>
   <button class="tab-btn tab-export" type="button" onclick="importFlightLog()" title="Import a Volanta or ELEVATEX flight export (CSV or JSON)">Import Volanta / ELEVATEX</button>
   <button class="tab-btn tab-export" type="button" onclick="exportCSV()">Export CSV</button>
 </div>
@@ -363,14 +332,6 @@ a { color: var(--acc); }
   <div id="detail-inner"></div>
 </div>
 
-<!-- Bottom nav -->
-<nav id="bottom-nav" aria-label="Sections">
-  <a class="bnav-item" href="index.html"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span>Deck</a>
-  <a class="bnav-item" href="index.html#plan"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg></span>Plan</a>
-  <a class="bnav-item act" href="#overview" onclick="switchTab(document.querySelector('.tab-btn[data-tab=overview]')); return false;"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg></span>Log</a>
-  <a class="bnav-item" href="discover.html"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>Explore</a>
-  <a class="bnav-item" href="pilot.html#settings"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Profile</a>
-</nav>
 
 </div>
 <script type="module">
@@ -486,7 +447,7 @@ async function ensureDB() {
    PROFILE  (name, callsign, avatar, bio, prefs)
 ═══════════════════════════════════════════════════════════════════════ */
 let profile = {
-  displayName: '', username: '', avatar: '✈', bio: '',
+  displayName: '', username: '', avatar: '', bio: '',
   sim: 'X-Plane 12', units: 'aviation', public: false, showFlights: true
 };
 
@@ -859,18 +820,18 @@ function calcStats(flights) {
    ACHIEVEMENTS
 ═══════════════════════════════════════════════════════════════════════ */
 const ACHIEVEMENTS = [
-  { id:'first_flight',    icon:'🏅', name:'First Flight',          desc:'Complete your first flight.',              check: s => s.totalFlights >= 1 },
-  { id:'ten_flights',     icon:'🌟', name:'Ten Flights',           desc:'Complete 10 flights.',                     check: s => s.totalFlights >= 10, prog: s => s.totalFlights, max: 10 },
-  { id:'fifty_flights',   icon:'💎', name:'Fifty Flights',         desc:'Complete 50 flights.',                     check: s => s.totalFlights >= 50, prog: s => s.totalFlights, max: 50 },
-  { id:'hundred_hours',   icon:'⏱', name:'100 Hours',             desc:'Log 100 flight hours.',                    check: s => s.totalHours >= 100,  prog: s => s.totalHours,   max: 100 },
-  { id:'five_hundred_hr', icon:'🎖', name:'500 Hours',             desc:'Log 500 flight hours.',                    check: s => s.totalHours >= 500,  prog: s => s.totalHours,   max: 500 },
-  { id:'long_haul',       icon:'🌍', name:'Long-Haul Pilot',       desc:'Complete a flight over 6 hours.',          check: s => s.longestDur >= 6 },
-  { id:'fleet_3',         icon:'✈', name:'Fleet Collector',       desc:'Fly 3 different aircraft.',                check: s => s.uniqueAircraft >= 3, prog: s => s.uniqueAircraft, max: 3 },
-  { id:'explorer_5',      icon:'🗺', name:'Airport Explorer',      desc:'Visit 5 different airports.',              check: s => s.uniqueAirports >= 5, prog: s => s.uniqueAirports, max: 5 },
-  { id:'explorer_20',     icon:'🌐', name:'International Explorer',desc:'Visit 20 different airports.',             check: s => s.uniqueAirports >= 20, prog: s => s.uniqueAirports, max: 20 },
-  { id:'consistent',      icon:'📅', name:'Consistent Flyer',      desc:'Fly at least once every week for a month.',check: s => s.thisMonth >= 4 },
-  { id:'smooth_land',     icon:'🎯', name:'Smooth Lander',         desc:'Record a landing under -100 fpm.',         check: s => s.bestLandingRate !== null && s.bestLandingRate > -100 },
-  { id:'thousand_nm',     icon:'🧭', name:'1000 nm',               desc:'Fly 1,000 nautical miles total.',          check: s => s.totalDist >= 1000, prog: s => s.totalDist, max: 1000 },
+  { id:'first_flight',    mark:'1', name:'First Flight',          desc:'Complete your first flight.',              check: s => s.totalFlights >= 1 },
+  { id:'ten_flights',     mark:'10', name:'Ten Flights',           desc:'Complete 10 flights.',                     check: s => s.totalFlights >= 10, prog: s => s.totalFlights, max: 10 },
+  { id:'fifty_flights',   mark:'50', name:'Fifty Flights',         desc:'Complete 50 flights.',                     check: s => s.totalFlights >= 50, prog: s => s.totalFlights, max: 50 },
+  { id:'hundred_hours',   mark:'100 h', name:'100 Hours',             desc:'Log 100 flight hours.',                    check: s => s.totalHours >= 100,  prog: s => s.totalHours,   max: 100 },
+  { id:'five_hundred_hr', mark:'500 h', name:'500 Hours',             desc:'Log 500 flight hours.',                    check: s => s.totalHours >= 500,  prog: s => s.totalHours,   max: 500 },
+  { id:'long_haul',       mark:'6 h', name:'Long-Haul Pilot',       desc:'Complete a flight over 6 hours.',          check: s => s.longestDur >= 6 },
+  { id:'fleet_3',         mark:'3', name:'Fleet Collector',       desc:'Fly 3 different aircraft.',                check: s => s.uniqueAircraft >= 3, prog: s => s.uniqueAircraft, max: 3 },
+  { id:'explorer_5',      mark:'5', name:'Airport Explorer',      desc:'Visit 5 different airports.',              check: s => s.uniqueAirports >= 5, prog: s => s.uniqueAirports, max: 5 },
+  { id:'explorer_20',     mark:'20', name:'International Explorer',desc:'Visit 20 different airports.',             check: s => s.uniqueAirports >= 20, prog: s => s.uniqueAirports, max: 20 },
+  { id:'consistent',      mark:'4 weeks', name:'Consistent Flyer',      desc:'Fly at least once every week for a month.',check: s => s.thisMonth >= 4 },
+  { id:'smooth_land',     mark:'−100', name:'Smooth Lander',         desc:'Record a landing under -100 fpm.',         check: s => s.bestLandingRate !== null && s.bestLandingRate > -100 },
+  { id:'thousand_nm',     mark:'1,000', name:'1000 nm',               desc:'Fly 1,000 nautical miles total.',          check: s => s.totalDist >= 1000, prog: s => s.totalDist, max: 1000 },
 ];
 
 let earnedAchievements = {}; // id -> { earnedAt }
@@ -910,8 +871,8 @@ async function loadAndRender() {
 
 function switchTab(btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('act'));
-  btn.classList.add('act');
-  activeTab = btn.dataset.tab;
+  btn?.classList.add('act');
+  activeTab = btn ? btn.dataset.tab : 'profile';
   document.querySelectorAll('.tab-panel').forEach(el => el.style.display = 'none');
   document.getElementById('tab-' + activeTab).style.display = '';
   renderActiveTab();
@@ -929,6 +890,11 @@ function renderActiveTab() {
   }
 }
 
+/* The pilot's own mark, or their initial. A bare ✈ is the old default, not a choice. */
+function avatarText() {
+  return escHtml(profile.avatar && profile.avatar !== '✈' ? profile.avatar : (profile.displayName || 'Pilot').trim().charAt(0).toUpperCase());
+}
+
 /* ── Overview ── */
 function renderOverview() {
   const s = stats;
@@ -936,23 +902,21 @@ function renderOverview() {
   // Mini profile header
   document.getElementById('profile-header-mini').innerHTML = `
     <div class="pilot-header">
-      <div class="avatar-circle">${escHtml(profile.avatar || '✈')}</div>
+      <div class="avatar-circle">${avatarText()}</div>
       <div class="pilot-info">
         <h3>${escHtml(profile.displayName || 'Pilot')}</h3>
-        <p>${escHtml(profile.sim || 'Flight Simulator')} · ${s.totalFlights} flights logged</p>
+        <p>${escHtml(profile.sim || 'Flight Simulator')}</p>
       </div>
+      <button class="s-btn s-btn--sm" type="button" style="margin-left:auto" onclick="switchTab()">Edit profile</button>
     </div>`;
 
   // Stat tiles
-  document.getElementById('stat-grid').innerHTML = [
-    { label:'Total Flights', val: s.totalFlights },
-    { label:'Flight Hours', val: fmtHours(s.totalHours) },
-    { label:'Total Distance', val: s.totalDist.toFixed(0) + ' nm' },
-    { label:'Longest Flight', val: s.longestDur ? fmtHours(s.longestDur) : '—' },
-    { label:'Aircraft Types', val: s.uniqueAircraft },
-    { label:'Airports Visited', val: s.uniqueAirports },
-    { label:'Avg Duration', val: s.avgDur ? fmtHours(s.avgDur) : '—' },
-    { label:'This Month', val: s.thisMonth },
+  document.getElementById('stat-grid').innerHTML = !s.totalFlights ? '' : [
+    { label:'flights', val: s.totalFlights },
+    { label:'hours', val: fmtHours(s.totalHours) },
+    { label:'nautical miles', val: Math.round(s.totalDist).toLocaleString() },
+    { label:'airports', val: s.uniqueAirports },
+    { label:'this month', val: s.thisMonth },
   ].map(t => `<div class="stat-tile"><b>${t.val}</b><span>${t.label}</span></div>`).join('');
 
   // Monthly chart
@@ -981,14 +945,7 @@ function renderOverview() {
       <div class="empty-block">
         
         <p style="font-size:16px;font-weight:700;margin:0 0 8px">No flights logged yet</p>
-        <p style="margin:0;font-size:13px">Flights are automatically recorded when you fly in X-Plane 11/12, MSFS, Prepar3D or FSX with the Stratos bridge running.</p>
-        <div style="background:var(--ui2);border:1px solid var(--coast);border-radius:12px;padding:14px;margin-top:14px;text-align:left;font-size:13px">
-          <b style="display:block;margin-bottom:8px">To start logging:</b>
-          1. Open the Stratos desktop app — it starts the bridge automatically<br>
-          2. Start a flight in X-Plane 11/12, MSFS 2020/2024, Prepar3D or FSX<br>
-          3. Flights import here automatically when the bridge is reachable<br>
-          <span style="color:var(--mut)">Manual start: <code style="background:var(--land);padding:2px 6px;border-radius:4px">python3 stratos_bridge.py</code> (X-Plane needs UDP rows 3, 17, 20; MSFS needs <code>pip install SimConnect</code>)</span>
-        </div>
+        <p style="margin:0;font-size:13px">Open Stratos on your PC, then fly in MSFS, X-Plane, Prepar3D or FSX. The flight is saved here when you land.</p>
       </div>`;
   } else {
     document.getElementById('bridge-status-block').innerHTML = '';
@@ -1070,7 +1027,6 @@ function flightRowHtml(f) {
   const replayable = Array.isArray(f.track) && f.track.length > 1;
   return `<div class="flight-row ${incomplete?'fl-incomplete':''}" onclick="openFlight('${jsId(f.id)}')">
     ${f.registration ? `<img class="fl-shot" alt="" loading="lazy" data-flight-reg="${escHtml(f.registration)}">` : ''}
-    <div class="fl-badge">${dep}→${arr}</div>
     <div class="fl-main">
       <div class="fl-route">${dep} → ${arr}</div>
       <div class="fl-sub">${escHtml(f.aircraft || '—')} ${f.callsign ? '· ' + escHtml(f.callsign) : ''} ${landingText ? '· ' + landingText : ''} ${incomplete ? '· <span style="color:var(--warn)">Incomplete</span>' : ''}</div>
@@ -1113,7 +1069,6 @@ function renderAirportsTab() {
   el.innerHTML = '<div class="section"><h2>Airports Visited</h2>' +
     sorted.map(([id, data]) => `
     <div class="flight-row" onclick="window.open('index.html','_self')">
-      <div class="fl-badge">${escHtml(id)}</div>
       <div class="fl-main">
         <div class="fl-route">${escHtml(id)}</div>
         <div class="fl-sub">${data.dep} departures · ${data.arr} arrivals</div>
@@ -1129,7 +1084,7 @@ function renderAchievements() {
     const earned = earnedAchievements[a.id];
     const prog = a.prog ? Math.min(1, a.prog(s) / a.max) : (earned ? 1 : 0);
     return `<div class="ach-card ${earned ? 'earned' : 'locked'}">
-      <div class="ach-icon">${a.icon}</div>
+      <div class="ach-icon">${a.mark}</div>
       <div class="ach-name">${a.name}</div>
       <div class="ach-desc">${a.desc}</div>
       ${earned ? `<div class="ach-date">Earned ${new Date(earned.earnedAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</div>` : ''}
@@ -1148,7 +1103,7 @@ function renderProfileTab() {
     <div class="section">
       <h2>Your Profile</h2>
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
-        <div class="avatar-circle">${escHtml(profile.avatar || '✈')}</div>
+        <div class="avatar-circle">${avatarText()}</div>
         <div>
           <div style="font-size:18px;font-weight:800">${escHtml(profile.displayName || 'Pilot')}</div>
           <div style="font-size:12px;color:var(--mut)">${profile.username ? '@' + escHtml(profile.username) : 'Set a username below'}</div>
@@ -1161,8 +1116,8 @@ function renderProfileTab() {
       <label>Username (for your shareable link)
         <input id="p-user" value="${escHtml(profile.username || '')}" placeholder="e.g. nyclyy" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_-]/g,'')">
       </label>
-      <label>Avatar (emoji)
-        <input id="p-avatar" value="${escHtml(profile.avatar || '✈')}" placeholder="✈" maxlength="4">
+      <label>Avatar (a letter or emoji)
+        <input id="p-avatar" value="${escHtml(profile.avatar)}" placeholder="${avatarText()}" maxlength="4">
       </label>
       <label>Bio
         <textarea id="p-bio" rows="3" placeholder="A few words about your flying">${escHtml(profile.bio || '')}</textarea>
@@ -1195,10 +1150,8 @@ function renderProfileTab() {
 
     <div class="section" style="margin-top:12px">
       <h2>Privacy</h2>
-      <p style="font-size:13px;color:var(--mut);margin:0 0 10px">This profile and your logbook are stored only in this browser. Stratos does not upload them. Public profile links are not enabled in this build because there is no account system.</p>
-      <div style="margin-top:10px;font-size:12px;color:var(--mut)">
-        To view your logbook on a phone, pair the phone dashboard in <a href="pilot.html#/settings">Pilot → Settings</a>. That shares live telemetry and recent flights with the paired phone only.
-      </div>
+      <p style="font-size:13px;color:var(--mut);margin:0 0 10px">Your profile and logbook are stored in this browser. If you sign in, your flights are also saved to your Stratos account.</p>
+      <p style="font-size:13px;color:var(--mut);margin:0">To see it on your phone, sign in on both devices or <a href="pilot.html#/settings">pair the phone</a>.</p>
     </div>
 
     <div class="section" style="margin-top:12px">
@@ -1266,7 +1219,7 @@ async function renderLeaderboard() {
 function saveProfileForm() {
   profile.displayName = document.getElementById('p-name').value.trim();
   profile.username    = document.getElementById('p-user').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
-  profile.avatar      = document.getElementById('p-avatar').value.trim() || '✈';
+  profile.avatar      = document.getElementById('p-avatar').value.trim();
   profile.bio         = document.getElementById('p-bio').value.trim();
   profile.sim         = document.getElementById('p-sim').value;
   saveProfile();
@@ -1300,7 +1253,7 @@ function openFlight(id) {
       <h2 style="margin:0">${escHtml(f.depAirport||'?')} → ${escHtml(f.arrAirport||'?')}</h2>
       <button onclick="closeDetail()" style="background:var(--ui2);border:1px solid var(--coast);border-radius:8px;color:var(--txt);font:inherit;padding:6px 10px;cursor:pointer">✕</button>
     </div>
-    ${incomplete ? '<div style="background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--warn);margin-bottom:10px">⚠ This flight was incomplete (bridge disconnected or flight shorter than 60 s airborne).</div>' : ''}
+    ${incomplete ? '<div style="background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--warn);margin-bottom:10px">This flight was incomplete (bridge disconnected or flight shorter than 60 s airborne).</div>' : ''}
     <div class="detail-grid">
       <div class="detail-cell"><span>DURATION</span><b>${dur}</b></div>
       <div class="detail-cell"><span>DISTANCE</span><b>${dist}</b></div>
@@ -1323,14 +1276,14 @@ function openFlight(id) {
         <div class="detail-cell"><span>RATING</span><b>${landing.classification ? escHtml(landing.classification.key) : '—'}</b></div>
         <div class="detail-cell"><span>SOURCE</span><b>${escHtml(landing.vsSource || 'recorded')}</b></div>
       </div>
-      <div style="font-size:11px;color:var(--mut);margin-top:6px">Runway and touchdown distance are estimates from the recorded position. Ratings use configurable per-aircraft thresholds.</div>
+      <div style="font-size:11px;color:var(--mut);margin-top:6px">Runway and touchdown distance are estimates from the recorded position.</div>
     </div>` : ''}
     <div style="display:flex;gap:8px;margin-top:14px">
-      ${replayable ? `<button onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${jsId(f.id)}')" style="flex:1;background:var(--acc);border:1px solid var(--acc);border-radius:8px;color:#04212b;font:inherit;font-weight:700;padding:10px;cursor:pointer">Replay flight</button>` : ''}
-      <button onclick="copyPirep('${jsId(f.id)}')" title="Copy a PIREP for your virtual airline (Stratos Pro)" style="flex:1;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.35);border-radius:8px;color:#c4b5fd;font:inherit;font-weight:700;padding:10px;cursor:pointer">Copy PIREP</button>
-      <button onclick="shareFlight('${jsId(f.id)}')" style="flex:1;background:rgba(76,155,255,.12);border:1px solid rgba(76,155,255,.35);border-radius:8px;color:#8cc0ff;font:inherit;font-weight:700;padding:10px;cursor:pointer">Share flight</button>
+      ${replayable ? `<button onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${jsId(f.id)}')" style="flex:1;background:var(--pri);border:1px solid var(--pri);border-radius:4px;color:var(--on-pri);font:inherit;font-weight:700;padding:10px;cursor:pointer">Replay flight</button>` : ''}
+      <button onclick="copyPirep('${jsId(f.id)}')" title="Copy a PIREP for your virtual airline (Stratos Pro)" style="flex:1;background:var(--ui2);border:1px solid var(--coast);border-radius:6px;color:var(--txt);font:inherit;font-weight:700;padding:10px;cursor:pointer">Copy PIREP</button>
+      <button onclick="shareFlight('${jsId(f.id)}')" style="flex:1;background:var(--ui2);border:1px solid var(--coast);border-radius:6px;color:var(--txt);font:inherit;font-weight:700;padding:10px;cursor:pointer">Share flight</button>
       <button onclick="deleteFlight('${jsId(f.id)}')" style="flex:1;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;color:var(--red);font:inherit;padding:10px;cursor:pointer">Delete flight</button>
-    </div>`;
+    </div>`.replace(/<div class="detail-cell"><span>[^<]*<\/span><b>(?:—|not matched)<\/b><\/div>/g, '');
   document.getElementById('detail-panel').classList.add('show');
 }
 
@@ -1445,7 +1398,7 @@ function renderAircraftProfile() {
     ? `<figure class="acp-shot"><a href="${escHtml(photo.link)}" target="_blank" rel="noopener"><img src="${escHtml(photo.src)}" alt="${escHtml(p.name)} ${escHtml(p.reg)}" loading="lazy" referrerpolicy="no-referrer"></a><figcaption>Planespotters ${photo.photographer ? '© ' + escHtml(photo.photographer) : '.net'} · <a href="${escHtml(photo.link)}" target="_blank" rel="noopener">original photograph</a></figcaption></figure>`
     : `<div class="acp-shot none"><b>${escHtml(p.reg || p.name)}</b><span>${escHtml(acSpotterMessage(p))}</span></div>`;
   document.getElementById('detail-inner').innerHTML = `
-    <div class="acp-head"><h2>✈ ${escHtml(p.name)}</h2><button class="acp-btn" type="button" onclick="closeDetail()">✕</button></div>
+    <div class="acp-head"><h2>${escHtml(p.name)}</h2><button class="acp-btn" type="button" onclick="closeDetail()">✕</button></div>
     <div class="acp-meta"><span class="acp-reg">${escHtml(p.reg || '—')}</span><span>${escHtml(p.name)}</span><span>${flights.length} flight${flights.length === 1 ? '' : 's'} · ${fmtHours(hours)}</span></div>
     ${shot}
     <div class="acp-tools">
@@ -1653,7 +1606,7 @@ function fmtDurSec(s) {
 function showToast(msg) {
   const t = document.createElement('div');
   t.textContent = msg;
-  t.style.cssText = 'position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--acc);color:#04212b;font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;z-index:100;transition:opacity .4s';
+  t.style.cssText = 'position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--pri);color:var(--on-pri);font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;z-index:100;transition:opacity .4s';
   document.body.appendChild(t);
   setTimeout(() => { t.style.opacity=0; setTimeout(()=>t.remove(),400); }, 2500);
 }
@@ -1666,7 +1619,7 @@ function showToast(msg) {
   await loadAchievements();
   await loadAndRender();
   const initialTab = [...document.querySelectorAll('.tab-btn')].find(btn => btn.dataset.tab === location.hash.slice(1));
-  if (initialTab) switchTab(initialTab);
+  if (initialTab || location.hash === '#profile') switchTab(initialTab);
 })();
 
 // Expose for inline event handlers

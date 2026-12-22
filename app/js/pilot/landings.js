@@ -108,7 +108,7 @@ export async function mount(root, ctx) {
         </tr>`).join('')}</tbody></table></div>`
         : `<div class="card">${all.length ? '<p class="muted small">No landings match these filters.</p>' : '<p class="muted small">No landing data yet. Fly with the bridge running and land; the next landing will be analysed automatically.</p>'}</div>`}
 
-      <p class="help" style="margin-top:14px">Touchdown location and runway distance are estimates from the recorded position, not certified runway measurements. Where a measurement is unavailable it is shown as “—” rather than guessed.</p>
+      <p class="help" style="margin-top:14px">Touchdown point and runway distance are estimated from your recorded position.</p>
     `;
 
     root.querySelector('#toggle-thresholds').addEventListener('click', () => { editing = !editing; render(); });

@@ -5,18 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b1118">
+<meta name="theme-color" content="#0c141c">
 <title>Stratos — Weather Center</title>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
 <style>
-/* ── Stratos token system (matches app/index.html) ───────────────── */
 :root {
-  --bg:#0b1118; --land:#121a23; --coast:#3a4a5c; --grid:rgba(160,190,220,.1);
-  --ap:#fbbf24; --nav:#34d399; --route:#22d3ee; --own:#fbbf24;
-  --txt:#e6edf4; --ui:rgba(13,18,25,.94); --ui2:#1a2330; --mut:#8696a8;
-  --trf:#93c5fd; --acc:#22d3ee; --red:#f87171; --grn:#34d399;
-  --warn:#fbbf24; --mag:#c084fc;
-  color-scheme: dark;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top,0px);
   padding-bottom: env(safe-area-inset-bottom,0px);
@@ -63,14 +56,14 @@ a:hover { text-decoration: underline; }
   /* Without this the long placeholder sets the input's intrinsic width and
      pushes the Search button off a phone screen. */
   flex: 1; min-width: 0; background: var(--land); border: 1px solid var(--coast);
-  border-radius: 10px; color: var(--txt); font: inherit; font-size: 16px;
+  border-radius: 6px; color: var(--txt); font: inherit; font-size: 16px;
   padding: 10px 14px; outline: none; text-transform: uppercase;
   letter-spacing: .06em;
 }
 #icao-input::placeholder { text-transform: none; letter-spacing: 0; color: var(--mut); }
-#icao-input:focus { border-color: var(--acc); box-shadow: 0 0 0 2px rgba(34,211,238,.15); }
+#icao-input:focus { border-color: var(--acc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 15%, transparent); }
 #search-btn {
-  background: var(--acc); color: #04212b; border: none; border-radius: 10px;
+  background: var(--pri); color: var(--on-pri); border: none; border-radius: 6px;
   font: inherit; font-size: 14px; font-weight: 700; padding: 10px 18px;
   cursor: pointer; white-space: nowrap;
 }
@@ -122,7 +115,7 @@ a:hover { text-decoration: underline; }
 /* ── Airport header card ─────────────────────────────────────────── */
 #apt-header {
   background: var(--ui2); border: 1px solid var(--coast);
-  border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  border-radius: 10px; padding: 16px; margin-bottom: 12px;
   display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap;
 }
 .apt-id { font-size: 38px; font-weight: 800; letter-spacing: .03em; line-height: 1; }
@@ -136,7 +129,7 @@ a:hover { text-decoration: underline; }
 /* ── Section cards ───────────────────────────────────────────────── */
 .wx-section {
   background: var(--ui2); border: 1px solid var(--coast);
-  border-radius: 14px; padding: 14px 16px; margin-bottom: 12px;
+  border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;
 }
 .wx-section h2 {
   margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
@@ -151,7 +144,7 @@ a:hover { text-decoration: underline; }
 }
 .decoded-row {
   display: flex; gap: 8px; align-items: baseline; padding: 5px 0;
-  border-bottom: 1px solid rgba(58,74,92,.4);
+  border-bottom: 1px solid rgba(138, 154, 168, .4);
 }
 .decoded-row:last-child { border-bottom: none; }
 .dec-label { font-size: 11px; color: var(--mut); min-width: 100px; }
@@ -163,7 +156,7 @@ a:hover { text-decoration: underline; }
 #wind-compass-wrap { flex-shrink: 0; }
 #wind-compass { width: 120px; height: 120px; display: block; }
 #wind-stats { flex: 1; min-width: 160px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.wstat { background: var(--land); border-radius: 10px; padding: 10px 12px; }
+.wstat { background: var(--land); border-radius: 8px; padding: 10px 12px; }
 .wstat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .wstat span { font-size: 11px; color: var(--mut); letter-spacing: .04em; }
 
@@ -194,7 +187,7 @@ a:hover { text-decoration: underline; }
 /* ── Runway wind ─────────────────────────────────────────────────── */
 .rwy-row {
   display: grid; grid-template-columns: 60px 1fr 1fr; gap: 8px;
-  align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(58,74,92,.4);
+  align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(138, 154, 168, .4);
 }
 .rwy-row:last-child { border-bottom: none; }
 .rwy-id { font-weight: 700; font-size: 16px; }
@@ -208,13 +201,13 @@ a:hover { text-decoration: underline; }
   display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
 }
 .dep-arr-card {
-  background: var(--ui2); border: 1px solid var(--coast); border-radius: 14px;
+  background: var(--ui2); border: 1px solid var(--coast); border-radius: 8px;
   padding: 12px 14px;
 }
 .dep-arr-card h3 { margin: 0 0 8px; font-size: 11px; color: var(--mut); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .dep-arr-input {
   width: 100%; background: var(--land); border: 1px solid var(--coast);
-  border-radius: 8px; color: var(--txt); font: inherit; font-size: 15px;
+  border-radius: 6px; color: var(--txt); font: inherit; font-size: 15px;
   padding: 8px 10px; outline: none; text-transform: uppercase;
   letter-spacing: .05em; margin-bottom: 8px;
 }
@@ -225,25 +218,12 @@ a:hover { text-decoration: underline; }
 
 /* ── Notice ──────────────────────────────────────────────────────── */
 .notice {
-  background: rgba(34,211,238,.06); border: 1px solid rgba(34,211,238,.2);
-  border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--mut);
+  background: color-mix(in srgb, var(--acc) 6%, transparent); border: 1px solid color-mix(in srgb, var(--acc) 20%, transparent);
+  border-radius: 8px; padding: 10px 12px; font-size: 12px; color: var(--mut);
   margin-top: 10px;
 }
 
 /* ── Bottom nav ──────────────────────────────────────────────────── */
-#bottom-nav {
-  position: sticky; bottom: 0;
-  display: flex; background: var(--ui); border-top: 1px solid var(--ui2);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  padding-bottom: env(safe-area-inset-bottom,0px);
-}
-.bnav-item {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 8px 0; font-size: 10px; font-weight: 600; color: var(--mut);
-  text-decoration: none; letter-spacing: .03em;
-}
-.bnav-item .icon { font-size: 20px; line-height: 1; }
-.bnav-item.act { color: var(--acc); }
 
 @media (max-width: 480px) {
   #dep-arr { grid-template-columns: 1fr; }
@@ -264,7 +244,7 @@ a:hover { text-decoration: underline; }
   #watch .watch-head { gap:6px; }
 }
 /* Embedded in the map page's METAR panel: the panel owns the frame and title. */
-html[data-embed="1"] #appbar, html[data-embed="1"] #bottom-nav { display:none; }
+html[data-embed="1"] #appbar { display:none; }
 html[data-embed="1"] body, html[data-embed="1"] #app { background:transparent; }
 html[data-embed="1"] #main { padding:10px 0 0; max-width:none; }
 html[data-embed="1"] #search-wrap { width:100%; margin-top:0; }
@@ -321,19 +301,17 @@ html[data-embed="1"] #recent-strip { width:100%; }
 
   <!-- State containers -->
   <div id="empty-state">
-    <div class="icon">⛅</div>
-    <p style="font-size:16px;font-weight:600;margin:0 0 6px">Aviation Weather Center</p>
-    <p style="margin:0;font-size:13px">Search for any airport by ICAO code to see its live METAR, TAF, wind analysis, and runway components.</p>
-    <p style="margin:10px 0 0;font-size:11px">Data: <a href="https://aviationweather.gov/data/api/" target="_blank" rel="noopener">NOAA Aviation Weather Center</a> · Free, no key required</p>
+    <p style="font-size:16px;font-weight:600;margin:0 0 6px">Look up an airport</p>
+    <p style="margin:0;font-size:13px">Type its ICAO code above to see the METAR, TAF and wind on each runway.</p>
+    <p style="margin:10px 0 0;font-size:11px">Data: <a href="https://aviationweather.gov/data/api/" target="_blank" rel="noopener">NOAA Aviation Weather Center</a></p>
   </div>
   <div id="loading-state" style="display:none">
     <div class="icon"><span class="spin">⟳</span></div>
     <p style="margin:8px 0 0;font-size:14px">Fetching weather…</p>
   </div>
   <div id="error-state" style="display:none">
-    <div class="icon">✕</div>
     <p id="error-msg">Unable to retrieve weather data.</p>
-    <p style="margin:6px 0 0;font-size:12px;color:var(--mut)">Check the ICAO code and try again. NOAA data is freely available for most airports worldwide.</p>
+    <p style="margin:6px 0 0;font-size:12px;color:var(--mut)">Check the ICAO code and try again. Small airports often have no weather station.</p>
   </div>
 
   <!-- Weather output -->
@@ -341,14 +319,6 @@ html[data-embed="1"] #recent-strip { width:100%; }
 
 </div><!-- /main -->
 
-<!-- Bottom nav -->
-<nav id="bottom-nav" aria-label="Sections">
-  <a class="bnav-item" href="index.html"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span>Deck</a>
-  <a class="bnav-item" href="index.html#plan"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg></span>Plan</a>
-  <a class="bnav-item" href="logbook.html"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg></span>Log</a>
-  <a class="bnav-item act" href="discover.html"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>Explore</a>
-  <a class="bnav-item" href="pilot.html#settings"><span class="icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Profile</a>
-</nav>
 
 </div><!-- /app -->
 
@@ -735,7 +705,7 @@ function decodeMETAR(m) {
 function sigwxLine(m) {
   if (!m.sigwx || !m.sigwx.length) return '';
   return `<div style="margin-top:8px;padding:8px 10px;background:rgba(248,113,113,.1);border-radius:8px;border:1px solid rgba(248,113,113,.25)">
-    <span style="font-size:12px;font-weight:700;color:var(--red)">⚠ ${m.sigwx.join(' · ')}</span>
+    <span style="font-size:12px;font-weight:700;color:var(--red)">${m.sigwx.join(' · ')}</span>
   </div>`;
 }
 
@@ -793,13 +763,13 @@ function skyVis(m) {
   let html = '';
   if (m.vis) {
     const v = m.cavok ? '10+ km (CAVOK)' : m.vis + (m.visSM ? ' SM' : ' m');
-    html += `<div class="cloud-row"><span class="cloud-icon">👁️</span>
+    html += `<div class="cloud-row"><span class="cloud-icon"></span>
       <div class="cloud-info"><b>${v}</b><span>Visibility</span></div></div>`;
   }
   m.clouds.forEach(c => {
     const frac = coverFrac[c.cover] || 0;
     html += `<div class="cloud-row">
-      <span class="cloud-icon">${cloudIcon(c.cover)}</span>
+      <span class="cloud-icon">${coverSymbol(frac)}</span>
       <div class="cloud-info">
         <b>${coverLabel[c.cover] || c.cover} ${c.height.toLocaleString()} ft ${c.type}</b>
         <span>${c.cover} — ${Math.round(frac*8)}/8 sky coverage</span>
@@ -811,8 +781,12 @@ function skyVis(m) {
   return html;
 }
 
-function cloudIcon(c) {
-  return { FEW:'🌤️', SCT:'⛅', BKN:'🌥️', OVC:'☁️' }[c] || '⛅';
+/* The station-plot symbol: a circle filled by how much of the sky is covered. */
+function coverSymbol(frac) {
+  const a = frac * 2 * Math.PI, x = 10 + 8 * Math.sin(a), y = 10 - 8 * Math.cos(a);
+  const fill = frac >= 1 ? '<circle cx="10" cy="10" r="8" fill="currentColor"/>'
+    : frac > 0 ? `<path d="M10 10V2A8 8 0 ${frac > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}z" fill="currentColor"/>` : '';
+  return `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${fill}<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
 }
 
 /* ── TAF parsing & rendering ─────────────────────────────────────── */
@@ -1030,7 +1004,7 @@ function renderWatch() {
   const body = document.getElementById('watch-body');
   if (!body) return;
   if (!watchList.length) {
-    body.innerHTML = '<p class="watch-empty">No airports yet. Add ICAO codes to watch several stations side by side. Each row is its own request, and the list is saved on this device.</p>';
+    body.innerHTML = '<p class="watch-empty">No airports yet. Add ICAO codes to watch several side by side.</p>';
   } else {
     body.innerHTML = `<div class="watch-scroll"><table class="s-table">
       <thead><tr><th>Airport</th><th>Category</th><th>Wind</th><th>Visibility</th><th>Ceiling</th><th>Temp / Dew</th><th></th></tr></thead>

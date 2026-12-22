@@ -59,12 +59,12 @@ export async function mount(root) {
     const rank = rankFor(hours), next = RANKS.find(([h]) => h > hours);
     const job = career.job;
     root.innerHTML = `<div class="sa sa-career">
-      <div class="e-card sa-badge" style="--a:${airline ? airline.accent : '#38bdf8'}">
+      <div class="e-card sa-badge" style="--a:${airline ? airline.accent : '#e58ae0'}">
         <div><span class="e-label">${esc(airline ? airline.name : career.airline)}</span><b>${esc(rank)}</b><i>${esc(type ? type.name : career.type)} · based at ${esc(career.hub)}</i></div>
         <div class="sa-hours"><b>${hours}<small> h</small></b><i>${next ? `${Math.round((next[0] - hours) * 10) / 10} h to ${next[1]}` : 'Top rank'}</i><div class="sa-progress"><i style="width:${next ? Math.min(100, hours / next[0] * 100) : 100}%"></i></div></div>
       </div>
       ${job ? `<div class="e-card sa-job"><span class="e-label">Your next assignment</span>
-          <div class="sa-legs"><div><b>${esc(job.from)}</b><span>${esc(job.fromName || '')}</span></div><div class="sa-arrow">✈<i>${job.nm.toLocaleString()} NM · ${Math.floor(job.minutes / 60)}h ${String(job.minutes % 60).padStart(2, '0')}m</i></div><div><b>${esc(job.to)}</b><span>${esc(job.toName || '')}</span></div></div>
+          <div class="sa-legs"><div><b>${esc(job.from)}</b><span>${esc(job.fromName || '')}</span></div><div class="sa-arrow">→<i>${job.nm.toLocaleString()} NM · ${Math.floor(job.minutes / 60)}h ${String(job.minutes % 60).padStart(2, '0')}m</i></div><div><b>${esc(job.to)}</b><span>${esc(job.toName || '')}</span></div></div>
           <div class="sa-btns"><a class="e-btn primary" href="${esc(simbriefUrl({ airline: career.airline, number: job.number, type: career.type, origin: { icao: job.from }, destination: { icao: job.to } }))}" target="_blank" rel="noopener">Plan ${esc(career.airline)}${esc(job.number)} in SimBrief</a><button type="button" class="e-btn" data-new>Another assignment</button></div>
         </div>` : '<div class="e-card sa-job"><div class="e-loading"><i></i>Finding an assignment…</div></div>'}
       <div class="e-card sa-table"><span class="e-label">Ranks</span><table><tbody>${RANKS.map(([h, n]) => `<tr class="${n === rank ? 'best' : ''}"><td><b>${esc(n)}</b></td><td>${h} h</td><td>${hours >= h ? '✓' : ''}</td></tr>`).join('')}</tbody></table></div>

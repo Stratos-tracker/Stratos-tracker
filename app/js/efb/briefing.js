@@ -138,7 +138,7 @@ function emptyState(plan, ctx) {
   return `<div class="e-grid two">
     <div class="e-card">
       <h3>Import your SimBrief plan</h3>
-      <p class="e-small e-muted" style="margin-top:0">Shared with the Flight Deck · Pilot ID stored on this device</p>
+      <p class="e-small e-muted" style="margin-top:0">Your Pilot ID is saved on this device.</p>
       <div class="e-field" style="margin-top:10px">
         <label for="efb-simbrief">SimBrief Pilot ID or username</label>
         <input class="e-input" id="efb-simbrief" value="${esc(id)}" autocomplete="off" spellcheck="false" placeholder="e.g. 123456">
@@ -148,16 +148,6 @@ function emptyState(plan, ctx) {
         <a class="e-btn ghost" href="index.html#plan">Open Flight Planning</a>
       </div>
       <div id="efb-import-status" class="e-small e-faint" style="margin-top:8px">${plan && plan.error ? esc(plan.error) : ''}</div>
-    </div>
-    <div class="e-card">
-      <h3>What you will get</h3>
-      <dl class="e-kv">
-        <dt>Identity</dt><dd>Flight number, callsign, aircraft, registration</dd>
-        <dt>Route</dt><dd>Waypoints, legs, SID, STAR, runways</dd>
-        <dt>Numbers</dt><dd>Weights, fuel, times and alternates</dd>
-        <dt>Document</dt><dd>The published OFP, when SimBrief generated one</dd>
-      </dl>
-      <div class="e-notice" style="margin-top:10px">No plan yet, so nothing here is estimated — the EFB shows only what the plan actually states.</div>
     </div>
   </div>`;
 }

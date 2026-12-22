@@ -93,7 +93,7 @@ export const AIRLINES = Object.freeze([
 
 /** The house identity, used whenever no airline is selected or recognised. */
 export const STRATOS_AIRLINE = Object.freeze({
-  icao: '', iata: '', name: 'Stratos', accent: '#22d3ee', deep: '#06222b', house: true,
+  icao: '', iata: '', name: 'Stratos', accent: '#e58ae0', deep: '#06222b', house: true,
 });
 
 const BY_ICAO = new Map(AIRLINES.map(airline => [airline.icao, airline]));

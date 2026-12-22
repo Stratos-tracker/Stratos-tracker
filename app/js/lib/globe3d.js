@@ -226,7 +226,7 @@
   function StratosGlobe3D(container, options) {
     options = options || {};
     this.el = container;
-    this.accent = options.accent || '#22d3ee';
+    this.accent = options.accent || '#e58ae0';
     this.onView = typeof options.onView === 'function' ? options.onView : null;
     this.onFollow = typeof options.onFollow === 'function' ? options.onFollow : null;
     this.map = null;
@@ -355,7 +355,7 @@
           source: 'traffic',
           paint: {
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 5, 8, 8, 14, 12],
-            'circle-color': ['case', ['==', ['get', 'selected'], 1], '#fbbf24', '#22d3ee'],
+            'circle-color': ['case', ['==', ['get', 'selected'], 1], '#fbbf24', '#e58ae0'],
             'circle-opacity': ['case', ['==', ['get', 'selected'], 1], 0.25, 0.1],
             'circle-blur': 1,
           },

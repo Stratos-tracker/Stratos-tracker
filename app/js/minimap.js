@@ -100,7 +100,7 @@ function drawAircraftSymbol(ctx, p, heading = 0, label = '') {
   ctx.save();
   ctx.rotate((hdg * Math.PI) / 180);
   ctx.setLineDash([2, 3]);
-  ctx.strokeStyle = 'rgba(34,211,238,.9)';
+  ctx.strokeStyle = 'rgba(229,138,224,.9)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(0, -13);
@@ -171,7 +171,7 @@ function drawNavPoint(ctx, x, y, options) {
   if (isNext) {
     ctx.beginPath();
     ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(34, 211, 238, .16)';
+    ctx.fillStyle = 'rgba(229, 138, 224, .16)';
     ctx.fill();
     ctx.strokeStyle = accent;
     ctx.lineWidth = 1.2;
@@ -1699,7 +1699,7 @@ export class MiniMap {
       drawNavPoint(ctx, 0, 0, {
         kind: point.kind,
         type: point.type,
-        accent: '#22d3ee',
+        accent: '#e58ae0',
         end: point.kind === 'apt' ? null : null,
         invert: this.theme() === 'light',
       });
@@ -1901,7 +1901,7 @@ export class MiniMap {
       point,
       index,
     }));
-    const accent = this.options.accent || '#22d3ee';
+    const accent = this.options.accent || '#e58ae0';
     const state = this.routeState || {};
     const passed = Number.isInteger(state.passedIndex) ? state.passedIndex : -1;
     const nextIndex = Number.isInteger(state.nextIndex) ? state.nextIndex : -1;
@@ -2195,7 +2195,7 @@ export class MiniMap {
         ctx.lineTo(0, 2.5);
         ctx.lineTo(-4.5, 5);
         ctx.closePath();
-        ctx.fillStyle = active ? '#ffffff' : (this.theme() === 'light' ? '#1d4ed8' : '#8fb8ff');
+        ctx.fillStyle = active ? '#ffffff' : (this.theme() === 'light' ? '#96288f' : '#e58ae0');
         ctx.fill();
         ctx.restore();
         if (active) {

@@ -7,14 +7,6 @@
    shell (logbook, pilot), and they need the same measurements there. */
 :root {
   --shell-bar: 52px;
-  --shell-line: rgba(126, 176, 220, .13);
-  --shell-panel: #0f1013;
-  --shell-soft: rgba(255, 255, 255, .045);
-  --shell-ink: #e8f1fa;
-  --shell-mute: #8299ae;
-  --shell-accent: #2563eb;
-  --shell-good: #34d399;
-  --shell-warn: #f6c453;
   --shell-font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, system-ui, sans-serif;
 }
 
@@ -42,10 +34,9 @@
 }
 .tb-brand:hover { text-decoration: none; }
 .tb-mark {
-  width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center;
-  background: var(--shell-soft); border: 1px solid var(--shell-line); color: var(--shell-accent);
+  flex: none; width: 28px; height: 28px;
+  background: currentColor; -webkit-mask: url(images/stratos-wing.png) center / contain no-repeat; mask: url(images/stratos-wing.png) center / contain no-repeat;
 }
-.tb-mark svg { width: 16px; height: 16px; }
 .tb-brand small {
   display: block; font-size: 8.5px; letter-spacing: .2em; color: var(--shell-mute);
   font-weight: 600; margin-top: -2px;
@@ -54,7 +45,7 @@
 .tb-nav a {
   white-space: nowrap;
   color: var(--shell-mute); font-size: 12px; font-weight: 650; text-decoration: none;
-  padding: 6px 9px; border-radius: 8px; border: 1px solid transparent;
+  padding: 6px 9px; border-radius: 6px; border: 1px solid transparent;
 }
 .tb-nav a:hover { color: var(--shell-ink); background: var(--shell-soft); border-color: var(--shell-line); text-decoration: none; }
 .tb-nav a[aria-current="page"] { color: var(--shell-ink); background: var(--shell-soft); border-color: var(--shell-line); }
@@ -85,7 +76,7 @@
 .tb-actions { display: flex; align-items: center; gap: 6px; }
 .tb-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 30px; min-width: 30px; padding: 0 9px; border-radius: 8px;
+  height: 30px; min-width: 30px; padding: 0 9px; border-radius: 6px;
   background: none; border: 1px solid transparent; color: var(--shell-mute);
   font: inherit; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer;
 }
@@ -104,12 +95,6 @@
   background: color-mix(in srgb, var(--shell-accent) 18%, transparent);
 }
 @media (max-width: 720px) { .tb-efb span { display: none; } }
-.tb-avatar {
-  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
-  background: color-mix(in srgb, var(--shell-accent) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--shell-accent) 34%, transparent);
-  color: var(--shell-accent); font-size: 11px; font-weight: 700; letter-spacing: .04em;
-}
 
 /* ── Content column ──────────────────────────────────────────────── */
 .app-shell .app-main {
@@ -138,7 +123,7 @@
   /* Five short labels fit the phone width without a sideways scroll. */
   /* Equal columns, so all five fit; a two-word destination wraps instead of
      scrolling the row sideways. */
-  .tb-nav a { flex: 1 1 0; min-width: 0; padding: 4px 1px; text-align: center; white-space: normal; line-height: 1.15; font-size: 10px; letter-spacing: 0; border-radius: 5px; }
+  .tb-nav a { flex: 1 1 0; min-width: 0; padding: 4px 1px; text-align: center; white-space: normal; line-height: 1.15; font-size: 10px; letter-spacing: 0; border-radius: 6px; }
   /* An empty search slot and the flex gap only push the actions onto another row. */
   .tb-search:empty, .tb-gap { display: none; }
   /* Where the five links are in the bar, the mark is enough identity: the
@@ -168,13 +153,8 @@
   font-family: var(--shell-font);
 }
 .tb-brand { letter-spacing: .19em; font-size: 12.5px; }
-.tb-mark {
-  width: 26px; height: 26px; border-radius: 8px;
-  background: color-mix(in srgb, var(--shell-accent) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--shell-accent) 26%, transparent);
-}
 .tb-brand small { font-size: 8px; letter-spacing: .24em; color: #5f768c; }
-.tb-nav a { font-size: 11.5px; padding: 6px 10px; border-radius: 7px; }
+.tb-nav a { font-size: 11.5px; padding: 6px 10px; border-radius: 6px; }
 .tb-nav a:hover { background: var(--shell-soft); border-color: transparent; }
 .tb-nav a[aria-current="page"] {
   color: var(--shell-accent); background: color-mix(in srgb, var(--shell-accent) 11%, transparent);
@@ -187,34 +167,29 @@
 }
 .tb .status i { width: 6px; height: 6px; }
 .tb .tb-perf {
-  height: 26px; border-radius: 7px; background: rgba(255, 255, 255, .03);
+  height: 26px; border-radius: 6px; background: rgba(255, 255, 255, .03);
   border: 1px solid var(--shell-line); font-size: 10.5px; padding: 0 7px;
   color: var(--shell-ink);
-}
-.tb .tb-avatar {
-  width: 26px; height: 26px;
-  background: color-mix(in srgb, var(--shell-accent) 14%, transparent);
-  border-color: color-mix(in srgb, var(--shell-accent) 30%, transparent);
 }
 
 /* Stat strip: quiet labels, crisp numbers. */
 
 /* ═══ Stratos Flight Deck: sidebar and bar finish ═══════════════════
-   Navy and charcoal surfaces, one blue accent, hairline dividers and no
+   Navy surfaces, one orchid accent, hairline dividers and no
    glow. Nothing here paints per frame: every rule is static colour and a
    120 ms hover fade. The page still owns its layout grid. */
 
 :root {
-  --shell-panel: #151619;
-  --shell-rail-bg: #191a1d;
-  --shell-line: rgba(122, 160, 205, .14);
-  --shell-line-strong: rgba(122, 160, 205, .22);
+  --shell-panel: #0c141c;
+  --shell-rail-bg: #0c141c;
+  --shell-line: rgba(138, 154, 168, .18);
+  --shell-line-strong: rgba(138, 154, 168, .3);
   --shell-soft: rgba(255, 255, 255, .04);
-  --shell-ink: #e7eef7;
-  --shell-mute: #8397ac;
-  --shell-faint: #61748a;
-  --shell-accent: #2563eb;
-  --shell-accent-soft: rgba(37, 99, 235, .14);
+  --shell-ink: #eef2f5;
+  --shell-mute: #93a3b0;
+  --shell-faint: #7b8b98;
+  --shell-accent: #e58ae0;
+  --shell-accent-soft: rgba(229, 138, 224, .14);
   --shell-good: #3ecf8e;
   --shell-warn: #e9c05e;
   --shell-font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, system-ui, sans-serif;
@@ -228,11 +203,6 @@
   border-bottom: 1px solid var(--shell-line);
 }
 .tb-brand { letter-spacing: .17em; font-size: 12px; gap: 8px; }
-.tb-mark {
-  width: 26px; height: 26px; border-radius: 7px;
-  background: var(--shell-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--shell-accent) 24%, transparent);
-}
 .tb-brand small { font-size: 7.5px; letter-spacing: .26em; color: var(--shell-faint); }
 
 /* Page identity lives in the bar; the number of headings per screen stays one. */
@@ -258,19 +228,13 @@
 .tb .status i { width: 6px; height: 6px; }
 .tb .status.is-live i { box-shadow: none; }
 .tb-perf {
-  height: 26px; border-radius: 7px; padding: 0 8px;
+  height: 26px; border-radius: 6px; padding: 0 8px;
   background: rgba(255, 255, 255, .03); border: 1px solid var(--shell-line);
   color: var(--shell-ink); font-size: 10.5px; font-weight: 600;
 }
 .tb-perf:hover { border-color: var(--shell-line-strong); }
-.tb-btn { height: 28px; min-width: 28px; border-radius: 7px; white-space: nowrap; }
+.tb-btn { height: 28px; min-width: 28px; border-radius: 6px; white-space: nowrap; }
 .tb-btn:hover { background: var(--shell-soft); border-color: transparent; }
-.tb-avatar {
-  width: 26px; height: 26px; border-radius: 50%;
-  background: var(--shell-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--shell-accent) 30%, transparent);
-  color: var(--shell-accent); font-size: 10.5px; letter-spacing: .06em;
-}
 
 /* ── Sidebar ─────────────────────────────────────────────────────── */
 #tabs {
@@ -298,7 +262,7 @@
   position: relative; box-sizing: border-box;
   display: flex; align-items: center; gap: 10px;
   min-height: 34px; padding: 0 10px;
-  border: 1px solid transparent; border-radius: 7px;
+  border: 1px solid transparent; border-radius: 6px;
   background: none;
   color: var(--shell-mute);
   font-size: 12.5px; font-weight: 620; letter-spacing: .01em;
@@ -329,7 +293,7 @@
 
 #tabs .rail-toggle {
   margin-top: auto; color: var(--shell-faint);
-  border-top: 0; border-radius: 10px; padding-top: 0;
+  border-top: 0; border-radius: 8px; padding-top: 0;
   flex: 0 0 auto;
 }
 #tabs .rail-toggle:hover { color: var(--shell-ink); background: none; }
@@ -415,7 +379,7 @@
 #appbar #sb {
   display: flex; align-items: center; gap: 9px;
   width: min(520px, 100%); height: 34px; padding: 0 14px;
-  border-radius: 10px; background: rgba(255, 255, 255, .04);
+  border-radius: 6px; background: rgba(255, 255, 255, .04);
   border: 1px solid var(--shell-line); box-shadow: none;
   transition: border-color .11s ease, background-color .11s ease;
 }
@@ -440,7 +404,7 @@
 /* Support Us / Go Premium: an invitation, not a paywall. */
 .tb-support {
   display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
-  gap: 0; height: 34px; padding: 0 10px; border-radius: 9px;
+  gap: 0; height: 34px; padding: 0 10px; border-radius: 8px;
   background: none; border: 1px solid transparent; min-height: 0; cursor: pointer;
   transition: background-color .11s ease, border-color .11s ease;
 }
@@ -452,7 +416,7 @@
 /* UTC clock: HHMMZ over the date, local time on click. */
 .tb-clock {
   display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
-  gap: 0; height: 34px; padding: 0 10px; border-radius: 9px;
+  gap: 0; height: 34px; padding: 0 10px; border-radius: 8px;
   background: none; border: 1px solid transparent; min-height: 0; cursor: pointer;
   transition: background-color .11s ease, border-color .11s ease;
 }
@@ -463,11 +427,11 @@
 /* Support dialog: what the button means, and where it goes when configured. */
 .shell-dialog {
   max-width: 460px; width: calc(100vw - 40px); padding: 20px 22px;
-  border-radius: 16px; border: 1px solid var(--shell-line-strong);
+  border-radius: 10px; border: 1px solid var(--shell-line-strong);
   background: var(--shell-panel); color: var(--shell-ink);
   font-family: var(--shell-font); box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
 }
-.shell-dialog::backdrop { background: rgba(7, 8, 11, .62); }
+.shell-dialog::backdrop { background: rgba(12, 20, 28, .62); }
 .shell-dialog h2 { margin: 0 0 8px; font-size: 18px; letter-spacing: .01em; }
 .shell-dialog p { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--shell-mute); }
 .shell-dialog-note { border-left: 2px solid var(--shell-warn); padding-left: 11px; }
@@ -538,7 +502,7 @@
   .app-shell[data-collapsed="1"] #tabs .tab span { display: none; }
   .app-shell[data-collapsed="1"] #tabs .tab {
     justify-content: center; padding: 0; width: 100%; height: 42px; flex: 0 0 42px;
-    min-height: 42px; gap: 0; border-radius: 10px;
+    min-height: 42px; gap: 0; border-radius: 6px;
   }
   .app-shell[data-collapsed="1"] #tabs .tab b,
   .app-shell[data-collapsed="1"] #tabs .tab b svg { width: 19px; height: 19px; }

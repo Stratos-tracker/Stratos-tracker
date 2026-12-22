@@ -215,6 +215,6 @@ test('the update centre hands off to the published installer instead of an updat
 test('a raw updater error is reduced to one useful sentence', async () => {
   const source = await import('node:fs').then(fs => fs.readFileSync('app/js/update-ui.js', 'utf8'));
   assert.match(source, /function friendlyMessage/, 'the centre cleans updater errors before showing them');
-  assert.match(source, /updater feed that releases no longer publish/);
+  assert.match(source, /cannot update itself any more/);
   assert.match(source, /Download the installer instead/);
 });

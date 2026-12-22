@@ -137,7 +137,7 @@ export async function mount(root, ctx) {
         </div>
       </div>
 
-      <div class="e-small e-faint" style="margin:14px 2px 0">${ofp ? `Plan weights come from SimBrief (${esc(planUnit)}).` : 'No SimBrief plan is loaded, so every value here is yours.'} Limits are checked only against values that exist; a missing limit is never treated as a pass.</div>`;
+      <div class="e-small e-faint" style="margin:14px 2px 0">${ofp ? `Plan weights come from SimBrief (${esc(planUnit)}).` : 'No SimBrief plan is loaded, so every value here is yours.'} A limit left blank is not checked.</div>`;
 
     root.querySelector('[data-uplink]')?.addEventListener('click', () => {
       saveWbUplink({ towKg: uplink.tow, lwKg: uplink.lw, zfwKg: uplink.zfw, cg: cgValue ?? null });

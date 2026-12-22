@@ -6,9 +6,8 @@
  * bouncing off the gate on the next page.
  */
 import * as api from './api.js';
-import { safeNext, brandMark } from './ui.js';
+import { safeNext } from './ui.js';
 
-for (const slot of document.querySelectorAll('[data-brand-mark]')) slot.innerHTML = brandMark();
 
 // Whatever destination the gate sent us here for is carried into both choices,
 // so signing in from a deep link still lands where the pilot was going.

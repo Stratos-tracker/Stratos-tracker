@@ -210,7 +210,7 @@ export async function mount(root, ctx) {
   canvas.id = 'fp-canvas';
   canvas.setAttribute('aria-label', 'Flight plan chart');
   let map = null;
-  const accentNow = () => getComputedStyle(document.documentElement).getPropertyValue('--efb-accent').trim() || '#22d3ee';
+  const accentNow = () => getComputedStyle(document.documentElement).getPropertyValue('--efb-accent').trim() || '#e58ae0';
 
   try {
     map = new MiniMap(canvas, {
@@ -1823,10 +1823,10 @@ export async function mount(root, ctx) {
         ${savedRoutes.length ? savedPlansCard() : ''}`;
     }
     const navaidNote = navaids.status === 'ready'
-      ? `Navaid search uses the bridge database (${fmtNum(navaids.rows.length)} stations from OurAirports).`
+      ? `Searching ${fmtNum(navaids.rows.length)} navaids from OurAirports.`
       : navaids.status === 'loading'
-        ? 'Loading the bridge navaid database… the bundled snapshot can be searched meanwhile.'
-        : navaids.reason || 'Navaid search uses the bundled snapshot.';
+        ? 'Loading the worldwide navaids. You can search the main ones now.'
+        : navaids.reason || 'Searching the main navaids. Open Stratos on your PC for all of them.';
     const check = RP.validatePlan(plan);
     return `
       ${searchBlock('route', 'Add a point', 'Airport, navaid, fix or 45.47,-73.74')}
@@ -2140,8 +2140,8 @@ export async function mount(root, ctx) {
     const star = plan.star;
     const approach = plan.approach;
     const provenance = [
-      ['Airports', 'OurAirports (bundled snapshot plus the bridge database)'],
-      ['Navaids', navaids.status === 'ready' ? 'OurAirports navaids via the bridge' : 'Bundled OurAirports navaid snapshot'],
+      ['Airports', 'OurAirports'],
+      ['Navaids', navaids.status === 'ready' ? 'OurAirports, worldwide' : 'OurAirports'],
       ['Procedures', sid || star || approach
         ? [sid ? `SID ${sid.id} from ${sid.source || 'navigation data'}${sid.cycle ? ` · AIRAC ${sid.cycle}` : ''}` : '', star ? `STAR ${star.id} from ${star.source || 'navigation data'}${star.cycle ? ` · AIRAC ${star.cycle}` : ''}` : '', approach ? `APP ${approach.id} from ${approach.source || 'navigation data'}${approach.cycle ? ` · AIRAC ${approach.cycle}` : ''}` : ''].filter(Boolean).join(' · ')
         : 'None selected'],

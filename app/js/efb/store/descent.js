@@ -72,7 +72,7 @@ export async function mount(root, ctx) {
         <path d="${path}" fill="none" stroke="#5e5ce6" stroke-width="3" stroke-linejoin="round"/>
         <circle cx="${x(tod)}" cy="${y(s.cruise)}" r="5" fill="#5e5ce6"/><text x="${x(tod)}" y="${y(s.cruise) - 12}" text-anchor="middle" class="sa-t">T/D ${tod.toFixed(0)} NM</text>
         <text x="${x(0)}" y="${H - 12}" text-anchor="end" class="sa-t">target</text><text x="${pad}" y="${H - 12}" class="sa-t">${maxD.toFixed(0)} NM</text>
-        ${dot ? `<circle cx="${x(dot.d)}" cy="${y(dot.alt)}" r="7" fill="#22d3ee" stroke="#04121c" stroke-width="2"/>` : ''}
+        ${dot ? `<circle cx="${x(dot.d)}" cy="${y(dot.alt)}" r="7" fill="#e58ae0" stroke="#04121c" stroke-width="2"/>` : ''}
       </svg></div>
       <p class="sa-note">The 3-to-1 rule: 3 NM for every 1,000 ft to lose. Simulator planning aid.</p>`;
   }

@@ -60,7 +60,7 @@ export async function mount(root, ctx) {
     return `<div class="card">
       <div class="card-head"><div><h3>${esc(role)} · <span class="route-id">${esc(airport.id)}</span></h3>
         <span class="muted small">${esc(airport.name)}</span></div>
-        <span class="spacer"></span><span class="tag">${esc(airport.source === 'bridge' ? 'bridge data' : 'bundled OurAirports')}</span></div>
+        <span class="spacer"></span><span class="tag">${esc(airport.source === 'bridge' ? 'OurAirports, worldwide' : 'OurAirports')}</span></div>
       <dl class="kv">
         <dt>Elevation</dt><dd>${airport.elev != null ? `${num(airport.elev)} ft` : '—'}</dd>
         <dt>Position</dt><dd>${Number(airport.lat).toFixed(4)}, ${Number(airport.lon).toFixed(4)}</dd>

@@ -496,7 +496,7 @@ export async function mount(root, ctx) {
          <text x="${(xNeed + xEnd) / 2}" y="${y - 10}" class="pf-margin bad" text-anchor="middle">${fmtNum(-margin)} ft short</text>` : '';
     return `<svg class="pf-runway" viewBox="0 0 980 272" role="img" aria-label="Runway diagram">
       <defs>
-        <linearGradient id="pf-roll" x1="0" x2="1"><stop offset="0" stop-color="#0ea5e9" stop-opacity=".25"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+        <linearGradient id="pf-roll" x1="0" x2="1"><stop offset="0" stop-color="#e58ae0" stop-opacity=".25"/><stop offset="1" stop-color="#e58ae0"/></linearGradient>
         <linearGradient id="pf-brake" x1="0" x2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#ef4444"/></linearGradient>
         <pattern id="pf-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ef4444" opacity=".15"/><rect width="3" height="8" fill="#ef4444" opacity=".55"/></pattern>
       </defs>

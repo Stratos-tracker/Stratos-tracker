@@ -86,28 +86,13 @@ export async function mount(root, ctx) {
 
   function page(app) {
     const installed = installedIds().has(app.id);
-    const [a, b] = app.tint;
     return `<div class="as-detail">
       <button type="button" class="as-back" data-back>${BACK}<span>${esc(tab === 'today' ? 'Today' : tab === 'search' ? 'Search' : 'Apps')}</span></button>
       <div class="as-hero">${storeIcon(app, 118)}
         <div class="as-hero-text"><h1>${esc(app.name)}</h1><p>${esc(app.subtitle)}</p>
           <div class="as-hero-act">${button(app)}${installed ? '<button type="button" class="as-remove" data-remove="' + app.id + '">Remove</button>' : ''}</div></div></div>
-      <div class="as-info">
-        <div><span>CATEGORY</span><b>${esc(app.category)}</b><i>${esc({ Flying: 'Cockpit tools', Online: 'Online flying', Learning: 'Practice', Reference: 'Look it up', Utilities: 'Everyday' }[app.category] || '')}</i></div>
-        <div><span>AGE</span><b>4+</b><i>Years old</i></div>
-        <div><span>DEVELOPER</span><b>${'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 14.5 20 7l-6.5 12-2-5z" fill="currentColor"/></svg>'}</b><i>Stratos</i></div>
-        <div><span>PRICE</span><b>Free</b><i>Included</i></div>
-        <div><span>SIZE</span><b>&lt;1</b><i>MB</i></div>
-      </div>
-      <h3 class="as-h3">Preview</h3>
-      <div class="as-shots">${app.features.map((feature, i) => `<div class="as-shot" style="--a:${a};--b:${b}">
-          <b>${esc(feature)}</b>
-          <div class="as-shot-mock">${storeIcon(app, 54)}<div class="as-shot-lines"><i style="width:${78 - i * 9}%"></i><i style="width:${56 + i * 7}%"></i><i style="width:${66 - i * 4}%"></i></div></div>
-        </div>`).join('')}</div>
-      <h3 class="as-h3">About this app</h3>
       <p class="as-desc">${esc(app.description)}</p>
-      <h3 class="as-h3">What’s New</h3>
-      <div class="as-new"><b>Version 1.0</b><span>First release in the Stratos App Store.</span></div>
+      <ul class="as-features">${app.features.map(feature => `<li>${esc(feature)}</li>`).join('')}</ul>
       <div class="as-foot">Simulator use only · not for real-world navigation</div>
     </div>`;
   }

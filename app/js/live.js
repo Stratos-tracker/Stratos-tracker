@@ -401,10 +401,10 @@ function pairingScreen(message = '', hint = '') {
       ${message ? `<div class="notice bad" style="margin-bottom:12px">${esc(message)}</div>` : ''}
       <button class="btn primary" id="pair-connect" style="width:100%;min-height:48px">Connect to Simulator</button>
       <p class="help" id="pair-progress" style="margin-top:10px">${esc(hint || (hosted ? 'Opens the page your PC serves, and pairs on arrival.' : `Looking for Stratos near ${candidates[0] || 'this network'}.`))}</p>
-      <div class="notice" style="margin-top:12px"><div><strong>If it cannot find the PC</strong><br>Both devices must be on the same Wi-Fi — guest networks and VPNs keep them apart. Allow Stratos through the firewall on private networks. The bridge listens on port 8765.</div></div>
+      <div class="notice" style="margin-top:12px"><div><strong>If it cannot find the PC</strong><br>Put both devices on the same Wi-Fi, turn off any VPN, and allow Stratos through the PC firewall.</div></div>
       ${saved ? `<div class="row" style="margin-top:10px"><span class="muted small">Last connected to <code>${esc(saved)}</code></span><span class="spacer"></span><button class="btn small ghost" id="pair-forget">Forget</button></div>` : ''}
-      <details style="margin-top:14px"><summary class="small muted">Not on the same network? Use the relay</summary>
-        <p class="help" style="margin-top:10px">The relay receives snapshots pushed by your PC and serves them here with a read-only token. It never accepts commands for your PC.</p>
+      <details style="margin-top:14px"><summary class="small muted">Use my own relay (advanced)</summary>
+        <p class="help" style="margin-top:10px">For people who host their own relay server. Otherwise, sign in on both devices.</p>
         <div class="field"><label for="pair-url">Relay URL</label>
           <input class="input" id="pair-url" value="${esc(suggestedUrl)}" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://your-relay.example.com"></div>
         <div class="field" style="margin-top:10px"><label for="pair-code">Pairing code</label>
@@ -859,7 +859,7 @@ function render() {
   const latestLanding = recent.find(item => item && item.landing && item.landing.vsFpm != null);
   const statusText = !telemetry
     ? 'Waiting for the simulator to send a position.'
-    : stale ? 'Telemetry is stale — the PC may be paused or offline.' : 'Receiving live telemetry';
+    : stale ? 'No new data. The simulator may be paused or the PC offline.' : 'Live';
 
   view.innerHTML = `
     <section class="live-hero" aria-label="Current flight">

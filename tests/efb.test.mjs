@@ -408,7 +408,7 @@ test('airline callsigns are parsed strictly and only a known designator is appli
   assert.equal(searchAirlines('easy').length, 1);
   assert.equal(searchAirlines('UAL')[0].name, 'United Airlines');
   assert.equal(searchAirlines('').length, AIRLINES.length);
-  assert.equal(airlineVars(null)['--efb-accent'], '#22d3ee', 'the house default is the Stratos cyan');
+  assert.equal(airlineVars(null)['--efb-accent'], '#e58ae0', 'the house default is the Stratos orchid');
 });
 
 test('the SimBrief plan carries the airline, the codesign and the point types', async () => {

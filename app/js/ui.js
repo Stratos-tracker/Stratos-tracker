@@ -150,7 +150,6 @@ export function statusDot(state, label) {
 
 export function emptyState(title, body, actions = '') {
   return `<div class="empty-state">
-    <div class="empty-glyph" aria-hidden="true">✈</div>
     <h2>${esc(title)}</h2>
     <p>${esc(body)}</p>
     ${actions ? `<div class="empty-actions">${actions}</div>` : ''}

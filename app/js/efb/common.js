@@ -626,7 +626,7 @@ async function refreshHealth() {
     if (liveState.status !== 'live') {
       liveState.status = liveState.health && liveState.health.simulator && liveState.health.simulator.connected ? 'connecting' : 'waiting';
       liveState.detail = liveState.health
-        ? (liveState.health.simulator && liveState.health.simulator.connected ? 'Bridge connected, waiting for telemetry' : 'Bridge running, simulator not detected')
+        ? (liveState.health.simulator && liveState.health.simulator.connected ? 'Waiting for your simulator' : 'Bridge running, simulator not detected')
         : '';
     }
   } catch (error) {
@@ -638,7 +638,7 @@ async function refreshHealth() {
       const raw = String((error && error.message) || '');
       const network = !raw || /failed to fetch|networkerror|load failed|terminated/i.test(raw);
       liveState.detail = isHostedPage()
-        ? 'This hosted page cannot reach the bridge directly. Open the Flight Deck on the PC or use the phone relay.'
+        ? 'This page cannot reach Stratos on your PC. Sign in on both devices to follow a flight here.'
         : network
           ? `The bridge did not answer at ${liveState.base}. Make sure Stratos is running on this PC.`
           : raw;
@@ -684,7 +684,7 @@ export function ensureLive() {
         }
       } else {
         liveState.status = 'offline';
-        liveState.detail = status.detail || 'The telemetry stream is closed.';
+        liveState.detail = status.detail || 'Not connected to your PC.';
         liveState.snapshot = null;
       }
       publishLive();
@@ -695,7 +695,7 @@ export function ensureLive() {
   setInterval(() => {
     if (liveState.status === 'live' && liveState.snapshot && Date.now() - liveState.snapshot.receivedAt > 15000) {
       liveState.status = 'connecting';
-      liveState.detail = 'No telemetry for 15 s.';
+      liveState.detail = 'Nothing received from the simulator for 15 seconds.';
       publishLive();
     }
   }, 5000).unref?.();

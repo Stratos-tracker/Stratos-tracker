@@ -44,6 +44,8 @@ import {
   FREENAV_HOME, FREENAV_NOTICE, freenavForIcao, isFreenavIcao, loadFreenavIndex,
 } from '../lib/freenav.js';
 
+const PIN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6l-1 6 3.5 3.5h-11L10 9.5z"/><path d="M12 13v7.5"/></svg>';
+
 /** Integrated publishers whose catalogue is an AIP edition, not an FAA cycle. */
 const EAIP_CYCLE = new Set(['austrocontrol-eaip', 'sia-france', 'gcaa-uae']);
 
@@ -393,7 +395,7 @@ export async function mount(root, ctx) {
       }
       return `<button type="button" class="cx-row${current ? ' on' : ''}" data-row="${esc(row.id)}" role="option" aria-selected="${Boolean(current)}">
         <div class="cx-row-main"><b>${esc(row.title)}</b>${row.sub ? `<span>${esc(row.sub)}</span>` : ''}</div>${rw}
-        ${row.badge ? `<span class="cx-badge ${row.tone}">${esc(row.badge)}</span>` : ''}${pinned ? '<span class="cx-pinmark" title="Pinned">📌</span>' : ''}</button>`;
+        ${row.badge ? `<span class="cx-badge ${row.tone}">${esc(row.badge)}</span>` : ''}${pinned ? `<span class="cx-pinmark" title="Pinned">${PIN}</span>` : ''}</button>`;
     }).join('');
     if (!rows.length && !needsChartfox()) {
       html += `<div class="cx-hint"><b>No ${esc((TABS.find(t => t.key === tab) || {}).title || 'charts').toLowerCase()}</b><span>${query || runway ? 'Clear the filter to see them all.' : 'This airport publishes none in this tab.'}</span></div>`;
@@ -501,7 +503,7 @@ export async function mount(root, ctx) {
     clipsEl.innerHTML = clip.length
       ? clip.map((chart, index) => `<button type="button" class="cx-clip${selected && chartId(selected) === chartId(chart) ? ' on' : ''}" data-clip="${index}" title="${esc(`${chart.icao} ${chart.title || chart.pdf || ''}`)}">
           <i>${esc(chart.icao)}</i><b>${esc(String(chart.title || chart.pdf || '').slice(0, 26))}</b><span data-unpin="${index}" title="Unpin">×</span></button>`).join('')
-      : '<span class="cx-clips-empty">Pin charts with 📌 to keep them one tap away for this flight</span>';
+      : '<span class="cx-clips-empty">Pinned charts appear here</span>';
   }
   clipsEl.addEventListener('click', event => {
     const un = event.target.closest('[data-unpin]');
@@ -551,7 +553,7 @@ export async function mount(root, ctx) {
           <button type="button" data-fit title="Fit the page">⤢</button>
           <span class="cx-sep"></span>
           <button type="button" data-follow class="${follow ? 'on' : ''}" title="Centre on your aircraft">${ICONS.plane}</button>
-          <button type="button" data-pin class="${pinned ? 'on' : ''}" title="${pinned ? 'Unpin' : 'Pin to this flight'}">📌</button>
+          <button type="button" data-pin class="${pinned ? 'on' : ''}" title="${pinned ? 'Unpin' : 'Pin to this flight'}">${PIN}</button>
           <button type="button" data-night class="${night ? 'on' : ''}" title="Night mode">☾</button>
           <button type="button" data-split class="${split ? 'on' : ''}" title="Moving map beside the chart">MAP</button>
           ${official ? `<a href="${esc(official)}" target="_blank" rel="noopener" title="Open the official document">${ICONS.ext}</a>` : ''}

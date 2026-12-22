@@ -19,8 +19,7 @@ const SVG = (body, fill) => `<svg viewBox="0 0 24 24" ${fill
   : 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${body}</svg>`;
 
 const ICON = {
-  // Brand + controls
-  plane: SVG('<path d="M21 15.5v-1.8l-7.6-4.4V4.6a1.4 1.4 0 0 0-2.8 0v4.7L3 13.7v1.8l7.6-2.3v4.2l-2.2 1.5v1.4l3.6-1 3.6 1v-1.4l-2.2-1.5v-4.2z"/>', true),
+  // Controls
   settings: SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 2.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9 2 2 0 1 1 0 4z"/>'),
   collapse: SVG('<path d="M14 6l-6 6 6 6"/>'),
   expand: SVG('<path d="M10 6l6 6-6 6"/>'),
@@ -221,7 +220,7 @@ function openSupport() {
   dialog.setAttribute('aria-label', 'Support Stratos');
   dialog.innerHTML = `
     <h2>Support Stratos</h2>
-    <p>Stratos is free and complete: every map layer, chart link, logbook and phone feature is unlocked, with nothing to buy.</p>
+    <p>Your support helps pay for running Stratos.</p>
     <p><a class="shell-dialog-cta" href="${esc(url)}" target="_blank" rel="noopener">${ICON.heart}<span>Open the support page</span></a></p>
     <div class="shell-dialog-row"><button type="button" data-close class="shell-dialog-close">Close</button></div>`;
   document.body.appendChild(dialog);
@@ -356,7 +355,7 @@ function buildBar(bar, { theme = false, rail = false, search = null, status = nu
   const context = bar.dataset.context || '';
   bar.innerHTML = `
     <a class="tb-brand" href="index.html" title="Stratos home">
-      <span class="tb-mark">${ICON.plane}</span>
+      <span class="tb-mark" aria-hidden="true"></span>
       <span class="tb-name">STRATOS<small class="tb-state" data-brand-state>${status ? '' : esc(context ? `${title} · ${context}` : title)}</small></span>
     </a>
     <div class="tb-search" data-search-slot></div>
@@ -385,7 +384,6 @@ function buildBar(bar, { theme = false, rail = false, search = null, status = nu
       <a class="tb-btn" href="pilot.html#settings?panel=phone" title="Connect a phone" aria-label="Connect a phone">${ICON.phone}</a>
       ${accountButton()}
       <a class="tb-btn" href="pilot.html#settings" title="Settings" aria-label="Settings">${ICON.settings}</a>
-      <a class="tb-btn" href="logbook.html#profile" title="Pilot profile" aria-label="Pilot profile"><span class="tb-avatar">PF</span></a>
     </div>`;
 
   // Only the rail pages have room to centre the search on the bar itself;

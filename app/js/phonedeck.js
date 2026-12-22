@@ -16,7 +16,7 @@
   tray.id = 'pd-tray';
   tray.innerHTML = `<div class="pd-apts"></div>
     <div class="pd-row"><label class="pd-sync"><span>Sync with flight</span><input type="checkbox" role="switch" aria-label="Sync the map with your flight"><i></i></label>
-    <span class="pd-demo" style="position:relative;display:inline-flex"><button class="pd-edit" type="button" data-play style="white-space:nowrap">Demo flight</button><button type="button" data-close aria-label="Close demo flight" style="position:absolute;top:-7px;right:-7px;width:20px;height:20px;border:0;border-radius:50%;background:#334155;color:#fff;font:600 13px/20px system-ui,sans-serif;padding:0">×</button></span>
+    <span class="pd-demo" style="display:inline-flex;align-items:center"><button class="pd-edit" type="button" data-play style="min-height:30px;padding:0 10px;background:var(--ui2);color:var(--txt)">Demo flight</button><button type="button" data-close aria-label="Close demo flight" style="width:24px;height:30px;min-height:30px;margin-right:-8px;border:0;background:none;color:var(--mut);font-size:16px;padding:0">×</button></span>
     <a class="pd-edit" href="efb.html#/flightplan">Edit plan</a></div>`;
   const apts = tray.querySelector('.pd-apts');
   const sync = tray.querySelector('.pd-sync input');

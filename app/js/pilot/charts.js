@@ -369,7 +369,7 @@ export class ChartViewer {
     if (marker && !this.markerEl) {
       this.markerEl = document.createElement('div');
       this.markerEl.className = 'chart-ownship';
-      this.markerEl.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2.5c.8 0 1.3.9 1.3 2v5.2l7.2 4.3v2l-7.2-2.2v4.6l2.2 1.7V22L12 21l-3.5 1v-1.9l2.2-1.7v-4.6L3.5 16v-2l7.2-4.3V4.5c0-1.1.5-2 1.3-2z" fill="#22d3ee" stroke="#04121c" stroke-width="1.1" stroke-linejoin="round"/></svg>';
+      this.markerEl.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2.5c.8 0 1.3.9 1.3 2v5.2l7.2 4.3v2l-7.2-2.2v4.6l2.2 1.7V22L12 21l-3.5 1v-1.9l2.2-1.7v-4.6L3.5 16v-2l7.2-4.3V4.5c0-1.1.5-2 1.3-2z" fill="#e58ae0" stroke="#04121c" stroke-width="1.1" stroke-linejoin="round"/></svg>';
       this.stage.appendChild(this.markerEl);
     }
     this.placeMarker();

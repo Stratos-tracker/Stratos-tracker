@@ -108,7 +108,7 @@ async function refreshBridge({ sync = false, quiet = true } = {}) {
     state.bridgeError = error.name === 'BridgeAuthError'
       ? 'The bridge needs its access token. Open the bridge URL and unlock it once in this browser.'
       : isHostedPage()
-        ? 'This HTTPS page cannot reach a bridge on your PC directly. Use the phone relay for live data, or open Stratos from the bridge address on your LAN.'
+        ? 'This page cannot reach Stratos on your PC. Sign in on both devices to follow a flight here.'
         : error.message;
     setBridgePill();
   }
