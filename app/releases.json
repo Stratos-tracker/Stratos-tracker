@@ -29,6 +29,23 @@
       ],
       "compatibility": [],
       "other": []
+    },
+    "downloads": {
+      "windows": {
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.30/Stratos-Setup.exe",
+        "sha256": "5711dfee47cc4fef52d3eab133e9a5ca128b392a661f3dfdc35facf015706d6c",
+        "size": 124242826
+      },
+      "mac-x64": {
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.30/Stratos-2.4.30-mac-x64.dmg",
+        "sha256": "52d533964d6133e3fcf97e4aed5e5cfba5f54182e4b8ab2705c0b08c3f4227a2",
+        "size": 147933411
+      },
+      "linux-x64": {
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.30/Stratos-2.4.30-linux-x64.AppImage",
+        "sha256": "87123464279cfaae4563984b8d126f916a4cb05eaf5649243222d09cd3a49724",
+        "size": 165607615
+      }
     }
   },
   "releases": [
@@ -59,6 +76,23 @@
         ],
         "compatibility": [],
         "other": []
+      },
+      "downloads": {
+        "windows": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.30/Stratos-Setup.exe",
+          "sha256": "5711dfee47cc4fef52d3eab133e9a5ca128b392a661f3dfdc35facf015706d6c",
+          "size": 124242826
+        },
+        "mac-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.30/Stratos-2.4.30-mac-x64.dmg",
+          "sha256": "52d533964d6133e3fcf97e4aed5e5cfba5f54182e4b8ab2705c0b08c3f4227a2",
+          "size": 147933411
+        },
+        "linux-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.30/Stratos-2.4.30-linux-x64.AppImage",
+          "sha256": "87123464279cfaae4563984b8d126f916a4cb05eaf5649243222d09cd3a49724",
+          "size": 165607615
+        }
       }
     },
     {
