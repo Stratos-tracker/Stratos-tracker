@@ -298,7 +298,7 @@ All of them reject invalid input with 400 and never echo secrets.
 
 ### Charts are free
 
-Every chart in the catalogue opens for everyone: diagrams, SIDs, STARs, every approach family, minimums, hot spots and supplements. There is no paid tier, no licence check and no daily quota, and neither chart page reads an entitlement any more. The entitlement code in `app/js/lib/entitlement.js` is kept for the rest of the app, and the Electron main process still answers `premium:status`:
+Every chart in the catalogue opens for everyone: diagrams, SIDs, STARs, every approach family, minimums, hot spots and supplements. Opening a chart needs no Stratos Pro (live aircraft on charts and offline packs do), no licence check and no daily quota, and neither chart page reads an entitlement any more. The entitlement code in `app/js/lib/entitlement.js` is kept for the rest of the app, and the Electron main process still answers `premium:status`:
 
 - Running from source (`npm start`, or `electron .`) reports a labelled development entitlement automatically, so a developer can test the gated surfaces without configuring anything.
 - A packaged build needs one of the variables below.

@@ -63,13 +63,13 @@ test('the homepage structured data is valid and names every supported simulator'
 
 test('the homepage offers desktop and Phone Mode as equal choices', () => {
   assert.match(home, /id="access"/);
-  assert.match(home, /<span class="ac-k">Desktop<\/span>/i);
-  assert.match(home, /<span class="ac-k">Phone mode<\/span>/i);
+  assert.match(home, /<h3 id="access-desktop">Windows<\/h3>/);
+  assert.match(home, /<h3 id="access-phone">iPhone and Android<\/h3>/);
   const phoneLinks = [...home.matchAll(/href="\/phone"/g)];
   assert.ok(phoneLinks.length >= 2, 'Phone Mode is offered from the header, the card and the hero');
   assert.match(home, /href="\/download\/windows"/, 'the desktop download is preserved');
   assert.match(home, /The full flight deck, EFB and logbook, with the simulator bridge built in\./);
-  assert.match(home, /A touchscreen version made for the phone beside your yoke, not the desktop shrunk down\./);
+  assert.match(home, /A touchscreen version made for the phone beside your yoke\./);
 });
 
 test('the mobile prompt offers a switch and remembers the answer', () => {
@@ -122,18 +122,18 @@ test('search lands on the homepage: no app page or vercel.app copy is indexed', 
 });
 
 test('ChromeOS is offered beside the Windows download, which stays the main button', () => {
-  assert.match(home, /<article class="card" id="chromeos">/, 'there is a ChromeOS install card');
+  assert.match(home, /<div id="chromeos">\s*<h3>Chromebook<\/h3>/, 'Chromebooks have their own install steps');
   assert.match(home, /Install page as app/, 'with the real Chrome install steps');
   assert.doesNotMatch(home, /CrOS/, 'the main button is never swapped by device');
-  assert.match(home, /id="pc-download" href="\/download\/windows">↓ Download for Windows</, 'the hero keeps the Windows download');
-  assert.match(home, /<li>ChromeOS<\/li>/, 'ChromeOS is listed with the desktop platforms');
+  assert.match(home, /id="pc-download" href="\/download\/windows">Download for Windows</, 'the hero keeps the Windows download');
+  assert.match(home, /macOS, Linux, ChromeOS/, 'ChromeOS is listed with the desktop platforms');
   const data = JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.match(data.operatingSystem, /ChromeOS/);
 });
 
 test('the Phone Mode steps name screens that exist', () => {
   assert.doesNotMatch(home, /More → Simulator connection|five-section/, 'no More tab or Simulator connection screen exists');
-  assert.match(home, /href="app\/live\.html">Live<\/a> on the phone and tap <b>Connect to Simulator<\/b>/, 'the phone pairs from Live');
+  assert.match(home, /href="app\/live\.html">Live<\/a> and tap <b>Connect to Simulator<\/b>/, 'the phone pairs from Live');
   assert.match(home, /Pilot → Settings → Phone access/, 'the PC fallback code is under Phone access');
   const live = fs.readFileSync(new URL('../app/js/live.js', import.meta.url), 'utf8');
   const settings = fs.readFileSync(new URL('../app/js/pilot/settings.js', import.meta.url), 'utf8');
