@@ -1,54 +1,41 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.28",
+  "latestVersion": "2.4.29",
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-22",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-Setup.exe",
-      "sha256": "381be05bb7e098ff108362ec69830825f0700e2c11703f70f48d11c54a83b76c",
-      "size": 120455769
-    },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-2.4.28-mac-arm64.dmg",
-      "sha256": "c5784f65b2fff61f5d2621013e1e0f0aacb45f1e41a9bbb14bab937796c7760c",
-      "size": 138694201
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-2.4.28-mac-x64.dmg",
-      "sha256": "8b541394fa93dc03ecef15f7cc3840adf8fcc107bcbe24b4e824c3f559e9d0ce",
-      "size": 144118237
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-2.4.28-linux-x64.AppImage",
-      "sha256": "a25368dbb0d8bd7007381426bed1e89580235a0e0f88586acfe41a8e2a6fd4b4",
-      "size": 161738308
-    }
-  },
-  "summary": "Stratos now keeps one connection open for a whole flight instead of asking the online service again and again. Live tracking had been stopping on busy days because the service ran out of its daily allowance. Please update: each PC that does helps keep it running for everyone.",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "Stratos has a cleaner look. Every page now uses the same colours, the same logo and plainer wording, and there are fewer boxes and repeated menus. Nothing about your flights, plans or account changes.",
   "reason": "",
   "releaseNotes": [
-    "Following a flight from your phone or another device uses far less of the online service: about 40 requests an hour instead of 720.",
-    "If your network blocks the new connection, Stratos goes back to the old way by itself.",
-    "Live tracking and phone pairing could stop working for hours when the online service reached its daily limit. This should now happen far less often.",
-    "Versions before 2.4.27 still ask the online service too often, so updating matters more than usual this time."
+    "The Logbook shows your totals on one line, and hides them until you have a flight.",
+    "Your profile is now behind an Edit profile button in the Logbook instead of its own tab.",
+    "Setup steps, settings and error messages are written in plain words.",
+    "Main buttons are easier to read. Many had dark text on blue.",
+    "One set of colours on the map, EFB, Logbook, Pro and sign-in pages: navy, white buttons, and pink for what is selected.",
+    "The Stratos wing replaces the generic plane logo.",
+    "The extra bottom menu on the Logbook and Weather pages is gone on computers, and emoji are no longer used as icons.",
+    "The EFB App Store no longer shows made-up preview pictures. Each app now has a plain description and a list of what it does."
   ],
   "notes": {
     "features": [],
     "improvements": [
-      "Following a flight from your phone or another device uses far less of the online service: about 40 requests an hour instead of 720.",
-      "If your network blocks the new connection, Stratos goes back to the old way by itself."
+      "The Logbook shows your totals on one line, and hides them until you have a flight.",
+      "Your profile is now behind an Edit profile button in the Logbook instead of its own tab.",
+      "Setup steps, settings and error messages are written in plain words."
     ],
     "fixes": [
-      "Live tracking and phone pairing could stop working for hours when the online service reached its daily limit. This should now happen far less often."
+      "Main buttons are easier to read. Many had dark text on blue."
     ],
     "performance": [],
-    "ui": [],
-    "compatibility": [
-      "Versions before 2.4.27 still ask the online service too often, so updating matters more than usual this time."
+    "ui": [
+      "One set of colours on the map, EFB, Logbook, Pro and sign-in pages: navy, white buttons, and pink for what is selected.",
+      "The Stratos wing replaces the generic plane logo.",
+      "The extra bottom menu on the Logbook and Weather pages is gone on computers, and emoji are no longer used as icons.",
+      "The EFB App Store no longer shows made-up preview pictures. Each app now has a plain description and a list of what it does."
     ],
+    "compatibility": [],
     "other": []
   }
 }

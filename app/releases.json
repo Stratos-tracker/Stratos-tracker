@@ -3,50 +3,58 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.28",
+    "version": "2.4.29",
     "releasedAt": "2026-12-22",
     "severity": "normal",
-    "summary": "Stratos now keeps one connection open for a whole flight instead of asking the online service again and again. Live tracking had been stopping on busy days because the service ran out of its daily allowance. Please update: each PC that does helps keep it running for everyone.",
+    "summary": "Stratos has a cleaner look. Every page now uses the same colours, the same logo and plainer wording, and there are fewer boxes and repeated menus. Nothing about your flights, plans or account changes.",
     "changelog": {
       "features": [],
       "improvements": [
-        "Following a flight from your phone or another device uses far less of the online service: about 40 requests an hour instead of 720.",
-        "If your network blocks the new connection, Stratos goes back to the old way by itself."
+        "The Logbook shows your totals on one line, and hides them until you have a flight.",
+        "Your profile is now behind an Edit profile button in the Logbook instead of its own tab.",
+        "Setup steps, settings and error messages are written in plain words."
       ],
       "fixes": [
-        "Live tracking and phone pairing could stop working for hours when the online service reached its daily limit. This should now happen far less often."
+        "Main buttons are easier to read. Many had dark text on blue."
       ],
       "performance": [],
-      "ui": [],
-      "compatibility": [
-        "Versions before 2.4.27 still ask the online service too often, so updating matters more than usual this time."
+      "ui": [
+        "One set of colours on the map, EFB, Logbook, Pro and sign-in pages: navy, white buttons, and pink for what is selected.",
+        "The Stratos wing replaces the generic plane logo.",
+        "The extra bottom menu on the Logbook and Weather pages is gone on computers, and emoji are no longer used as icons.",
+        "The EFB App Store no longer shows made-up preview pictures. Each app now has a plain description and a list of what it does."
       ],
+      "compatibility": [],
       "other": []
-    },
-    "downloads": {
-      "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-Setup.exe",
-        "sha256": "381be05bb7e098ff108362ec69830825f0700e2c11703f70f48d11c54a83b76c",
-        "size": 120455769
-      },
-      "mac-arm64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-2.4.28-mac-arm64.dmg",
-        "sha256": "c5784f65b2fff61f5d2621013e1e0f0aacb45f1e41a9bbb14bab937796c7760c",
-        "size": 138694201
-      },
-      "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-2.4.28-mac-x64.dmg",
-        "sha256": "8b541394fa93dc03ecef15f7cc3840adf8fcc107bcbe24b4e824c3f559e9d0ce",
-        "size": 144118237
-      },
-      "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.28/Stratos-2.4.28-linux-x64.AppImage",
-        "sha256": "a25368dbb0d8bd7007381426bed1e89580235a0e0f88586acfe41a8e2a6fd4b4",
-        "size": 161738308
-      }
     }
   },
   "releases": [
+    {
+      "version": "2.4.29",
+      "releasedAt": "2026-12-22",
+      "severity": "normal",
+      "summary": "Stratos has a cleaner look. Every page now uses the same colours, the same logo and plainer wording, and there are fewer boxes and repeated menus. Nothing about your flights, plans or account changes.",
+      "changelog": {
+        "features": [],
+        "improvements": [
+          "The Logbook shows your totals on one line, and hides them until you have a flight.",
+          "Your profile is now behind an Edit profile button in the Logbook instead of its own tab.",
+          "Setup steps, settings and error messages are written in plain words."
+        ],
+        "fixes": [
+          "Main buttons are easier to read. Many had dark text on blue."
+        ],
+        "performance": [],
+        "ui": [
+          "One set of colours on the map, EFB, Logbook, Pro and sign-in pages: navy, white buttons, and pink for what is selected.",
+          "The Stratos wing replaces the generic plane logo.",
+          "The extra bottom menu on the Logbook and Weather pages is gone on computers, and emoji are no longer used as icons.",
+          "The EFB App Store no longer shows made-up preview pictures. Each app now has a plain description and a list of what it does."
+        ],
+        "compatibility": [],
+        "other": []
+      }
+    },
     {
       "version": "2.4.28",
       "releasedAt": "2026-12-22",
@@ -1380,40 +1388,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.0/Stratos-2.4.0-linux-x64.AppImage",
           "sha256": "bb2f76c2cbe394b5941f5e454cb5df4ab69a52afbe2c021d15457a82dbd8430b",
           "size": 160267385
-        }
-      }
-    },
-    {
-      "version": "2.3.1",
-      "releasedAt": "2026-11-16",
-      "severity": "normal",
-      "summary": "Stratos on Chromebook: install it from Chrome and follow your flight from the PC.",
-      "changelog": {
-        "features": [
-          "ChromeOS: the website explains how to install Stratos on a Chromebook from Chrome and follow your flight from the PC running the simulator."
-        ],
-        "improvements": [],
-        "fixes": [],
-        "performance": [],
-        "ui": [],
-        "compatibility": [],
-        "other": []
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.3.1/Stratos-Setup.exe",
-          "sha256": "9a6555f999093c2056fc4639a51e012b1a025807be0e736041c1e3c1e07a3e9c",
-          "size": 119468247
-        },
-        "mac-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.3.1/Stratos-2.3.1-mac-x64.dmg",
-          "sha256": "30a3df52f6d36c64b1c7f019d3bacc711413d3d9e8f676a9f704387ab719e180",
-          "size": 143011013
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.3.1/Stratos-2.3.1-linux-x64.AppImage",
-          "sha256": "2766dce1baea5660f9f0971499a8cca31a1075fa8ce5285e47b918236291efa1",
-          "size": 160295783
         }
       }
     }
