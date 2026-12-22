@@ -97,9 +97,11 @@ the operator is still identified without copying artwork that cannot be shipped.
 4. Point the airline's entry at `images/airlines/<ICAO>.svg` in
    `app/js/lib/airlines.js`.
 
-## Symbol-only crops
+## Wallpapers
 
-`marks/<ICAO>.svg` are the same bundled files with the root `viewBox` narrowed
-to the airline's symbol, used for the EFB wallpaper so the deck shows the crane
-or the leaf without the wordmark. Nothing is redrawn or substituted; if a mark
-is lettering only, it gets no crop and the wallpaper stays a plain wash.
+`../wallpapers/<ICAO>.webp` are our own renders of a plain airliner, not photographs.
+Each one carries the bundled mark above on the tail or the fuselage, placed as it is,
+without redrawing it. `STRATOS.webp` carries the Stratos mark.
+
+The logo-only wallpapers show one of the marks above in white over our own render of a painted aircraft skin
+(`../wallpapers/logo/skin.webp`).

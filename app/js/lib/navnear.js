@@ -296,5 +296,5 @@ export function coverageText(coverage) {
   if (coverage.airports) parts.push(`${coverage.airports.toLocaleString('en-US')} airports`);
   if (coverage.navaids) parts.push(`${coverage.navaids.toLocaleString('en-US')} navaids`);
   if (coverage.fixes) parts.push(`${coverage.fixes.toLocaleString('en-US')} fixes`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }

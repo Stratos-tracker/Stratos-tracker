@@ -3,54 +3,64 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.29",
+    "version": "2.4.30",
     "releasedAt": "2026-12-22",
     "severity": "normal",
-    "summary": "Stratos has a cleaner look. Every page now uses the same colours, the same logo and plainer wording, and there are fewer boxes and repeated menus. Nothing about your flights, plans or account changes.",
+    "summary": "The EFB is rebuilt to look and work like the iPad airline crews carry: one home screen with your airline on it, widgets you choose, and every tool in one place. The Settings page is new too.",
     "changelog": {
-      "features": [],
+      "features": [
+        "New EFB home screen. Add, remove, resize and move 11 widgets: flight, weather, map, vertical profile, flight data, charts, clocks and more.",
+        "Five wallpapers: the airline of your flight, Stratos, a plain colour you pick, or just the airline or Stratos logo.",
+        "Tools: top of descent, holding entry, crosswind, unit converter, stopwatch, aircraft limits and an airport card.",
+        "Online flying: which VATSIM controllers are on at your airports, and the radio calls filled in from your flight plan.",
+        "Scratchpad: Plain, Clearance and ATIS each keep their own drawing, and the eraser has three sizes."
+      ],
       "improvements": [
-        "The Logbook shows your totals on one line, and hides them until you have a flight.",
-        "Your profile is now behind an Edit profile button in the Logbook instead of its own tab.",
-        "Setup steps, settings and error messages are written in plain words."
+        "Settings is a new page with a section list, instead of one long scroll of cards.",
+        "The EFB App Store is gone. Its pilot tools are built in, so there is nothing to install. The quiz and career apps were removed."
       ],
       "fixes": [
-        "Main buttons are easier to read. Many had dark text on blue."
+        "Corrected the runways of 152 airports in the built-in list.",
+        "A weather request that fails is no longer remembered as \"no report\"."
       ],
       "performance": [],
       "ui": [
-        "One set of colours on the map, EFB, Logbook, Pro and sign-in pages: navy, white buttons, and pink for what is selected.",
-        "The Stratos wing replaces the generic plane logo.",
-        "The extra bottom menu on the Logbook and Weather pages is gone on computers, and emoji are no longer used as icons.",
-        "The EFB App Store no longer shows made-up preview pictures. Each app now has a plain description and a list of what it does."
+        "One set of line icons, plain colours and clear numbers on every EFB page."
       ],
       "compatibility": [],
       "other": []
-    },
-    "downloads": {
-      "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-Setup.exe",
-        "sha256": "a5d0bee8efcd9d5e229e75973ede2f1ea03d771b1af30ef7baa1b4b9566a1c2a",
-        "size": 120437358
-      },
-      "mac-arm64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-mac-arm64.dmg",
-        "sha256": "c7720d1461d7997a8b6b708ba0617f1cdbce9cb1f1c314232c7a9d1e548a6742",
-        "size": 138642635
-      },
-      "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-mac-x64.dmg",
-        "sha256": "6a87265ba6b604daef50f3c3eea81c301659a3eb1e1f0ec46d446a1b33a869ec",
-        "size": 144093658
-      },
-      "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-linux-x64.AppImage",
-        "sha256": "06f365fdc4318d67163800a67e04934af9c6d3790e268ac3946fa8f3fa729536",
-        "size": 161713991
-      }
     }
   },
   "releases": [
+    {
+      "version": "2.4.30",
+      "releasedAt": "2026-12-22",
+      "severity": "normal",
+      "summary": "The EFB is rebuilt to look and work like the iPad airline crews carry: one home screen with your airline on it, widgets you choose, and every tool in one place. The Settings page is new too.",
+      "changelog": {
+        "features": [
+          "New EFB home screen. Add, remove, resize and move 11 widgets: flight, weather, map, vertical profile, flight data, charts, clocks and more.",
+          "Five wallpapers: the airline of your flight, Stratos, a plain colour you pick, or just the airline or Stratos logo.",
+          "Tools: top of descent, holding entry, crosswind, unit converter, stopwatch, aircraft limits and an airport card.",
+          "Online flying: which VATSIM controllers are on at your airports, and the radio calls filled in from your flight plan.",
+          "Scratchpad: Plain, Clearance and ATIS each keep their own drawing, and the eraser has three sizes."
+        ],
+        "improvements": [
+          "Settings is a new page with a section list, instead of one long scroll of cards.",
+          "The EFB App Store is gone. Its pilot tools are built in, so there is nothing to install. The quiz and career apps were removed."
+        ],
+        "fixes": [
+          "Corrected the runways of 152 airports in the built-in list.",
+          "A weather request that fails is no longer remembered as \"no report\"."
+        ],
+        "performance": [],
+        "ui": [
+          "One set of line icons, plain colours and clear numbers on every EFB page."
+        ],
+        "compatibility": [],
+        "other": []
+      }
+    },
     {
       "version": "2.4.29",
       "releasedAt": "2026-12-22",
@@ -1383,55 +1393,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.1/Stratos-2.4.1-linux-x64.AppImage",
           "sha256": "b3adb8f2cac8144a41f8da7669b2f0f64c8caf9a1b159bb266bd81c19822af0a",
           "size": 185920143
-        }
-      }
-    },
-    {
-      "version": "2.4.0",
-      "releasedAt": "2026-11-17",
-      "severity": "normal",
-      "summary": "Charts on the map with a search bar, UAE charts, IVAO traffic, airport weather, FAA chart layers and a cleaner World map.",
-      "changelog": {
-        "features": [
-          "Charts on the map: a new Charts button in Map settings → Layers opens one panel with a search bar. Pick a STAR, SID or approach and it is laid over the map in the right place, with an opacity slider.",
-          "UAE charts: Dubai, Abu Dhabi, Sharjah and Al Maktoum charts from the GCAA, shown inside Stratos.",
-          "IVAO traffic: choose IVAO as the traffic source to see live IVAO pilots on the map.",
-          "Airport weather layer: every reporting station in view, coloured by flight category, with wind, visibility, ceiling and temperature as you zoom in.",
-          "US chart layers: FAA Sectional, Terminal, IFR Low and IFR High charts as map layers."
-        ],
-        "improvements": [
-          "The desktop app can now open charts outside the US."
-        ],
-        "fixes": [
-          "Phone mode: the EFB dock no longer covers the app icons, Settings titles use the full width, and the Flight Plan chart card no longer hides half the map."
-        ],
-        "performance": [],
-        "ui": [
-          "The World map has a cleaner chart style in night and day: muted water, plain land, crisp coastlines, quiet borders and a light grid."
-        ],
-        "compatibility": [],
-        "other": []
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.0/Stratos-Setup.exe",
-          "sha256": "d5706cfb8488fbbc1615eb4db65bd0b1c472fc06a097fbb2b80ccd724596cf95",
-          "size": 119447610
-        },
-        "mac-arm64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.0/Stratos-2.4.0-mac-arm64.dmg",
-          "sha256": "1d686c763329a69b4ebef9ca79c44585a63320f864eecc901b9c4c7acb75a2a7",
-          "size": 137549423
-        },
-        "mac-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.0/Stratos-2.4.0-mac-x64.dmg",
-          "sha256": "e5bba4bf1f6b3577a87311f996ef79c542573e8ea5ddcc3ff6f0ca959ee5df6c",
-          "size": 142972708
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.0/Stratos-2.4.0-linux-x64.AppImage",
-          "sha256": "bb2f76c2cbe394b5941f5e454cb5df4ab69a52afbe2c021d15457a82dbd8430b",
-          "size": 160267385
         }
       }
     }

@@ -140,13 +140,37 @@ test('a click on the settings page does not re-render it through the theme liste
   stubUpdateFetch();
   const root = await mountSettings(null);
   await settle();
-  const card = root.querySelector('.card');
-  assert.ok(card, 'the settings page rendered a card');
+  const card = root.querySelector('.set');
+  assert.ok(card, 'the settings page rendered');
   card.dispatchEvent(new window.Event('click', { bubbles: true }));
   await new Promise(resolve => setTimeout(resolve, 0));
   // ok(===), not equal(): a failure must not print two whole DOM trees, which
   // exhausted the runner's memory ("Array buffer allocation failed").
-  assert.ok(root.querySelector('.card') === card, 'a click elsewhere is not treated as a theme change');
+  assert.ok(root.querySelector('.set') === card, 'a click elsewhere is not treated as a theme change');
+});
+
+test('settings opens the section in the address, and Back returns without a reload', async () => {
+  stubUpdateFetch();
+  installDom();
+  window.stratosDesktop = null;
+  window.scrollTo = () => {};
+  const { mount } = await import('../app/js/pilot/settings.js');
+  const root = document.getElementById('view');
+  const page = await mount(root, { health: settingsHealth(), params: new URLSearchParams('panel=phone'), async reload() {} });
+  await settle();
+  const shown = () => [...root.querySelectorAll('.set-panel')].filter(panel => !panel.hidden).map(panel => panel.dataset.panel);
+  assert.deepEqual(shown(), ['phone'], 'the link from the top bar opens Phone access');
+  const set = root.querySelector('.set');
+  page.onParams(new URLSearchParams('panel=map'));
+  assert.deepEqual(shown(), ['map']);
+  assert.equal(root.querySelector('.set-nav [aria-current]').dataset.panel, 'map');
+  page.onParams(new URLSearchParams(''));
+  assert.ok(set.classList.contains('is-list'), 'without a section a phone shows the list');
+  assert.ok(root.querySelector('.set') === set, 'nothing was rebuilt');
+  for (const link of root.querySelectorAll('.set-nav a')) {
+    assert.ok(root.querySelector(`.set-panel[data-panel="${link.dataset.panel}"]`), `${link.dataset.panel} has a page`);
+  }
+  page.destroy();
 });
 
 test('the theme buttons still switch the theme', { timeout: 10000 }, async () => {

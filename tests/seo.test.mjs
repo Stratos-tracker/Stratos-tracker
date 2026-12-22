@@ -138,7 +138,7 @@ test('the Phone Mode steps name screens that exist', () => {
   const live = fs.readFileSync(new URL('../app/js/live.js', import.meta.url), 'utf8');
   const settings = fs.readFileSync(new URL('../app/js/pilot/settings.js', import.meta.url), 'utf8');
   assert.match(live, />Connect to Simulator</, 'and those labels are the real ones');
-  assert.match(settings, /<h2>Phone access<\/h2>/);
+  assert.match(settings, /label: 'Phone access'/);
 });
 
 test('every Download button is a static redirect with an installer behind it', async () => {

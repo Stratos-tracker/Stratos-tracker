@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  ANNOUNCEMENTS, AUTO_EVENTS, CABIN_GLYPHS, CABIN_PHASES, DEFAULT_CABIN_SETTINGS,
+  ANNOUNCEMENTS, AUTO_EVENTS, CABIN_PHASES, DEFAULT_CABIN_SETTINGS,
   TOKEN_LABELS, announcementById, cabinContext, cabinEvents, fillAnnouncement,
   loadCabinSettings, newCabinState, outputForPhase, profileName, saveCabinSettings,
 } from '../app/js/lib/cabin.js';
@@ -35,8 +35,7 @@ test('the library carries every announcement the request lists, once each', () =
   for (const item of ANNOUNCEMENTS) {
     assert.ok(!ids.has(item.id), `duplicate id ${item.id}`);
     ids.add(item.id);
-    assert.ok(item.title && item.script && item.note, `${item.id} is complete`);
-    assert.ok(CABIN_GLYPHS[item.icon], `${item.id} draws a known icon`);
+    assert.ok(item.title && item.script, `${item.id} is complete`);
     assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(item.title + item.script), `${item.id} uses no emoji`);
     assert.ok(item.kind === 'captain' || item.kind === 'crew', `${item.id} has a voice role`);
   }

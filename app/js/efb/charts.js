@@ -1,22 +1,9 @@
-/* EFB · Charts — a terminal-chart workspace in the style of a professional EFB.
+/* EFB · Charts. Every chart of an airport in one list, sorted as a flight uses
+ * them, whoever publishes it: the FAA d-TPP, the AIPs Stratos can embed, a linked
+ * ChartFox account, FreeNav. A publisher that does not allow its charts inside
+ * other apps is still listed, as a row that opens on its own site.
  *
- *   ┌────┬───────────────────┬──────────────────────────────────────┐
- *   │DEP │ KSEA  Seattle      │ [pinned] [pinned]                     │
- *   │ARR │ STAR APP TAXI SID  │                                       │
- *   │ALT │ 16L 16C 16R 34…    │            the chart                  │
- *   │ …  │ ─ chart rows ─     │                     [toolbar]         │
- *   │ +  │                    │                                       │
- *   └────┴───────────────────┴──────────────────────────────────────┘
- *
- * Airports run down the left (the flight's DEP/ARR/ALT first, then saved and
- * recent ones). Every source a chart can come from — the FAA d-TPP, the AIPs
- * Stratos can embed, a linked ChartFox account, FreeNav — lands in one list,
- * sorted into the same five tabs, so the pilot never has to think about the
- * publisher. A publisher that does not license in-app display is still listed,
- * as a row that opens at the publisher; nothing is copied or invented.
- *
- * The viewer is the same PDF implementation the tracker uses: one renderer,
- * one set of gestures. The live aircraft is drawn on the open chart.
+ * The viewer is the tracker's own PDF one, with the live aircraft on the chart.
  */
 
 import {
@@ -43,8 +30,7 @@ import { cachedGet, chartRecord, groupedSections, metaText, shortChartName } fro
 import {
   FREENAV_HOME, FREENAV_NOTICE, freenavForIcao, isFreenavIcao, loadFreenavIndex,
 } from '../lib/freenav.js';
-
-const PIN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6l-1 6 3.5 3.5h-11L10 9.5z"/><path d="M12 13v7.5"/></svg>';
+import { glyph } from './icons.js';
 
 /** Integrated publishers whose catalogue is an AIP edition, not an FAA cycle. */
 const EAIP_CYCLE = new Set(['austrocontrol-eaip', 'sia-france', 'gcaa-uae']);
@@ -102,13 +88,6 @@ function toggleSaved(icao, name) {
   else list.splice(existing, 1);
   writeList(SAVED_KEY, list.slice(0, 12));
   return existing === -1;
-}
-
-/** Flag emoji from an ISO 3166-1 alpha-2 code, or '' when there is none. */
-export function flagFor(iso2) {
-  const code = String(iso2 || '').toUpperCase();
-  if (!/^[A-Z]{2}$/.test(code)) return '';
-  return String.fromCodePoint(...[...code].map(letter => 0x1F1E6 + letter.charCodeAt(0) - 65));
 }
 
 /** ICAO codes a plan actually names, with the role each one plays. */
@@ -180,13 +159,6 @@ function documentUrls(chart) {
   return urls;
 }
 
-const ICONS = {
-  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="5.6"/><path d="m15 15 4.4 4.4"/></svg>',
-  plane: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.8 0 1.3.9 1.3 2v5.2l7.2 4.3v2l-7.2-2.2v4.6l2.2 1.7V22L12 21l-3.5 1v-1.9l2.2-1.7v-4.6L3.5 16v-2l7.2-4.3V4.5c0-1.1.5-2 1.3-2z" fill="currentColor"/></svg>',
-  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>',
-  ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 5h6v6"/><path d="m19 5-8 8"/><path d="M17 14v5H5V7h5"/></svg>',
-};
-
 export async function mount(root, ctx) {
   const plan = ctx.plan();
   const flight = flightAirports(plan);
@@ -214,7 +186,7 @@ export async function mount(root, ctx) {
   const arrIcao = (flight.find(row => row.role === 'ARR') || {}).icao || '';
   const clipKey = flightKey(depIcao, arrIcao);
   let clip = readClip(localStorage, clipKey);
-  let night = ctx.prefs().chartTheme !== 'day';
+  let night = document.documentElement.dataset.theme !== 'day';
   let split = false;
   let auto = (() => { try { return localStorage.getItem('stratos.efb.charts.auto') === '1'; } catch (_) { return false; } })();
   let phase = 'dispatch';
@@ -225,14 +197,13 @@ export async function mount(root, ctx) {
 
   root.innerHTML = `
     <div class="cx" id="cx">
-      <nav class="cx-apts" id="cx-apts" aria-label="Airports"></nav>
       <aside class="cx-index" aria-label="Chart index">
+        <nav class="cx-apts" id="cx-apts" aria-label="Airports"></nav>
+        <div class="cx-find" id="cx-search" hidden><input class="e-input" id="cx-q" placeholder="Airport code or name" autocomplete="off" spellcheck="false" aria-label="Find an airport"><div class="cx-found" id="cx-res"></div></div>
         <header class="cx-apt" id="cx-apt"></header>
         <div class="cx-tabs" id="cx-tabs" role="tablist" aria-label="Chart type"></div>
-        <div class="cx-tools">
-          <div class="cx-rwys" id="cx-rwys" aria-label="Runway"></div>
-          <label class="cx-filter">${ICONS.search}<input id="cx-filter" placeholder="Filter charts" autocomplete="off" spellcheck="false" aria-label="Filter charts"></label>
-        </div>
+        <div class="cx-rwys" id="cx-rwys" aria-label="Runway"></div>
+        <label class="e-search cx-filter">${glyph('search', 18)}<input class="e-input" id="cx-filter" placeholder="Filter these charts" autocomplete="off" spellcheck="false" aria-label="Filter charts"></label>
         <div class="cx-list" id="cx-list" role="listbox" aria-label="Charts"></div>
         <footer class="cx-foot" id="cx-foot"></footer>
       </aside>
@@ -240,12 +211,6 @@ export async function mount(root, ctx) {
         <div class="cx-clips" id="cx-clips" aria-label="Pinned charts"></div>
         <div class="cx-stage" id="cx-stage"></div>
       </main>
-      <div class="cx-search" id="cx-search" hidden>
-        <div class="cx-search-box">
-          <label class="cx-search-in">${ICONS.search}<input id="cx-q" placeholder="Airport ICAO, IATA or name" autocomplete="off" spellcheck="false" aria-label="Find an airport"></label>
-          <div class="cx-search-res" id="cx-res"></div>
-        </div>
-      </div>
     </div>`;
 
   const $ = sel => root.querySelector(sel);
@@ -281,7 +246,7 @@ export async function mount(root, ctx) {
         const rec = chartRecord(chart, icao);
         rows.push({
           id: `f:${chart.id}`, tab: CF_TAB[section.key] || 'ref', title: shortChartName(chart),
-          sub: [chart.code, ...metaText(chart.meta).filter(text => /^Runway/.test(text))].filter(Boolean).join(' · '),
+          sub: [chart.code, ...metaText(chart.meta).filter(text => /^Runway/.test(text))].filter(Boolean).join(', '),
           runways: runwaysOf({ title: `${chart.name} ${metaText(chart.meta).join(' ')}` }), open: rec, cf: true,
         });
       }
@@ -289,7 +254,7 @@ export async function mount(root, ctx) {
     if (!catalogue && freenav && freenav.icao === icao && freenav.status === 'ready') {
       for (const section of freenav.sections) for (const chart of section.charts) {
         const t = section.category === 'diagram' ? 'taxi' : section.category === 'approach' ? 'app' : ['sid', 'star'].includes(section.category) ? section.category : 'ref';
-        rows.push({ id: `n:${chart.url}`, tab: t, title: chart.title, sub: `${section.label} · DFS PDF`, runways: runwaysOf(chart), href: chart.url, freenav: section.key });
+        rows.push({ id: `n:${chart.url}`, tab: t, title: chart.title, sub: `${section.label}, DFS PDF`, runways: runwaysOf(chart), href: chart.url, freenav: section.key });
       }
     }
     return rows;
@@ -309,47 +274,32 @@ export async function mount(root, ctx) {
     return 'taxi';
   }
 
-  /* ── airports rail ───────────────────────────────────────────────────── */
+  /* ── airports ────────────────────────────────────────────────────────── */
   function renderAirports() {
-    const items = flight.map(row => ({ icao: row.icao, role: row.role }));
-    for (const item of savedAirports()) if (!items.some(e => e.icao === item.icao)) items.push({ icao: item.icao, role: '★' });
-    for (const item of recentAirports()) { if (items.length >= 9) break; if (!items.some(e => e.icao === item.icao)) items.push({ icao: item.icao, role: '' }); }
-    if (icao && !items.some(e => e.icao === icao)) items.unshift({ icao, role: '' });
-    aptsEl.innerHTML = items.map(item => `<button type="button" class="cx-apt-tab${item.icao === icao ? ' on' : ''}" data-apt="${esc(item.icao)}" aria-current="${item.icao === icao}">
-        ${item.role ? `<i class="r-${esc(item.role === '★' ? 'fav' : item.role.toLowerCase())}">${esc(item.role)}</i>` : ''}<b>${esc(item.icao)}</b></button>`).join('')
-      + `<button type="button" class="cx-apt-tab cx-apt-add" data-find title="Find an airport (/)">${ICONS.search}<b>Find</b></button>
-      <span class="cx-apts-gap"></span>
-      <button type="button" class="cx-apt-tab cx-auto${auto ? ' on' : ''}" data-auto aria-pressed="${auto}" title="Auto: follow the flight phase — taxi, SID, STAR, approach"><b>AUTO</b></button>`;
+    const items = flight.map(row => ({ icao: row.icao, role: { DEP: 'From', ARR: 'To', ALT: 'Alternate' }[row.role] }));
+    for (const item of savedAirports()) if (!items.some(e => e.icao === item.icao)) items.push({ icao: item.icao, role: 'Saved' });
+    for (const item of recentAirports()) { if (items.length >= 9) break; if (!items.some(e => e.icao === item.icao)) items.push({ icao: item.icao, role: 'Recent' }); }
+    if (icao && !items.some(e => e.icao === icao)) items.unshift({ icao, role: 'Open' });
+    aptsEl.innerHTML = `<div>${items.map(item => `<button type="button" data-apt="${esc(item.icao)}" aria-current="${item.icao === icao}"><b>${esc(item.icao)}</b><span>${item.role}</span></button>`).join('')}</div>
+      <button type="button" data-find aria-expanded="${!searchEl.hidden}" aria-label="Find another airport" title="Find another airport (/)">${glyph('search')}</button>`;
   }
   aptsEl.addEventListener('click', event => {
     const apt = event.target.closest('[data-apt]');
     if (apt) { if (apt.dataset.apt !== icao) { icao = apt.dataset.apt; load(); } else shell.classList.remove('cx-viewing'); return; }
-    if (event.target.closest('[data-find]')) { openSearch(); return; }
-    if (event.target.closest('[data-auto]')) {
-      auto = !auto; autoKey = '';
-      try { localStorage.setItem('stratos.efb.charts.auto', auto ? '1' : '0'); } catch (_) { /* optional */ }
-      renderAirports();
-      if (auto) autoTick();
-    }
+    if (event.target.closest('[data-find]')) { if (searchEl.hidden) openSearch(); else closeSearch(); }
   });
 
   /* ── airport header ──────────────────────────────────────────────────── */
   function renderHeader() {
-    if (!icao) { aptEl.innerHTML = '<div class="cx-apt-empty">No airport</div>'; return; }
-    const flag = coverage ? flagFor(coverage.iso2) : '';
+    if (!icao) { aptEl.innerHTML = '<div><b>No airport</b></div>'; return; }
     const saved = savedAirports().some(item => item.icao === icao);
-    const name = (airport && airport.name) || (coverage && coverage.country) || '';
-    const role = (flight.find(row => row.icao === icao) || {}).role;
+    const name = (airport && airport.name) || (coverage && coverage.country) || icao;
     const source = catalogue
-      ? `${esc((coverage && coverage.provider && coverage.provider.name) || 'FAA d-TPP')}${catalogue.cycle ? ` · ${EAIP_CYCLE.has(catalogue.charts[0] && catalogue.charts[0].source) ? 'AIRAC' : 'cycle'} ${esc(catalogue.cycle)}` : ''}`
-      : cfReady() ? 'ChartFox' : freenav && freenav.status === 'ready' ? 'FreeNav · DFS' : loading ? 'Loading…' : 'No embeddable publisher';
-    aptEl.innerHTML = `<div class="cx-apt-row">
-        <div class="cx-apt-id"><b>${esc(icao)}</b>${role ? `<i class="r-${esc(role.toLowerCase())}">${esc(role)}</i>` : ''}${flag ? `<span aria-hidden="true">${esc(flag)}</span>` : ''}</div>
-        <button type="button" class="cx-icon${saved ? ' on' : ''}" data-save aria-pressed="${saved}" title="${saved ? 'Saved' : 'Save this airport'}">${saved ? '★' : '☆'}</button>
-      </div>
-      <div class="cx-apt-name">${esc(name)}</div>
-      <div class="cx-apt-src">${source}</div>`;
-    aptEl.querySelector('[data-save]')?.addEventListener('click', () => { toggleSaved(icao, (airport && airport.name) || ''); renderAirports(); renderHeader(); });
+      ? `${esc((coverage && coverage.provider && coverage.provider.name) || 'FAA d-TPP')}${catalogue.cycle ? `, ${EAIP_CYCLE.has(catalogue.charts[0] && catalogue.charts[0].source) ? 'AIRAC' : 'cycle'} ${esc(catalogue.cycle)}` : ''}`
+      : cfReady() ? 'ChartFox' : freenav && freenav.status === 'ready' ? 'FreeNav, DFS' : loading ? 'Loading…' : 'This country’s publisher does not allow charts inside other apps';
+    aptEl.innerHTML = `<div><b>${esc(name)}</b><span>${source}</span></div>
+      <button type="button" class="cx-icon" data-save aria-pressed="${saved}" aria-label="${saved ? 'Remove from saved airports' : 'Save this airport'}" title="${saved ? 'Remove from saved airports' : 'Save this airport'}">${glyph('star')}</button>`;
+    aptEl.querySelector('[data-save]').addEventListener('click', () => { toggleSaved(icao, (airport && airport.name) || ''); renderAirports(); renderHeader(); });
   }
 
   /* ── tabs, runways, list ─────────────────────────────────────────────── */
@@ -359,46 +309,41 @@ export async function mount(root, ctx) {
     const rows = needsChartfox() ? chartfoxGroups() : entries();
     if (!tab || !rows.some(row => row.tab === tab)) tab = rows.length ? defaultTab(rows) : (tab || 'taxi');
     const counts = Object.fromEntries(TABS.map(t => [t.key, rows.filter(row => row.tab === t.key).length]));
-    tabsEl.innerHTML = TABS.map(t => `<button type="button" role="tab" data-tab="${t.key}" aria-selected="${t.key === tab}" class="${t.key === tab ? 'on' : ''}" title="${t.title}"${counts[t.key] ? '' : ' disabled'}>
-      <b>${t.label}</b><span>${counts[t.key] || '–'}</span></button>`).join('');
+    tabsEl.innerHTML = TABS.map(t => `<button type="button" role="tab" data-tab="${t.key}" aria-selected="${t.key === tab}" title="${t.title}"${counts[t.key] ? '' : ' disabled'}>${t.label}<span>${counts[t.key] || ''}</span></button>`).join('');
     const inTab = rows.filter(row => row.tab === tab);
     const rwys = [...new Set(inTab.flatMap(row => row.runways))].sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b));
     if (runway && !rwys.includes(runway)) runway = '';
-    rwysEl.innerHTML = rwys.length > 1 ? `<button type="button" data-rwy="" class="${runway ? '' : 'on'}">All</button>${rwys.map(r => `<button type="button" data-rwy="${esc(r)}" class="${r === runway ? 'on' : ''}">${esc(r)}</button>`).join('')}` : '';
+    rwysEl.innerHTML = rwys.length > 1 ? ['', ...rwys].map(r => `<button type="button" data-rwy="${esc(r)}" aria-pressed="${r === runway}">${esc(r || 'All')}</button>`).join('') : '';
     rwysEl.hidden = rwys.length <= 1;
     renderList(inTab);
     renderFoot();
   }
 
   function renderList(inTab) {
-    if (loading) { listEl.innerHTML = '<div class="cx-loading"><i></i>Loading charts…</div>'; return; }
-    if (!icao) { listEl.innerHTML = '<div class="cx-hint"><b>Choose an airport</b><span>Pick one on the left, or press Find.</span></div>'; return; }
-    if (cf && cf.icao === icao && cf.status === 'loading' && !integrated()) { listEl.innerHTML = '<div class="cx-loading"><i></i>Loading ChartFox…</div>'; return; }
+    if (loading) { listEl.innerHTML = '<div class="e-loading"><i></i>Loading the charts…</div>'; return; }
+    if (!icao) { listEl.innerHTML = '<div class="e-empty-small">Find an airport to see its charts.</div>'; return; }
+    if (cf && cf.icao === icao && cf.status === 'loading' && !integrated()) { listEl.innerHTML = '<div class="e-loading"><i></i>Asking ChartFox…</div>'; return; }
     let rows = inTab.filter(row => !runway || row.runways.includes(runway));
     if (query.trim()) rows = filterCharts(rows.map(row => ({ ...row, categoryLabel: row.sub })), query);
     let html = '';
-    if (needsChartfox()) {
-      html += chartfoxCard();
-    }
-    if (loadError && !needsChartfox()) html += `<div class="cx-note bad">${esc(loadError)}</div>`;
+    if (needsChartfox()) html += chartfoxCard();
+    if (loadError && !needsChartfox()) html += `<div class="e-notice bad"><div>${esc(loadError)}</div></div>`;
     if (freenav && freenav.icao === icao && freenav.status === 'ready' && !integrated()) {
-      html += `<div class="cx-note">${esc(FREENAV_NOTICE)} Each chart opens the official DFS PDF in a new tab.</div>`;
+      html += `<p class="cx-note">${esc(FREENAV_NOTICE)} Each chart opens the official DFS PDF in a new tab.</p>`;
     }
     html += rows.map(row => {
       const current = selected && row.open && chartId(row.open) === chartId(selected);
       const pinned = row.open && isPinned(clip, pinRecord(row.open));
-      const rw = row.runways.length ? `<span class="cx-rw">${row.runways.slice(0, 3).map(esc).join(' ')}</span>` : '';
+      const rw = row.runways.length ? `<em>${row.runways.slice(0, 3).map(esc).join(' ')}</em>` : '';
+      const text = `<span><b>${esc(row.title)}</b>${row.sub ? `<small>${esc(row.sub)}</small>` : ''}</span>`;
       if (row.href) {
         const data = row.freenav ? ` data-freenav="${esc(row.freenav)}"` : row.chartfox ? ` data-chartfox="${esc(row.chartfox)}"` : '';
-        return `<a class="cx-row ext" href="${esc(row.href)}" target="_blank" rel="noopener noreferrer"${data}>
-          <div class="cx-row-main"><b>${esc(row.title)}</b><span>${esc(row.sub)}</span></div>${rw}<span class="cx-ext">${ICONS.ext}</span></a>`;
+        return `<a class="cx-row" href="${esc(row.href)}" target="_blank" rel="noopener noreferrer"${data}>${text}${rw}${glyph('exit', 17)}</a>`;
       }
-      return `<button type="button" class="cx-row${current ? ' on' : ''}" data-row="${esc(row.id)}" role="option" aria-selected="${Boolean(current)}">
-        <div class="cx-row-main"><b>${esc(row.title)}</b>${row.sub ? `<span>${esc(row.sub)}</span>` : ''}</div>${rw}
-        ${row.badge ? `<span class="cx-badge ${row.tone}">${esc(row.badge)}</span>` : ''}${pinned ? `<span class="cx-pinmark" title="Pinned">${PIN}</span>` : ''}</button>`;
+      return `<button type="button" class="cx-row" data-row="${esc(row.id)}" role="option" aria-selected="${Boolean(current)}">${text}${rw}${row.badge ? `<i class="e-badge ${row.tone}">${esc(row.badge)}</i>` : ''}${pinned ? glyph('pin', 17) : ''}</button>`;
     }).join('');
     if (!rows.length && !needsChartfox()) {
-      html += `<div class="cx-hint"><b>No ${esc((TABS.find(t => t.key === tab) || {}).title || 'charts').toLowerCase()}</b><span>${query || runway ? 'Clear the filter to see them all.' : 'This airport publishes none in this tab.'}</span></div>`;
+      html += `<div class="e-empty-small">${query || runway ? 'No chart matches. Clear the filter to see them all.' : 'This airport publishes none of these.'}</div>`;
     }
     listEl.innerHTML = html;
     const all = needsChartfox() ? chartfoxGroups() : entries();
@@ -411,23 +356,20 @@ export async function mount(root, ctx) {
 
   function chartfoxCard() {
     const connected = chartfoxConnected();
-    return `<div class="cx-cf">
-      <div class="cx-cf-head"><b>${esc(icao)} charts come from ChartFox</b></div>
-      <p>${connected
-        ? 'Your ChartFox account is linked, but it returned no charts for this airport.'
-        : 'This country’s publisher doesn’t allow Stratos to show its charts directly. Sign in to ChartFox once — it’s free with a VATSIM login — and they open right here, for every airport, from then on.'}</p>
-      ${connected ? '' : '<button type="button" class="cx-btn primary" data-cf-connect>Sign in with ChartFox</button>'}
-      <a class="cx-link" href="${esc(chartfoxUrl(icao))}" target="_blank" rel="noopener noreferrer">or open ${esc(icao)} on chartfox.org ↗</a>
-    </div>`;
+    return `<div class="cx-cf"><b>Charts for ${esc(icao)} come from ChartFox</b><p>${connected
+      ? 'Your account is linked, but ChartFox has no charts for this airport.'
+      : 'Sign in once with your VATSIM account, which is free, and they open here for every airport.'}</p>
+      ${connected ? '' : '<button type="button" class="e-btn primary" data-cf-connect>Sign in with ChartFox</button>'}
+      <a class="e-btn" href="${esc(chartfoxUrl(icao))}" target="_blank" rel="noopener noreferrer">Open chartfox.org</a></div>`;
   }
 
   function renderFoot() {
     const parts = [];
-    if (chartfoxConnected()) parts.push('<span class="cx-cf-on">● ChartFox linked</span><button type="button" class="cx-link" data-cf-disconnect>Unlink</button>');
-    else if (!needsChartfox()) parts.push('<button type="button" class="cx-link" data-cf-connect>Link ChartFox for worldwide charts</button>');
-    if (isFreenavIcao(icao)) parts.push(`<a class="cx-link" href="${esc(FREENAV_HOME)}" target="_blank" rel="noopener noreferrer">Open FreeNav ↗</a>`);
-    if (packing) parts.push(`<span class="cx-cf-on">Saving charts for offline… ${packing.done}/${packing.total}</span>`);
-    else if (catalogue && catalogue.charts.length) parts.push(`<button type="button" class="cx-link" data-offline title="Download every chart of ${esc(icao)} to use without internet${hasPro() ? '' : ' (Stratos Pro)'}">${offlineCatalogue(icao) ? 'Update offline charts' : 'Save charts for offline'}${hasPro() ? '' : ' · Pro'}</button>`);
+    if (packing) parts.push(`<span>Saving for offline, ${packing.done} of ${packing.total}</span>`);
+    else if (catalogue && catalogue.charts.length) parts.push(`<button type="button" class="e-btn small" data-offline>${offlineCatalogue(icao) ? 'Update the offline copy' : `Save ${esc(icao)} for offline${hasPro() ? '' : ' (Pro)'}`}</button>`);
+    if (chartfoxConnected()) parts.push('<button type="button" class="e-btn small" data-cf-disconnect>Unlink ChartFox</button>');
+    else if (!needsChartfox()) parts.push('<button type="button" class="e-btn small" data-cf-connect>Link ChartFox</button>');
+    if (isFreenavIcao(icao)) parts.push(`<a class="e-btn small" href="${esc(FREENAV_HOME)}" target="_blank" rel="noopener noreferrer">Open FreeNav</a>`);
     footEl.innerHTML = parts.join('');
     footEl.querySelector('[data-offline]')?.addEventListener('click', savePack);
     footEl.querySelector('[data-cf-connect]')?.addEventListener('click', connect);
@@ -455,7 +397,7 @@ export async function mount(root, ctx) {
       try {
         if (await connectChartfoxInApp()) { cf = null; if (icao) loadCf(icao); renderIndex(); }
       } catch (error) {
-        listEl.insertAdjacentHTML('afterbegin', `<div class="cx-note bad">${esc(error.message)}</div>`);
+        listEl.insertAdjacentHTML('afterbegin', `<div class="e-notice bad"><div>${esc(error.message)}</div></div>`);
       }
       return;
     }
@@ -466,7 +408,7 @@ export async function mount(root, ctx) {
       window.open(`${CHARTFOX_SIGN_IN_ORIGIN}/app/chartfox-connect.html?back=${encodeURIComponent(back)}`, '_blank', 'noopener');
       return;
     }
-    connectChartfox(location.href).catch(error => { listEl.insertAdjacentHTML('afterbegin', `<div class="cx-note bad">${esc(error.message)}</div>`); });
+    connectChartfox(location.href).catch(error => { listEl.insertAdjacentHTML('afterbegin', `<div class="e-notice bad"><div>${esc(error.message)}</div></div>`); });
   }
   // Opened from the app's Connect button: go straight to ChartFox's sign-in.
   if (ctx.params.get('cfconnect') === '1' && canSignInHere() && !chartfoxConnected()) {
@@ -500,12 +442,19 @@ export async function mount(root, ctx) {
 
   /* ── pinned charts (clips) ───────────────────────────────────────────── */
   function renderClips() {
-    clipsEl.innerHTML = clip.length
-      ? clip.map((chart, index) => `<button type="button" class="cx-clip${selected && chartId(selected) === chartId(chart) ? ' on' : ''}" data-clip="${index}" title="${esc(`${chart.icao} ${chart.title || chart.pdf || ''}`)}">
-          <i>${esc(chart.icao)}</i><b>${esc(String(chart.title || chart.pdf || '').slice(0, 26))}</b><span data-unpin="${index}" title="Unpin">×</span></button>`).join('')
-      : '<span class="cx-clips-empty">Pinned charts appear here</span>';
+    clipsEl.innerHTML = `<div>${clip.length
+      ? clip.map((chart, index) => `<span class="cx-clip"><button type="button" data-clip="${index}" aria-current="${Boolean(selected && chartId(selected) === chartId(chart))}" title="${esc(chart.title || chart.pdf || '')}"><i>${esc(chart.icao)}</i>${esc(chart.title || chart.pdf || '')}</button><button type="button" data-unpin="${index}" aria-label="Unpin ${esc(chart.title || 'this chart')}">${glyph('close', 15)}</button></span>`).join('')
+      : '<p>Charts you pin for this flight stay here.</p>'}</div>
+      <button type="button" class="cx-auto" data-auto aria-pressed="${auto}" title="Opens the airport map, SID, STAR or approach as the flight reaches it">Follow the flight</button>`;
   }
   clipsEl.addEventListener('click', event => {
+    if (event.target.closest('[data-auto]')) {
+      auto = !auto; autoKey = '';
+      try { localStorage.setItem('stratos.efb.charts.auto', auto ? '1' : '0'); } catch (_) { /* optional */ }
+      renderClips();
+      if (auto) autoTick();
+      return;
+    }
     const un = event.target.closest('[data-unpin]');
     if (un) { clip = toggleClip(clip, clip[Number(un.dataset.unpin)]); writeClip(localStorage, clipKey, clip); renderClips(); renderIndex(); return; }
     const button = event.target.closest('[data-clip]');
@@ -515,58 +464,47 @@ export async function mount(root, ctx) {
   /* ── the viewer ──────────────────────────────────────────────────────── */
   function sourcesPanel(sources) {
     if (!sources.length) return '';
-    return `<div class="cx-sources"><div class="cx-sources-head">Official publishers for ${esc(icao)}</div>${sources.map(source => {
+    return `<section class="e-card"><h3>Official publishers for ${esc(icao)}</h3><div class="flush">${sources.map(source => {
       const licence = licenceFor(source.licenceCategory || source.licence);
       const access = source.accessLabel ? { label: source.accessLabel } : accessFor(source);
-      return `<a class="cx-source" href="${esc(source.url || source.terms || '')}" target="_blank" rel="noopener">
-        <b>${esc(source.name || source.label || 'Publisher')}</b><span>${esc(access.label || licence.label)}</span>${ICONS.ext}</a>`;
-    }).join('')}</div>`;
+      return `<a class="cx-row" href="${esc(source.url || source.terms || '')}" target="_blank" rel="noopener"><span><b>${esc(source.name || source.label || 'Publisher')}</b><small>${esc(access.label || licence.label)}</small></span>${glyph('exit', 17)}</a>`;
+    }).join('')}</div></section>`;
   }
 
   function renderStage() {
     shell.classList.toggle('cx-viewing', Boolean(selected));
     if (!selected) {
       const external = !catalogue && !loading && icao;
-      stage.innerHTML = `<div class="cx-empty">
-        <div class="cx-empty-mark">${ICONS.plane}</div>
-        <b>${icao ? (loading ? `Loading ${esc(icao)}…` : `Pick a chart for ${esc(icao)}`) : 'No airport selected'}</b>
-        <p>${icao ? 'Choose a tab — STAR, APP, TAXI, SID or REF — then a chart.' : 'Choose an airport on the left, or press Find.'}</p>
-        ${external && coverage && !coverage.integrated ? sourcesPanel(sourceLinks) : ''}
-      </div>`;
+      stage.innerHTML = `<div class="cx-empty"><b>${icao ? (loading ? `Loading ${esc(icao)}…` : 'No chart open') : 'No airport'}</b>
+        <p>${icao ? (loading ? '' : 'Choose one from the list.') : 'Find an airport to see its charts.'}</p>
+        ${external && coverage && !coverage.integrated ? sourcesPanel(sourceLinks) : ''}</div>`;
       return;
     }
     const official = selected.url || (selected.pdf && selected.cycle && selected.source !== 'chartfox' ? officialChartUrl(selected.cycle, selected.pdf) : null);
     const pinned = isPinned(clip, pinRecord(selected));
-    const cycle = selected.cycle && selected.source !== 'chartfox' ? `${EAIP_CYCLE.has(selected.source) ? 'AIRAC' : 'Cycle'} ${selected.cycle}` : '';
+    const expired = validityState(selected) === 'expired';
+    const tool = (data, label, icon, on) => `<button type="button" ${data} aria-label="${label}" title="${label}"${on == null ? '' : ` aria-pressed="${on}"`}>${glyph(icon, 21)}</button>`;
     stage.innerHTML = `
       <div class="cx-bar">
-        <button type="button" class="cx-icon cx-back" data-back title="Back to the list">${ICONS.back}</button>
-        <div class="cx-bar-title"><b>${esc(selected.icao || icao)} · ${esc(selected.title || selected.pdf)}</b>
-          <span>${esc([selected.sourceName || 'FAA d-TPP', cycle].filter(Boolean).join(' · '))}</span></div>
+        <button type="button" class="cx-icon cx-back" data-back aria-label="Back to the list">${glyph('back')}</button>
+        <div><b>${esc(selected.icao || icao)} ${esc(selected.title || selected.pdf)}</b><span class="${expired ? 'is-bad' : ''}">${esc([selected.sourceName || 'FAA d-TPP', validityText(selected), selected.attribution].map(text => String(text || '').replace(/\.$/, '')).filter(Boolean).join('. '))}</span></div>
+        <span class="cx-pages" id="cx-pages" hidden><button type="button" class="cx-icon" data-page="-1" aria-label="Previous page">${glyph('back')}</button><span id="cx-pg"></span><button type="button" class="cx-icon" data-page="1" aria-label="Next page">${glyph('next')}</button></span>
       </div>
       <div class="cx-doc${night ? ' night' : ''}${split ? ' split' : ''}">
         <div class="cx-host" id="cx-host"></div>
         ${split ? '<div class="cx-map"><canvas id="cx-map" aria-label="Moving map"></canvas></div>' : ''}
         <div class="cx-float" role="toolbar" aria-label="Chart tools">
-          <button type="button" data-zoom="in" title="Zoom in">+</button>
-          <button type="button" data-zoom="out" title="Zoom out">−</button>
-          <button type="button" data-fit title="Fit the page">⤢</button>
-          <span class="cx-sep"></span>
-          <button type="button" data-follow class="${follow ? 'on' : ''}" title="Centre on your aircraft">${ICONS.plane}</button>
-          <button type="button" data-pin class="${pinned ? 'on' : ''}" title="${pinned ? 'Unpin' : 'Pin to this flight'}">${PIN}</button>
-          <button type="button" data-night class="${night ? 'on' : ''}" title="Night mode">☾</button>
-          <button type="button" data-split class="${split ? 'on' : ''}" title="Moving map beside the chart">MAP</button>
-          ${official ? `<a href="${esc(official)}" target="_blank" rel="noopener" title="Open the official document">${ICONS.ext}</a>` : ''}
+          ${tool('data-zoom="in"', 'Zoom in', 'plus')}<span id="cx-zoom"></span>${tool('data-zoom="out"', 'Zoom out', 'minus')}${tool('data-fit', 'Fit the page', 'fit')}
+          ${tool('data-follow', 'Keep your aircraft in the middle', 'plane', follow)}${tool('data-pin', 'Pin for this flight', 'pin', pinned)}${tool('data-night', 'Night colours', 'night', night)}${tool('data-split', 'Moving map beside the chart', 'map', split)}
+          ${official ? `<a href="${esc(official)}" target="_blank" rel="noopener" aria-label="Open the official document" title="Open the official document">${glyph('exit', 21)}</a>` : ''}
         </div>
-        <div class="cx-pages" id="cx-pages" hidden><button type="button" data-page="-1">‹</button><span id="cx-pg"></span><button type="button" data-page="1">›</button></div>
-        <div class="cx-zoom" id="cx-zoom"></div>
-      </div>
-      <div class="cx-valid ${validityState(selected) === 'expired' ? 'bad' : ''}">${esc(validityText(selected))}${selected.attribution ? ` · ${esc(selected.attribution)}` : ''}</div>`;
+      </div>`;
 
     stage.querySelector('[data-back]').addEventListener('click', () => shell.classList.remove('cx-viewing'));
     const host = stage.querySelector('#cx-host');
-    if (documentState.status === 'loading') { host.innerHTML = '<div class="cx-loading"><i></i>Opening the chart…</div>'; return; }
-    if (documentState.status === 'error') { host.innerHTML = `<div class="cx-note bad" style="margin:16px"><b>The chart could not be opened.</b> ${esc(documentState.error)}</div>`; return; }
+    const problem = text => { host.innerHTML = `<div class="cx-empty"><b>This chart did not open.</b><p>${esc(text)}</p></div>`; };
+    if (documentState.status === 'loading') { host.innerHTML = '<div class="e-loading"><i></i>Opening the chart…</div>'; return; }
+    if (documentState.status === 'error') { problem(documentState.error); return; }
     try {
       viewer = new ChartViewer(host, {
         onState: state => {
@@ -575,30 +513,28 @@ export async function mount(root, ctx) {
           const zoom = stage.querySelector('#cx-zoom');
           if (zoom && state.scale) zoom.textContent = `${Math.round(state.scale * 100)}%`;
           const pages = stage.querySelector('#cx-pages');
-          if (pages) { pages.hidden = !(state.pages > 1); stage.querySelector('#cx-pg').textContent = `${state.page} / ${state.pages}`; }
+          if (pages) { pages.hidden = !(state.pages > 1); stage.querySelector('#cx-pg').textContent = `${state.page} of ${state.pages}`; }
         },
       });
-    } catch (error) {
-      host.innerHTML = `<div class="cx-note bad" style="margin:16px">${esc(error.message)}</div>`;
-      return;
-    }
+    } catch (error) { problem(error.message); return; }
     const doc = stage.querySelector('.cx-doc');
+    const press = (button, on) => button.setAttribute('aria-pressed', String(on));
     stage.querySelector('.cx-float').addEventListener('click', event => {
       const b = event.target.closest('button');
       if (!b) return;
       if (b.dataset.zoom) viewer.zoomBy(b.dataset.zoom === 'in' ? 1.25 : 0.8);
       else if ('fit' in b.dataset) viewer.fit(viewer.mode === 'fit-page' ? 'fit-width' : 'fit-page');
-      else if ('follow' in b.dataset) { follow = !follow; b.classList.toggle('on', follow); if (follow) viewer.centerOnMarker(); }
-      else if ('pin' in b.dataset) { clip = toggleClip(clip, pinRecord(selected)); writeClip(localStorage, clipKey, clip); b.classList.toggle('on', isPinned(clip, pinRecord(selected))); renderClips(); renderIndex(); }
-      else if ('night' in b.dataset) { night = !night; ctx.setPrefs({ chartTheme: night ? 'night' : 'day' }); doc.classList.toggle('night', night); b.classList.toggle('on', night); }
-      else if ('split' in b.dataset) { split = !split; const bytes = documentState.bytes; destroyViewer(); documentState = bytes ? { ...documentState, bytes } : documentState; renderStage(); }
+      else if ('follow' in b.dataset) { follow = !follow; press(b, follow); if (follow) viewer.centerOnMarker(); }
+      else if ('pin' in b.dataset) { clip = toggleClip(clip, pinRecord(selected)); writeClip(localStorage, clipKey, clip); press(b, isPinned(clip, pinRecord(selected))); renderClips(); renderIndex(); }
+      else if ('night' in b.dataset) { night = !night; doc.classList.toggle('night', night); press(b, night); }
+      else if ('split' in b.dataset) { split = !split; destroyViewer(); renderStage(); }
     });
     stage.querySelector('#cx-pages').addEventListener('click', event => {
       const b = event.target.closest('[data-page]');
       if (b) viewer.setPage(viewer.pageNumber + Number(b.dataset.page));
     });
     // Panning by hand stops following the aircraft, as on any moving-map display.
-    host.addEventListener('pointerdown', () => { if (follow) { follow = false; stage.querySelector('[data-follow]')?.classList.remove('on'); } });
+    host.addEventListener('pointerdown', () => { if (follow) { follow = false; press(stage.querySelector('[data-follow]'), false); } });
     mountSplitMap();
     if (documentState.bytes) {
       viewer.load(documentState.bytes.slice())/* pdf.js may detach the buffer it is given; keep ours for split/night re-renders */.then(() => syncOwnship()).catch(error => {
@@ -660,7 +596,7 @@ export async function mount(root, ctx) {
     catch (_) { packing.failed = packing.total; }
     const { failed, total } = packing;
     packing = null;
-    if (icao === code) { renderFoot(); footEl.insertAdjacentHTML('beforeend', `<span class="cx-cf-on">${failed ? `${total - failed} of ${total} charts saved for offline` : `All ${total} charts saved for offline`}</span>`); }
+    if (icao === code) { renderFoot(); footEl.insertAdjacentHTML('beforeend', `<span>${failed ? `${total - failed} of ${total} charts saved for offline` : `All ${total} charts saved for offline`}</span>`); }
   }
 
   async function openChart(chart) {
@@ -719,7 +655,7 @@ export async function mount(root, ctx) {
       splitMap.setFollow(Boolean(telemetry));
       if (telemetry) splitMap.setPosition({ lat: telemetry.lat, lon: telemetry.lon, gs: telemetry.gs, trk: telemetry.trk }, telemetry.hdg);
     } catch (error) {
-      canvas.parentElement.innerHTML = `<div class="cx-note" style="margin:12px">${esc(error.message)}</div>`;
+      canvas.parentElement.innerHTML = `<div class="cx-empty">${esc(error.message)}</div>`;
     }
   }
 
@@ -748,7 +684,7 @@ export async function mount(root, ctx) {
     if (viewer) { try { viewer.destroy(); } catch (_) { /* already gone */ } viewer = null; }
   }
 
-  async function load(prefer = null) {
+  async function load(prefer = null, startTab = '') {
     icao = String(icao || '').trim().toUpperCase();
     if (!icao) { renderIndex(); renderStage(); return; }
     const asked = icao; // a slower earlier load must not overwrite this airport
@@ -759,7 +695,7 @@ export async function mount(root, ctx) {
     loading = true;
     loadError = '';
     sourceLinks = [];
-    tab = '';
+    tab = startTab;
     runway = '';
     query = '';
     $('#cx-filter').value = '';
@@ -797,28 +733,28 @@ export async function mount(root, ctx) {
   }
 
   /* ── airport search (Find, or press /) ───────────────────────────────── */
+  const HINT = '<div class="e-empty-small">Type a code or a name.</div>';
   function openSearch() {
     searchEl.hidden = false;
+    shell.classList.remove('cx-viewing');
+    renderAirports();
     searchInput.value = '';
-    results.innerHTML = '<div class="cx-search-hint">Type an ICAO, IATA or airport name</div>';
+    results.innerHTML = HINT;
     searchInput.focus();
   }
-  function closeSearch() { searchEl.hidden = true; }
+  function closeSearch() { searchEl.hidden = true; renderAirports(); }
   function pick(code) { closeSearch(); icao = String(code).toUpperCase(); load(); }
   let searchTimer = null;
   searchInput.addEventListener('input', () => {
     const term = searchInput.value.trim();
     clearTimeout(searchTimer);
-    if (!term) { results.innerHTML = '<div class="cx-search-hint">Type an ICAO, IATA or airport name</div>'; return; }
+    if (!term) { results.innerHTML = HINT; return; }
     searchTimer = setTimeout(async () => {
       const rows = await searchAirports(term, 8);
       if (destroyed || searchEl.hidden) return;
       results.innerHTML = rows.length
-        ? rows.map(row => {
-          const cov = chartCoverage(String(row.id).toUpperCase());
-          return `<button type="button" data-pick="${esc(row.id)}"><b>${esc(row.id)}</b><span>${esc(row.name || '')}</span><i>${esc(flagFor(cov.iso2))} ${esc(cov.country || '')}</i></button>`;
-        }).join('')
-        : '<div class="cx-search-hint">No airports match.</div>';
+        ? rows.map(row => `<button type="button" class="cx-row" data-pick="${esc(row.id)}"><em>${esc(row.id)}</em><span><b>${esc(row.name || '')}</b><small>${esc(chartCoverage(String(row.id).toUpperCase()).country || '')}</small></span></button>`).join('')
+        : '<div class="e-empty-small">No airport matches.</div>';
     }, 160);
   });
   results.addEventListener('click', event => { const b = event.target.closest('[data-pick]'); if (b) pick(b.dataset.pick); });
@@ -826,17 +762,18 @@ export async function mount(root, ctx) {
     if (event.key === 'Enter') { const first = results.querySelector('[data-pick]'); pick(first ? first.dataset.pick : searchInput.value.trim()); }
     if (event.key === 'Escape') closeSearch();
   });
-  searchEl.addEventListener('click', event => { if (event.target === searchEl) closeSearch(); });
   const onKey = event => {
     if (event.key === '/' && searchEl.hidden && !/input|textarea|select/i.test((event.target && event.target.tagName) || '')) { event.preventDefault(); openSearch(); }
   };
   document.addEventListener('keydown', onKey);
 
   /* ── first paint ─────────────────────────────────────────────────────── */
+  document.body.classList.add('view-map');
   renderClips();
-  // A link can ask for one chart by title: efb.html#/charts?icao=KSEA&chart=HAROB%20SIX%20(RNAV)
+  // A link can ask for one chart by title, or for a list: efb.html#/charts?icao=KSEA&chart=HAROB%20SIX%20(RNAV) or &tab=star
   const wantChart = String(ctx.params.get('chart') || '').trim().toUpperCase();
-  if (icao) load(wantChart ? chart => String(chart.title || '').trim().toUpperCase() === wantChart : null);
+  const wantTab = TABS.some(t => t.key === ctx.params.get('tab')) ? ctx.params.get('tab') : '';
+  if (icao) load(wantChart ? chart => String(chart.title || '').trim().toUpperCase() === wantChart : null, wantTab);
   else { renderIndex(); renderStage(); }
 
   /* The live aircraft on the open chart, where it is on the Flight Deck map:
@@ -873,11 +810,20 @@ export async function mount(root, ctx) {
     syncOwnship().catch(() => {});
   });
 
+  const onTheme = event => {
+    night = event.detail !== 'day';
+    stage.querySelector('.cx-doc')?.classList.toggle('night', night);
+    stage.querySelector('[data-night]')?.setAttribute('aria-pressed', String(night));
+  };
+  window.addEventListener('stratos:efb-theme', onTheme);
+
   return {
     destroy() {
       destroyed = true;
       offLive();
+      window.removeEventListener('stratos:efb-theme', onTheme);
       document.removeEventListener('keydown', onKey);
+      document.body.classList.remove('view-map');
       if (splitMap) { try { splitMap.destroy(); } catch (_) { /* gone */ } splitMap = null; }
       destroyViewer();
     },

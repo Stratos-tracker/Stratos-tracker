@@ -1,60 +1,44 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.29",
+  "latestVersion": "2.4.30",
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-22",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-Setup.exe",
-      "sha256": "a5d0bee8efcd9d5e229e75973ede2f1ea03d771b1af30ef7baa1b4b9566a1c2a",
-      "size": 120437358
-    },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-mac-arm64.dmg",
-      "sha256": "c7720d1461d7997a8b6b708ba0617f1cdbce9cb1f1c314232c7a9d1e548a6742",
-      "size": 138642635
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-mac-x64.dmg",
-      "sha256": "6a87265ba6b604daef50f3c3eea81c301659a3eb1e1f0ec46d446a1b33a869ec",
-      "size": 144093658
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.29/Stratos-2.4.29-linux-x64.AppImage",
-      "sha256": "06f365fdc4318d67163800a67e04934af9c6d3790e268ac3946fa8f3fa729536",
-      "size": 161713991
-    }
-  },
-  "summary": "Stratos has a cleaner look. Every page now uses the same colours, the same logo and plainer wording, and there are fewer boxes and repeated menus. Nothing about your flights, plans or account changes.",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "The EFB is rebuilt to look and work like the iPad airline crews carry: one home screen with your airline on it, widgets you choose, and every tool in one place. The Settings page is new too.",
   "reason": "",
   "releaseNotes": [
-    "The Logbook shows your totals on one line, and hides them until you have a flight.",
-    "Your profile is now behind an Edit profile button in the Logbook instead of its own tab.",
-    "Setup steps, settings and error messages are written in plain words.",
-    "Main buttons are easier to read. Many had dark text on blue.",
-    "One set of colours on the map, EFB, Logbook, Pro and sign-in pages: navy, white buttons, and pink for what is selected.",
-    "The Stratos wing replaces the generic plane logo.",
-    "The extra bottom menu on the Logbook and Weather pages is gone on computers, and emoji are no longer used as icons.",
-    "The EFB App Store no longer shows made-up preview pictures. Each app now has a plain description and a list of what it does."
+    "New EFB home screen. Add, remove, resize and move 11 widgets: flight, weather, map, vertical profile, flight data, charts, clocks and more.",
+    "Five wallpapers: the airline of your flight, Stratos, a plain colour you pick, or just the airline or Stratos logo.",
+    "Tools: top of descent, holding entry, crosswind, unit converter, stopwatch, aircraft limits and an airport card.",
+    "Online flying: which VATSIM controllers are on at your airports, and the radio calls filled in from your flight plan.",
+    "Scratchpad: Plain, Clearance and ATIS each keep their own drawing, and the eraser has three sizes.",
+    "Settings is a new page with a section list, instead of one long scroll of cards.",
+    "The EFB App Store is gone. Its pilot tools are built in, so there is nothing to install. The quiz and career apps were removed.",
+    "Corrected the runways of 152 airports in the built-in list.",
+    "A weather request that fails is no longer remembered as \"no report\".",
+    "One set of line icons, plain colours and clear numbers on every EFB page."
   ],
   "notes": {
-    "features": [],
+    "features": [
+      "New EFB home screen. Add, remove, resize and move 11 widgets: flight, weather, map, vertical profile, flight data, charts, clocks and more.",
+      "Five wallpapers: the airline of your flight, Stratos, a plain colour you pick, or just the airline or Stratos logo.",
+      "Tools: top of descent, holding entry, crosswind, unit converter, stopwatch, aircraft limits and an airport card.",
+      "Online flying: which VATSIM controllers are on at your airports, and the radio calls filled in from your flight plan.",
+      "Scratchpad: Plain, Clearance and ATIS each keep their own drawing, and the eraser has three sizes."
+    ],
     "improvements": [
-      "The Logbook shows your totals on one line, and hides them until you have a flight.",
-      "Your profile is now behind an Edit profile button in the Logbook instead of its own tab.",
-      "Setup steps, settings and error messages are written in plain words."
+      "Settings is a new page with a section list, instead of one long scroll of cards.",
+      "The EFB App Store is gone. Its pilot tools are built in, so there is nothing to install. The quiz and career apps were removed."
     ],
     "fixes": [
-      "Main buttons are easier to read. Many had dark text on blue."
+      "Corrected the runways of 152 airports in the built-in list.",
+      "A weather request that fails is no longer remembered as \"no report\"."
     ],
     "performance": [],
     "ui": [
-      "One set of colours on the map, EFB, Logbook, Pro and sign-in pages: navy, white buttons, and pink for what is selected.",
-      "The Stratos wing replaces the generic plane logo.",
-      "The extra bottom menu on the Logbook and Weather pages is gone on computers, and emoji are no longer used as icons.",
-      "The EFB App Store no longer shows made-up preview pictures. Each app now has a plain description and a list of what it does."
+      "One set of line icons, plain colours and clear numbers on every EFB page."
     ],
     "compatibility": [],
     "other": []

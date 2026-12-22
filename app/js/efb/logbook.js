@@ -1,13 +1,11 @@
-/* EFB · Flight Log.
- *
- * The same local logbook the Career, Landings and Replay pages read — no second
- * store, no duplicated records. Every row says whether it was recorded by the
- * bridge or entered/imported, and the detail view marks what the recorder could
- * not measure instead of filling it in.
- */
+/* EFB · Logbook. The same local logbook the tracker writes, no second store. A
+ * value the recorder could not measure is left out, never filled in. */
 
 import { esc, fmtFt, fmtNum } from './common.js';
 import { getFlights } from '../lib/store.js';
+import { glyph } from './icons.js';
+
+const readouts = items => `<div class="ro">${items.map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('')}</div>`;
 
 function dateText(ms) {
   const n = Number(ms);
@@ -38,14 +36,13 @@ function durationText(minutes) {
 
 export async function mount(root, ctx) {
   let flights = [];
-  let loading = true;
   let error = '';
   let query = '';
   let year = '';
   let selectedId = null;
   let destroyed = false;
 
-  root.innerHTML = '<div class="e-loading"><i></i>Reading the logbook…</div>';
+  root.innerHTML = '<div class="e-loading"><i></i>Opening the logbook…</div>';
 
   function years() {
     const set = new Set();
@@ -84,42 +81,23 @@ export async function mount(root, ctx) {
     return { minutes, nm, landings, count: rows.length };
   }
 
-  function renderDetail(flight) {
-    if (!flight) return '';
+  const rate = flight => {
+    const fpm = flight.landing?.vsFpm ?? flight.landingVS;
+    return fpm != null ? `${fmtNum(fpm)} fpm` : '—';
+  };
+
+  function detail(flight) {
     const landing = flight.landing || null;
-    const recorded = flight.recordedBy === 'bridge';
-    return `<div class="e-card" style="margin-bottom:12px" id="log-detail">
-      <div class="e-row" style="align-items:flex-start">
-        <div>
-          <div class="e-hero"><b>${esc(flight.depAirport || '????')} <s>→</s> ${esc(flight.arrAirport || '????')}</b></div>
-          <div class="e-small e-muted" style="margin-top:2px">${esc(dateText(flight.startTime))} · ${esc(clockText(flight.startTime))} · ${esc(flight.aircraft || 'Aircraft not reported')}${flight.registration ? ` · ${esc(flight.registration)}` : ''}</div>
-        </div>
-        <span class="e-spacer"></span>
-        <span class="e-badge ${recorded ? 'accent' : ''}">${recorded ? 'Recorded by bridge' : 'Local / imported'}</span>
-        <button class="e-btn small ghost" type="button" data-close-detail aria-label="Close details">×</button>
-      </div>
-      <div class="e-grid four" style="margin-top:12px">
-        <div><div class="e-label">Airborne</div><div class="e-value">${durationText(durationMinutes(flight))}</div></div>
-        <div><div class="e-label">Distance</div><div class="e-value">${flight.distanceNm != null ? `${fmtNum(flight.distanceNm, 0)} nm` : '—'}</div></div>
-        <div><div class="e-label">Max altitude</div><div class="e-value">${flight.maxAlt ? fmtFt(flight.maxAlt) : '—'}</div></div>
-        <div><div class="e-label">Landing</div><div class="e-value">${landing && landing.vsFpm != null ? `${fmtNum(landing.vsFpm)} fpm` : flight.landingVS != null ? `${fmtNum(flight.landingVS)} fpm` : '—'}</div></div>
-      </div>
-      <dl class="e-kv" style="margin-top:12px">
-        <dt>Simulator</dt><dd>${esc(flight.sim || 'unknown')}</dd>
-        <dt>Callsign</dt><dd>${esc(flight.callsign || '—')}</dd>
-        <dt>Runway at touchdown</dt><dd>${landing && landing.runway ? esc(landing.runway.id) : 'not measured'}</dd>
-        <dt>Track</dt><dd>${Array.isArray(flight.track) && flight.track.length ? `${flight.track.length} recorded samples` : 'no recorded track'}</dd>
-        <dt>Fuel at departure</dt><dd>${flight.fuelDep != null ? fmtNum(flight.fuelDep) : '—'}</dd>
-        <dt>Fuel at arrival</dt><dd>${flight.fuelArr != null ? fmtNum(flight.fuelArr) : '—'}</dd>
-        <dt>Notes</dt><dd>${esc(flight.notes || '—')}</dd>
-      </dl>
-      ${flight.incomplete ? '<div class="e-notice warn" style="margin-top:10px">The recorder marked this flight incomplete. It is kept for reference; missing values are not estimated.</div>' : ''}
-      ${landing && landing.estimated ? '<div class="e-notice" style="margin-top:10px">Some landing values are marked as estimates in the record (the source did not report them directly).</div>' : ''}
-      <div class="e-row" style="margin-top:12px">
-        ${Array.isArray(flight.track) && flight.track.length > 1 ? `<a class="e-btn small" href="pilot.html#/replay?flight=${encodeURIComponent(flight.id)}">Replay in the tracker ↗</a>` : ''}
-        <a class="e-btn small ghost" href="logbook.html">Open the full logbook ↗</a>
-      </div>
-    </div>`;
+    const track = Array.isArray(flight.track) ? flight.track.length : 0;
+    const rows = [['Date', dateText(flight.startTime)], ['Started', clockText(flight.startTime)], ['Flight time', durationText(durationMinutes(flight))], ['Distance', flight.distanceNm != null ? `${fmtNum(flight.distanceNm, 0)} nm` : '—'], ['Highest', flight.maxAlt ? fmtFt(flight.maxAlt) : '—'],
+      ['Touchdown', rate(flight)], ['Runway', landing?.runway ? landing.runway.id : '—'], ['Fuel at departure', flight.fuelDep != null ? fmtNum(flight.fuelDep) : '—'], ['Fuel at arrival', flight.fuelArr != null ? fmtNum(flight.fuelArr) : '—'], ['Simulator', flight.sim || '—']];
+    return `<section class="e-card" id="log-detail"><h3>${esc(flight.depAirport || '????')} to ${esc(flight.arrAirport || '????')}<em>${esc(flight.callsign || '')}</em><span class="e-spacer"></span><button class="cx-icon" type="button" data-close-detail aria-label="Close">${glyph('close')}</button></h3>
+      <p class="e-muted">${esc([flight.aircraft || 'Aircraft not reported', flight.registration].filter(Boolean).join(', '))}. ${flight.recordedBy === 'bridge' ? 'Recorded by Stratos.' : 'Typed in or imported.'}</p>
+      <dl class="e-kv gap">${rows.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
+      ${flight.notes ? `<p class="gap">${esc(flight.notes)}</p>` : ''}
+      ${flight.incomplete ? '<div class="e-notice warn gap"><div>The recording stopped before the flight ended. Missing values are left out.</div></div>' : ''}
+      ${landing && landing.estimated ? '<p class="e-hint gap">Some landing values are estimates.</p>' : ''}
+      <div class="e-row gap">${track > 1 ? `<a class="e-btn" href="pilot.html#/replay?flight=${encodeURIComponent(flight.id)}">Replay the flight</a>` : ''}<a class="e-btn" href="logbook.html">Full logbook</a></div></section>`;
   }
 
   function render() {
@@ -127,47 +105,31 @@ export async function mount(root, ctx) {
     const rows = filtered();
     const stats = totals(rows);
     const selected = flights.find(flight => flight.id === selectedId) || null;
-    ctx.setSubtitle(`${flights.length} recorded flight${flights.length === 1 ? '' : 's'}`);
-    root.innerHTML = `
-      <div class="e-row" style="margin-bottom:12px">
-        <input class="e-input small" id="log-search" placeholder="Search airport, aircraft or callsign" value="${esc(query)}" style="max-width:320px" aria-label="Search the logbook">
-        <select class="e-select" id="log-year" style="max-width:150px" aria-label="Filter by year">
-          <option value="">All years</option>
-          ${years().map(value => `<option value="${value}" ${String(value) === year ? 'selected' : ''}>${value}</option>`).join('')}
-        </select>
-        <span class="e-spacer"></span>
-        <span class="e-small e-faint">${stats.count} shown · ${durationText(stats.minutes)} · ${fmtNum(stats.nm, 0)} nm</span>
-      </div>
-      <div id="log-detail-host">${renderDetail(selected)}</div>
-      ${loading ? '<div class="e-loading"><i></i>Reading the logbook…</div>'
-        : error ? `<div class="e-notice bad">${esc(error)}</div>`
-        : !flights.length ? `<div class="e-empty"><b>No flights recorded yet</b><p>Flights appear here once the bridge records one.</p><a class="e-btn small" href="index.html">Open the Flight Deck</a></div>`
-        : !rows.length ? '<div class="e-empty"><b>Nothing matches</b><p>Clear the search or choose another year.</p></div>'
-        : `<div class="e-card" style="padding:6px 12px 8px;overflow-x:auto">
-            <table class="e-table">
-              <thead><tr><th>Date</th><th>Flight</th><th>Aircraft</th><th class="num">Airborne</th><th class="num">Distance</th><th class="num">Landing</th></tr></thead>
-              <tbody>${rows.map(flight => `<tr data-flight="${esc(flight.id)}" style="cursor:pointer" class="${flight.id === selectedId ? 'is-current' : ''}">
-                <td>${esc(dateText(flight.startTime))}</td>
-                <td><b>${esc(flight.depAirport || '????')} → ${esc(flight.arrAirport || '????')}</b>${flight.callsign ? `<div class="e-small e-faint">${esc(flight.callsign)}</div>` : ''}</td>
-                <td>${esc(flight.aircraft || '—')}${flight.registration ? `<div class="e-small e-faint">${esc(flight.registration)}</div>` : ''}</td>
-                <td class="num">${durationText(durationMinutes(flight))}</td>
-                <td class="num">${flight.distanceNm != null ? `${fmtNum(flight.distanceNm, 0)} nm` : '—'}</td>
-                <td class="num">${flight.landing && flight.landing.vsFpm != null ? `${fmtNum(flight.landing.vsFpm)} fpm` : flight.landingVS != null ? `${fmtNum(flight.landingVS)} fpm` : '—'}</td>
-              </tr>`).join('')}</tbody>
-            </table>
-          </div>`}
-      <div class="e-small e-faint" style="margin:14px 2px 0">This is the device's logbook (IndexedDB). Bridge records are imported, not duplicated. ${stats.landings ? `${stats.landings} of the shown flights have a measured landing rate.` : ''}</div>`;
+    ctx.setSubtitle(`${flights.length} flight${flights.length === 1 ? '' : 's'}`);
+    if (error || !flights.length) {
+      root.innerHTML = error ? `<div class="e-notice bad"><div>${esc(error)}</div></div>` : '<div class="e-empty"><b>No flights yet</b><p>Stratos adds each flight here when you fly with the tracker connected.</p><a class="e-btn primary" href="index.html">Open the Flight Deck</a></div>';
+      return;
+    }
+    root.innerHTML = `<div class="find"><label class="e-search">${glyph('search', 18)}<input class="e-input" id="log-search" placeholder="Airport, aircraft, callsign" value="${esc(query)}" aria-label="Search the logbook"></label>
+        <select class="e-select lg-year" id="log-year" aria-label="Year"><option value="">Every year</option>${years().map(value => `<option value="${value}" ${String(value) === year ? 'selected' : ''}>${value}</option>`).join('')}</select></div>
+      ${readouts([['Flights', fmtNum(stats.count)], ['Flight time', durationText(stats.minutes)], ['Distance', `${fmtNum(stats.nm, 0)} nm`], ['Landings measured', fmtNum(stats.landings)]])}
+      <div class="pg ${selected ? 'side-r' : ''} gap"><section class="e-card nl"><div class="flush scroll">${rows.length ? `<table class="e-table lg"><thead><tr><th>Date</th><th>Flight</th><th>Route</th><th>Aircraft</th><th class="num">Time</th><th class="num">Distance</th><th class="num">Touchdown</th></tr></thead>
+        <tbody>${rows.map(flight => `<tr data-flight="${esc(flight.id)}" tabindex="0" class="${flight.id === selectedId ? 'is-active' : ''}"><td>${esc(dateText(flight.startTime))}</td><td>${esc(flight.callsign || '—')}</td><td><b>${esc(flight.depAirport || '????')} ${esc(flight.arrAirport || '????')}</b></td><td>${esc([flight.aircraft, flight.registration].filter(Boolean).join(' ') || '—')}</td>
+          <td class="num">${durationText(durationMinutes(flight))}</td><td class="num">${flight.distanceNm != null ? `${fmtNum(flight.distanceNm, 0)} nm` : '—'}</td><td class="num">${rate(flight)}</td></tr>`).join('')}</tbody></table>` : '<div class="e-empty-small">Nothing matches. Clear the search or choose another year.</div>'}</div></section>${selected ? detail(selected) : ''}</div>`;
 
-    root.querySelector('#log-search')?.addEventListener('input', event => {
+    root.querySelector('#log-search').addEventListener('input', event => {
       query = event.target.value;
       const caret = event.target.selectionStart;
       render();
       const again = root.querySelector('#log-search');
-      if (again) { again.focus(); if (caret != null) again.setSelectionRange(caret, caret); }
+      again.focus();
+      if (caret != null) again.setSelectionRange(caret, caret);
     });
-    root.querySelector('#log-year')?.addEventListener('change', event => { year = event.target.value; render(); });
+    root.querySelector('#log-year').addEventListener('change', event => { year = event.target.value; render(); });
     root.querySelectorAll('[data-flight]').forEach(row => {
-      row.addEventListener('click', () => { selectedId = row.dataset.flight; render(); });
+      const open = () => { selectedId = row.dataset.flight; render(); };
+      row.addEventListener('click', open);
+      row.addEventListener('keydown', event => { if (event.key === 'Enter') open(); });
     });
     root.querySelector('[data-close-detail]')?.addEventListener('click', () => { selectedId = null; render(); });
   }
@@ -178,7 +140,6 @@ export async function mount(root, ctx) {
   } catch (loadError) {
     error = `The logbook could not be read: ${loadError.message}`;
   }
-  loading = false;
   render();
 
   return { destroy() { destroyed = true; } };

@@ -20,7 +20,10 @@ export const PREFS_KEY = 'stratos.efb.prefs';
 
 export const DEFAULT_PREFS = {
   units: 'kg',
-  wallpaper: 'aurora',
+  wallpaper: 'auto',
+  // The plain wallpaper's colour and the airline a wallpaper shows: empty follows the flight.
+  wallColor: '',
+  wallAirline: '',
   motion: 'full',
   simbriefId: '',
   aircraft: '',
@@ -29,7 +32,6 @@ export const DEFAULT_PREFS = {
   // Navigator's chart style, and the airline the bag is dressed as. Automatic
   // takes the airline from the loaded SimBrief plan's callsign; manual always
   // wins, and an empty choice means the house Stratos appearance.
-  chartTheme: 'night',
   airlineMode: 'auto',
   airline: '',
 };
@@ -135,6 +137,15 @@ export function saveWbUplink(sheet) {
 }
 export function loadWbUplink() {
   try { return JSON.parse(localStorage.getItem(WB_UPLINK_KEY) || 'null'); } catch (_) { return null; }
+}
+
+// The last takeoff Performance worked out: { icao, runway, v1, vr, v2, at }.
+const TAKEOFF_KEY = 'stratos.efb.takeoff';
+export function saveTakeoff(result) {
+  try { localStorage.setItem(TAKEOFF_KEY, JSON.stringify({ ...result, at: Date.now() })); } catch (_) { /* private mode */ }
+}
+export function loadTakeoff() {
+  try { return JSON.parse(localStorage.getItem(TAKEOFF_KEY) || 'null'); } catch (_) { return null; }
 }
 
 /* ── the current plan ────────────────────────────────────────────────── */
@@ -396,7 +407,8 @@ export function airportRunways(airport) {
   }
   const designators = Array.isArray(airport.rw) ? airport.rw : [];
   const lengths = Array.isArray(airport.len) ? airport.len : [];
-  return designators.map((number, index) => ({
+  // The bundled directory lists both ends; each pair is one runway.
+  return designators.filter((number, index) => !designators.slice(0, index).some(other => Math.abs(other - number) === 18)).map((number, index) => ({
     id: `${String(number).padStart(2, '0')}/${String(Number(number) <= 18 ? Number(number) + 18 : Number(number) - 18).padStart(2, '0')}`,
     heading: runwayHeading(number),
     lengthFt: Number(lengths[index]) || null,

@@ -27,6 +27,8 @@ import {
   airportDirectory, esc, fmtFl, fmtMinutes, fmtNum, loadRoute, loadRouteMeta,
   currentPlan, ensureLive, liveStatus, onLive, refreshPlan, searchAirports, weatherFor,
 } from './common.js';
+import { glyph } from './icons.js';
+import { CATEGORY_TONE, metarRows } from './ui.js';
 import { defaultBridgeBase, isHostedPage } from '../bridge.js';
 import { MiniMap } from '../minimap.js';
 import * as RP from '../lib/routeplan.js';
@@ -49,15 +51,6 @@ const DRAFT_KEY = 'stratos.efb.builder';
 const MAX_UNDO = 25;
 const WEATHER_REFRESH_MS = 5 * 60 * 1000;
 
-const CATEGORY_TONE = { VFR: 'good', MVFR: 'accent', IFR: 'warn', LIFR: 'bad' };
-
-const ICON = {
-  close: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
-  fit: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4.6h4.4M20 9V4.6h-4.4M4 15v4.4h4.4M20 15v4.4h-4.4"/></svg>',
-  chart: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.4 8.4 0 1 0 10.4 10.4z"/></svg>',
-  panel: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.4h16M4 12h16M4 17.6h10"/></svg>',
-  search: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6"/><path d="m15.2 15.2 4.3 4.3"/></svg>',
-};
 
 /** Airport designators a pilot can select: the suffix is only used when known. */
 function runwayOptions(airport) {
@@ -130,11 +123,11 @@ export async function mount(root, ctx) {
   let plan;
   let step = 'departure';
   let selection = null;
-  let panelOpen = !window.matchMedia('(max-width: 900px)').matches;
+  let panelOpen = true;
   let undoStack = [];
   let savedRoutes = [];
   let notice = { text: '', tone: '', at: 0 };
-  let chartTheme = ctx.prefs().chartTheme === 'day' ? 'day' : 'night';
+  let chartTheme = document.documentElement.dataset.theme === 'day' ? 'day' : 'night';
   // IFR en-route layer: off, low (victor/T routes, airspace, MORA) or high (jet/Q routes).
   let enrouteLevel = ['low', 'high'].includes(ctx.prefs().enroute) ? ctx.prefs().enroute : 'off';
   let enrouteKey = '';
@@ -210,6 +203,16 @@ export async function mount(root, ctx) {
   canvas.id = 'fp-canvas';
   canvas.setAttribute('aria-label', 'Flight plan chart');
   let map = null;
+  // The map is light or dark with the rest of the screen; its own button turns it over.
+  function setChart(theme) {
+    chartTheme = theme;
+    if (!map) return;
+    map.options.chartTheme = theme;
+    map.options.tint = theme === 'night' ? 'rgba(6, 10, 18, .42)' : null;
+    map.draw();
+  }
+  const onTheme = event => setChart(event.detail === 'day' ? 'day' : 'night');
+  window.addEventListener('stratos:efb-theme', onTheme);
   const accentNow = () => getComputedStyle(document.documentElement).getPropertyValue('--efb-accent').trim() || '#e58ae0';
 
   try {
@@ -262,77 +265,67 @@ export async function mount(root, ctx) {
   /* ── shell markup ────────────────────────────────────────────────────── */
 
   root.innerHTML = `
-    <div class="fp-shell map-shell">
+    <div class="fp">
       <!-- The route bar: departure, the route as text, arrival. Typing here and
            clicking the chart edit the same plan. -->
       <form class="fp-bar" id="fp-bar" autocomplete="off">
-        <label class="fp-bar-apt"><span>DEP</span><input id="fp-bar-dep" maxlength="6" spellcheck="false" placeholder="ICAO" aria-label="Departure airport"></label>
-        <label class="fp-bar-route"><span>ROUTE</span><input id="fp-bar-route" spellcheck="false" placeholder="Click the chart, or type fixes: BPK UMLAT 51.5,-0.4" aria-label="Route"></label>
-        <label class="fp-bar-apt"><span>ARR</span><input id="fp-bar-arr" maxlength="6" spellcheck="false" placeholder="ICAO" aria-label="Arrival airport"></label>
+        <label><span>From</span><input class="e-input" id="fp-bar-dep" maxlength="6" spellcheck="false" placeholder="ICAO" aria-label="Departure airport"></label>
+        <label class="fp-bar-route"><span>Route</span><input class="e-input" id="fp-bar-route" spellcheck="false" placeholder="Tap the map or type points, like BPK UMLAT" aria-label="Route"></label>
+        <label><span>To</span><input class="e-input" id="fp-bar-arr" maxlength="6" spellcheck="false" placeholder="ICAO" aria-label="Arrival airport"></label>
         <button type="submit" hidden></button>
-        <div class="fp-bar-facts" id="fp-bar-facts"></div>
-        <span class="map-chip" id="fp-chip">New plan</span>
-        <button class="map-hud-btn" type="button" data-act="reset-plan" title="Discard this plan and start a new one">Reset plan</button>
+        <span class="e-badge" id="fp-chip">Draft</span>
+        <button class="e-btn small ghost" type="button" data-act="reset-plan">Start over</button>
       </form>
-      <div class="fp-view map-view">
+      <aside class="fp-panel" id="fp-panel" aria-label="Flight plan" ${panelOpen ? '' : 'hidden'}>
+        <div class="tabs" id="fp-steps" role="tablist" aria-label="Flight plan pages"></div>
+        <div class="fp-scroll" id="fp-scroll"></div>
+        <footer class="fp-actions" id="fp-actions"></footer>
+      </aside>
+      <section class="fp-chart">
         <div class="fp-map" id="fp-map"></div>
-
-        <div class="map-banner" id="fp-banner" hidden></div>
-
-        <div class="map-readout" id="fp-readout" aria-label="Chart readout">
-          <div class="map-readout-head">
-            <b>Chart</b>
-            <label class="map-readout-field">Radius
-              <select class="map-readout-select" data-act="radius" aria-label="Navigation-point radius in nautical miles">
-                <option value="auto" selected>Fit view</option>
-                <option value="20">20 NM</option>
-                <option value="40">40 NM</option>
-                <option value="80">80 NM</option>
-                <option value="160">160 NM</option>
-                <option value="320">320 NM</option>
-              </select>
-            </label>
-            <button class="map-readout-btn" type="button" data-act="ring" aria-pressed="false" title="Show or hide the radius circle">Circle</button>
-            <button class="map-readout-btn" type="button" data-act="globe" aria-pressed="false" title="Flat chart or a movable globe">Globe</button>
+        <div class="fp-banner" id="fp-banner" hidden></div>
+        <div class="cx-float" role="group" aria-label="Map controls">
+          <button type="button" data-act="zoom" data-dir="in" title="Zoom in" aria-label="Zoom in">${glyph('plus')}</button>
+          <button type="button" data-act="zoom" data-dir="out" title="Zoom out" aria-label="Zoom out">${glyph('minus')}</button>
+          <button type="button" data-act="fit" title="Show the whole route" aria-label="Show the whole route">${glyph('fit')}</button>
+          <button type="button" data-act="chart" title="Day or night map" aria-label="Day or night map">${glyph('day')}</button>
+          <button type="button" class="fp-ifr" data-act="enroute" aria-pressed="${enrouteLevel !== 'off'}" title="IFR en-route chart: off, low, high" aria-label="IFR en-route chart">${enrouteLevel === 'high' ? 'HI' : enrouteLevel === 'low' ? 'LO' : 'IFR'}</button>
+          <button type="button" data-act="globe" aria-pressed="false" title="Flat map or globe" aria-label="Globe">${glyph('globe')}</button>
+          <button type="button" data-act="panel" aria-pressed="${panelOpen}" title="Flight plan panel" aria-label="Flight plan panel">${glyph('list')}</button>
+        </div>
+        <details class="fp-readout" id="fp-readout">
+          <summary>Map data</summary>
+          <div class="fp-readout-body">
+            <div class="e-row">
+              <label class="e-field"><span class="e-label">Show points within</span>
+                <select class="e-select" data-act="radius" aria-label="Distance from the middle of the map">
+                  <option value="auto" selected>Fit view</option>
+                  <option value="20">20 NM</option>
+                  <option value="40">40 NM</option>
+                  <option value="80">80 NM</option>
+                  <option value="160">160 NM</option>
+                  <option value="320">320 NM</option>
+                </select>
+              </label>
+              <button class="e-btn" type="button" data-act="ring" aria-pressed="false">Circle</button>
+            </div>
+            <div class="fp-globe" id="fp-globe-tools" hidden></div>
+            <dl class="e-kv" id="fp-readout-facts"></dl>
+            <p class="e-small e-muted" id="fp-readout-note"></p>
           </div>
-          <div class="map-readout-globe" id="fp-globe-tools" hidden></div>
-          <div class="map-readout-facts" id="fp-readout-facts"></div>
-        </div>
-
-
-        <div class="nav-tools" role="group" aria-label="Chart controls">
-          <button class="nav-tool" type="button" data-act="zoom" data-dir="in" title="Zoom in" aria-label="Zoom in">+</button>
-          <button class="nav-tool" type="button" data-act="zoom" data-dir="out" title="Zoom out" aria-label="Zoom out">−</button>
-          <button class="nav-tool" type="button" data-act="fit" title="Fit the plan" aria-label="Fit the plan">${ICON.fit}</button>
-          <span class="nav-tool-gap" aria-hidden="true"></span>
-          <button class="nav-tool" type="button" data-act="chart" title="Day or night chart" aria-label="Day or night chart">${ICON.chart}</button>
-          <button class="nav-tool nav-tool-text" type="button" data-act="enroute" aria-pressed="${enrouteLevel !== 'off'}" title="IFR en-route chart: off, low, high" aria-label="IFR en-route chart">${enrouteLevel === 'high' ? 'HI' : enrouteLevel === 'low' ? 'LO' : 'IFR'}</button>
-          <button class="nav-tool" type="button" data-act="panel" aria-pressed="${panelOpen}" title="Plan panel" aria-label="Plan panel">${ICON.panel}</button>
-        </div>
-
-        <aside class="nav-panel fp-panel" id="fp-panel" aria-label="Flight plan" ${panelOpen ? '' : 'hidden'}>
-          <header class="nav-panel-head">
-            <nav class="fp-steps" id="fp-steps" aria-label="Flight plan pages"></nav>
-            <button class="nav-panel-close" type="button" data-act="panel-close" aria-label="Hide the plan panel">${ICON.close}</button>
-          </header>
-          <div class="fp-scroll" id="fp-scroll"></div>
-          <footer class="fp-actions" id="fp-actions"></footer>
-        </aside>
-      </div>
-      <div class="map-foot">
-        <div class="map-strip" id="fp-strip"></div>
-        <p class="map-credit">© Esri, HERE, Garmin · © OpenStreetMap contributors · airports and navaids © OurAirports · procedures from the CIFP data · weather NOAA</p>
-      </div>
+        </details>
+        <p class="fp-credit">© Esri, HERE, Garmin, OpenStreetMap contributors, OurAirports</p>
+      </section>
+      <div class="fp-strip" id="fp-strip"></div>
     </div>`;
 
   const el = {
-    steps: root.querySelector('#fp-steps'),
     mapHost: root.querySelector('#fp-map'),
+    steps: root.querySelector('#fp-steps'),
     bar: root.querySelector('#fp-bar'),
     barDep: root.querySelector('#fp-bar-dep'),
     barRoute: root.querySelector('#fp-bar-route'),
     barArr: root.querySelector('#fp-bar-arr'),
-    barFacts: root.querySelector('#fp-bar-facts'),
     chip: root.querySelector('#fp-chip'),
     banner: root.querySelector('#fp-banner'),
     readout: root.querySelector('#fp-readout'),
@@ -357,13 +350,9 @@ export async function mount(root, ctx) {
 
   function paintBanner() {
     if (!el.banner) return;
-    const has = Boolean(notice.text);
-    el.banner.hidden = !has;
-    el.banner.innerHTML = has
-      ? `<div class="map-banner-card ${notice.tone === 'bad' ? 'bad' : notice.tone === 'warn' ? 'warn' : ''}">
-          <span class="map-banner-text">${esc(notice.text)}</span>
-          <button class="map-banner-btn" type="button" data-act="dismiss">Dismiss</button>
-        </div>`
+    el.banner.hidden = !notice.text;
+    el.banner.innerHTML = notice.text
+      ? `<div class="e-notice ${['bad', 'warn', 'good'].includes(notice.tone) ? notice.tone : ''}" role="status"><div>${esc(notice.text)}</div><button class="cx-icon" type="button" data-act="dismiss" aria-label="Dismiss">${glyph('close')}</button></div>`
       : '';
   }
 
@@ -470,11 +459,11 @@ export async function mount(root, ctx) {
       const data = await response.json();
       if (destroyed || enrouteKey !== key) return;
       map.setEnroute(data);
-      if (data && data.ok && !data.available) setNotice('No X-Plane nav data on this PC · IFR chart unavailable', 'warn');
+      if (data && data.ok && !data.available) setNotice('There is no X-Plane navigation data on this PC, so the IFR chart is not available.', 'warn');
     } catch (_) {
       if (destroyed || enrouteKey !== key) return;
       enrouteKey = '';
-      setNotice('Bridge offline · the IFR chart needs the Stratos bridge', 'warn');
+      setNotice('The IFR chart needs Stratos running on your PC.', 'warn');
     }
   }
 
@@ -571,10 +560,10 @@ export async function mount(root, ctx) {
     if (select && select.value !== shown) select.value = shown;
     const ring = host.querySelector('[data-act="ring"]');
     if (ring && map) ring.setAttribute('aria-pressed', String(Boolean(map.showRange)));
-    const globeBtn = host.querySelector('[data-act="globe"]');
-    if (globeBtn && map) globeBtn.setAttribute('aria-pressed', String(map.mode === 'globe'));
     paintGlobeTools(host.querySelector('#fp-globe-tools'));
     const facts = host.querySelector('#fp-readout-facts');
+    const globeKey = root.querySelector('[data-act="globe"]');
+    if (globeKey && map) globeKey.setAttribute('aria-pressed', String(map.mode === 'globe'));
     if (!facts) return;
 
     const center = navNear.center || (map ? map.viewCenter() : null);
@@ -588,7 +577,7 @@ export async function mount(root, ctx) {
 
     const rows = [];
     rows.push(['Centre', center ? formatLatLon(center.lat, center.lon, 2) : '—', 'the middle of the chart, not the aircraft']);
-    rows.push(['Radius', `${formatRadius(navNear.radiusNm)} · ${count}`, 'great-circle distance from the centre']);
+    rows.push(['Radius', `${formatRadius(navNear.radiusNm)}, ${count}`, 'great-circle distance from the centre']);
     if (span) rows.push(['Across', `${fmtNum(span, 0)} NM`, 'visible span at this zoom']);
     if (selection && selection.type === 'wp' && plan.points[selection.index]) {
       const point = plan.points[selection.index];
@@ -597,13 +586,13 @@ export async function mount(root, ctx) {
       if (point.elev) bits.push(`${fmtNum(point.elev)} ft elev`);
       rows.push([
         'Selected',
-        `${point.id} · ${bits.join(' · ')}`,
+        `${point.id}, ${bits.join(', ')}`,
         point.kind === 'apt' ? 'airport' : point.kind === 'nav' ? 'navaid' : 'fix',
       ]);
     }
     rows.push([
       'Aircraft',
-      parsed && Number.isFinite(parsed.alt) ? `${formatAltitude(parsed.alt)} · live` : 'not connected',
+      parsed && Number.isFinite(parsed.alt) ? formatAltitude(parsed.alt) : 'not connected',
       'aircraft altitude comes from the simulator',
     ]);
     const nearestApt = navNear.rows
@@ -636,7 +625,7 @@ export async function mount(root, ctx) {
         rows.push([
           'Highest',
           `${fmtNum(feet(highest.maxMetres))} ft`,
-          `highest of ${highest.read} samples inside the radius${highest.partial ? `, ${highest.total - highest.read} unread` : ''} · display only`,
+          `highest of ${highest.read} samples inside the radius${highest.partial ? `, ${highest.total - highest.read} unread` : ''}, display only`,
         ]);
       }
     }
@@ -650,9 +639,8 @@ export async function mount(root, ctx) {
         ? 'Globe surface: outlines from Natural Earth 1:110m. No imagery or terrain is loaded, so nothing has been fetched.'
         : '',
     ].filter(Boolean).join(' ');
-    facts.innerHTML = rows.map(([label, value, hint]) =>
-      `<span class="map-readout-row"><em>${esc(label)}</em><b>${esc(value)}</b><i>${esc(hint)}</i></span>`).join('')
-      + (note ? `<p class="map-readout-note">${esc(note)}</p>` : '');
+    facts.innerHTML = rows.map(([label, value, hint]) => `<dt>${esc(label)}</dt><dd title="${esc(hint)}">${esc(value)}</dd>`).join('');
+    host.querySelector('#fp-readout-note').textContent = note;
   }
 
   /**
@@ -669,13 +657,12 @@ export async function mount(root, ctx) {
       `<button type="button" data-act="globe-style" data-style="${esc(entry.id)}" aria-pressed="${entry.id === current.id}" title="${esc(entry.hint)}">${esc(entry.label)}</button>`).join('');
     host.hidden = false;
     host.innerHTML = `
-      <span class="map-readout-label">Surface</span>
-      <div class="map-readout-seg" role="group" aria-label="Globe surface">${buttons}</div>
-      <div class="map-readout-tools">
-        <button class="map-readout-btn" type="button" data-act="globe-reset" title="Centre the globe on the route again">Reset view</button>
-        <button class="map-readout-btn" type="button" data-act="terrain-read" title="Read terrain elevations around the centre">Read terrain</button>
+      <div class="e-seg wide" role="group" aria-label="Globe surface">${buttons}</div>
+      <div class="e-row">
+        <button class="e-btn small" type="button" data-act="globe-reset">Back to the route</button>
+        <button class="e-btn small" type="button" data-act="terrain-read">Read terrain</button>
       </div>
-      <p class="map-readout-note">${esc(current.hint)}</p>`;
+      <p class="e-small e-muted">${esc(current.hint)}</p>`;
   }
 
   /**
@@ -942,7 +929,7 @@ export async function mount(root, ctx) {
               if (!id || seen.has(id) || !Number.isFinite(Number(point.lat))) continue;
               if (id === String(plan.origin && plan.origin.id) || id === String(plan.destination && plan.destination.id)) continue;
               seen.add(id);
-              out.push({ id, name: `Procedure fix · ${procedure.id}`, lat: Number(point.lat), lon: Number(point.lon), kind: 'fix', source: 'procedure' });
+              out.push({ id, name: `Procedure fix, ${procedure.id}`, lat: Number(point.lat), lon: Number(point.lon), kind: 'fix', source: 'procedure' });
             }
           }
         }
@@ -955,15 +942,14 @@ export async function mount(root, ctx) {
     const host = root.querySelector(`#fp-results-${kind}`);
     if (!host) return;
     const rows = searches[kind].rows;
-    if (!rows.length) {
-      host.innerHTML = `<div class="e-empty-small e-faint">${String(root.querySelector(`#fp-search-${kind}`)?.value || '').trim() ? 'No airport, navaid or fix matched.' : 'Type an ICAO or IATA code, a navaid, an airport name, or latitude,longitude.'}</div>`;
-      return;
-    }
-    host.innerHTML = rows.map((row, index) => `<button class="fp-result" type="button" data-act="pick" data-kind="${kind}" data-index="${index}">
-        <span class="fp-result-id">${esc(row.id)}</span>
-        <span class="fp-result-main"><b>${esc(row.name || row.id)}</b><small>${esc(row.detail || '')}</small></span>
-        <span class="e-badge ${row.tone || ''}">${esc(row.type)}</span>
-      </button>`).join('');
+    const typed = String(root.querySelector(`#fp-search-${kind}`)?.value || '').trim();
+    host.hidden = !typed;
+    host.innerHTML = rows.length
+      ? rows.map((row, index) => `<button class="cx-row" type="button" data-act="pick" data-kind="${kind}" data-index="${index}">
+        <span><b><strong>${esc(row.id)}</strong> ${esc(row.name && row.name !== row.id ? row.name : '')}</b><small>${esc(row.detail || '')}</small></span>
+        <em>${esc(row.type)}</em>
+      </button>`).join('')
+      : '<p class="cx-note">No airport, navaid or fix matches.</p>';
   }
 
   async function runSearch(kind) {
@@ -995,7 +981,7 @@ export async function mount(root, ctx) {
         rows.push({
           id: String(airport.id || '').toUpperCase(),
           name: airport.name || airport.id,
-          detail: [airport.elev != null ? `${fmtNum(airport.elev)} ft` : '', airport.source === 'bridge' ? 'airport database' : 'bundled'].filter(Boolean).join(' · '),
+          detail: [airport.elev != null ? `${fmtNum(airport.elev)} ft` : '', airport.source === 'bridge' ? 'airport database' : 'bundled'].filter(Boolean).join(', '),
           type: 'Airport',
           tone: 'accent',
           point: {
@@ -1016,7 +1002,7 @@ export async function mount(root, ctx) {
         rows.push({
           id: nav.id,
           name: nav.name,
-          detail: [nav.type, nav.freq, nav.source === 'bridge' ? 'navaid database' : 'bundled snapshot'].filter(Boolean).join(' · '),
+          detail: [nav.type, nav.freq, nav.source === 'bridge' ? 'navaid database' : 'bundled snapshot'].filter(Boolean).join(', '),
           type: 'Navaid',
           tone: '',
           point: { id: nav.id, name: nav.name, lat: nav.lat, lon: nav.lon, kind: 'nav', source: nav.source },
@@ -1027,7 +1013,7 @@ export async function mount(root, ctx) {
         rows.push({
           id: fix.id,
           name: fix.name,
-          detail: `${formatLatLon(fix.lat, fix.lon, 3)} · published procedure fix`,
+          detail: `${formatLatLon(fix.lat, fix.lon, 3)}, published procedure fix`,
           type: 'Fix',
           tone: '',
           point: fix,
@@ -1054,7 +1040,7 @@ export async function mount(root, ctx) {
             point.freq,
             centre ? `${fmtNum(point.distanceNm, 1)} NM from centre` : '',
             point.source,
-          ].filter(Boolean).join(' · '),
+          ].filter(Boolean).join(', '),
           type: point.kind === 'apt' ? 'Airport' : point.kind === 'nav' ? 'Navaid' : 'Fix',
           tone: '',
           point: planPointFrom(point),
@@ -1550,8 +1536,7 @@ export async function mount(root, ctx) {
   const TAB_LABELS = { route: 'Route', procedures: 'Procedures', fuel: 'Fuel', review: 'Review' };
   function paintSteps() {
     if (!el.steps) return;
-    const states = RP.stepState(plan, { burnPerHour: effectiveBurn() }).filter(entry => TAB_LABELS[entry.id]);
-    el.steps.innerHTML = states.map(entry => `<button class="fp-step${entry.id === step ? ' is-current' : ''}${entry.available || entry.id === 'route' ? '' : ' is-muted'}" type="button" data-act="step" data-step="${entry.id}" aria-current="${entry.id === step ? 'page' : 'false'}">${esc(TAB_LABELS[entry.id])}</button>`).join('');
+    el.steps.innerHTML = Object.entries(TAB_LABELS).map(([id, label]) => `<button type="button" role="tab" data-act="step" data-step="${id}" aria-selected="${id === step}">${label}</button>`).join('');
   }
 
   const procedureRecord = tag => (tag === 'SID' ? plan.sid : tag === 'STAR' ? plan.star : plan.approach);
@@ -1645,33 +1630,18 @@ export async function mount(root, ctx) {
     if (el.barDep && !typing(el.barDep)) el.barDep.value = plan.origin ? plan.origin.id : '';
     if (el.barArr && !typing(el.barArr)) el.barArr.value = plan.destination ? plan.destination.id : '';
     if (el.barRoute && !typing(el.barRoute)) el.barRoute.value = routeText();
-    if (el.barFacts) {
-      const fact = (label, value) => `<span><em>${label}</em><b>${value}</b></span>`;
-      el.barFacts.innerHTML = [
-        fact('DIST', summary.distanceNm > 0 ? `${fmtNum(summary.distanceNm, 0)} nm` : '—'),
-        fact('ETE', summary.eteMinutes > 0 ? esc(fmtMinutes(summary.eteMinutes)) : '—'),
-        fact('CRZ', esc(fmtFl(plan.cruiseAlt))),
-        fact('WPT', String(plan.points.length)),
-      ].join('');
-    }
     if (el.chip) {
-      el.chip.textContent = plan.savedId && !plan.dirty ? 'Saved' : plan.dirty ? 'Unsaved' : 'Draft';
-      el.chip.dataset.state = plan.dirty ? 'warn' : 'ok';
+      el.chip.textContent = plan.savedId && !plan.dirty ? 'Saved' : plan.dirty ? 'Not saved' : 'Draft';
+      el.chip.className = `e-badge ${plan.dirty ? 'warn' : ''}`;
     }
     if (el.strip) {
-      const rows = [];
-      rows.push(`<span class="map-strip-facts">
-        <span><em>Route</em><b>${esc((plan.origin && plan.origin.id) || '—')} → ${esc((plan.destination && plan.destination.id) || '—')}</b><i>${plan.points.length} points</i></span>
-        <span><em>Distance</em><b>${summary.distanceNm > 0 ? `${fmtNum(summary.distanceNm, 0)} nm` : '—'}</b><i>great-circle legs</i></span>
-        <span><em>Est. time</em><b>${summary.eteMinutes > 0 ? fmtMinutes(summary.eteMinutes) : '—'}</b><i>no wind model</i></span>
-        <span><em>Cruise</em><b>${esc(fmtFl(plan.cruiseAlt))}</b><i>${fmtNum(plan.cruiseKts)} kt</i></span>
-        <span><em>Alternate</em><b>${esc((plan.alternate && plan.alternate.id) || '—')}</b><i>${plan.alternate ? 'selected' : 'not selected'}</i></span>
-      </span>
-      <span class="map-strip-actions">
-        <button class="map-strip-btn" type="button" data-act="undo" ${undoStack.length ? '' : 'disabled'}>Undo</button>
-        <button class="map-strip-btn" type="button" data-act="fit">Fit</button>
-      </span>`);
-      el.strip.innerHTML = rows.join('');
+      el.strip.innerHTML = [
+        ['Distance', summary.distanceNm > 0 ? `${fmtNum(summary.distanceNm, 0)} nm` : '—'],
+        ['Time, no wind', summary.eteMinutes > 0 ? esc(fmtMinutes(summary.eteMinutes)) : '—'],
+        ['Cruise', `${esc(fmtFl(plan.cruiseAlt))} <small>${fmtNum(plan.cruiseKts)} kt</small>`],
+        ['Points', String(plan.points.length)],
+        ['Alternate', esc((plan.alternate && plan.alternate.id) || '—')],
+      ].map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('');
     }
   }
 
@@ -1690,42 +1660,29 @@ export async function mount(root, ctx) {
   }
 
   function searchBlock(kind, label, placeholder) {
-    return `<div class="fp-search-block">
-      <label class="fp-search-label" for="fp-search-${kind}">${esc(label)}</label>
-      <div class="e-search fp-search">
-        ${ICON.search}
+    return `<div class="e-field fp-find">
+      <label class="e-label" for="fp-search-${kind}">${esc(label)}</label>
+      <div class="e-search">${glyph('search')}
         <input class="e-input" id="fp-search-${kind}" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(placeholder)}">
       </div>
-      <div class="e-results fp-results" id="fp-results-${kind}" role="listbox"></div>
+      <div class="fp-found" id="fp-results-${kind}" hidden></div>
     </div>`;
   }
 
   function airportCard(airport, role, kindForRunway) {
-    if (!airport) {
-      return `<div class="e-empty fp-empty-small"><b>No ${role.toLowerCase()} selected</b><p>Search an airport above, or tap the chart to use the nearest airport to your tap.</p></div>`;
-    }
+    if (!airport) return '';
     const runways = runwayOptions(airport);
     const selected = kindForRunway === 'sid' ? plan.departureRwy : plan.arrivalRwy;
-    return `<div class="e-card fp-card">
-      <div class="fp-stop-head">
-        <span class="e-badge accent">${esc(role)}</span>
-        <b>${esc(airport.id)}</b>
-        <span class="e-small e-muted">${esc(airport.name || '')}</span>
-      </div>
-      <dl class="e-kv">
-        <dt>Position</dt><dd>${esc(formatLatLon(airport.lat, airport.lon, 3))}</dd>
-        <dt>Elevation</dt><dd>${Number.isFinite(Number(airport.elev)) ? `${fmtNum(airport.elev)} ft` : 'not stated'}</dd>
-        <dt>Runways in the data</dt><dd>${runways.length ? runways.map(row => esc(row.id)).join(' · ') : '<span class="e-faint">Not stated</span>'}</dd>
-      </dl>
-      <div class="e-field" style="margin-top:9px">
-        <label for="fp-rwy-${kindForRunway}">${esc(role)} runway</label>
+    return `<section class="fp-sec">
+      <h3>${esc(airport.id)} <em>${esc(airport.name || role)}</em></h3>
+      <div class="e-field">
+        <label class="e-label" for="fp-rwy-${kindForRunway}">${esc(role)} runway</label>
         <select class="e-select" id="fp-rwy-${kindForRunway}" data-act="runway" data-kind="${kindForRunway}">
-          <option value="">Not selected</option>
-          ${runways.map(row => `<option value="${esc(row.id)}" ${selected === row.id ? 'selected' : ''}>${esc(row.id)}${row.lengthFt ? ` · ${fmtNum(row.lengthFt)} ft` : ''}</option>`).join('')}
+          <option value="">${runways.length ? 'Not chosen' : 'None in the data'}</option>
+          ${runways.map(row => `<option value="${esc(row.id)}" ${selected === row.id ? 'selected' : ''}>${esc(row.id)}${row.lengthFt ? `, ${fmtNum(row.lengthFt)} ft` : ''}</option>`).join('')}
         </select>
-        <span class="e-hint">Runway selection filters the published procedures and is kept in the plan.</span>
       </div>
-    </div>`;
+    </section>`;
   }
 
   /**
@@ -1734,18 +1691,18 @@ export async function mount(root, ctx) {
    * new route first.
    */
   function savedPlansCard({ actions = false } = {}) {
-    return `<div class="e-card fp-card">
-      <h3>Saved plans <span class="e-spacer"></span><span class="e-badge">${savedRoutes.length}</span></h3>
-      ${savedRoutes.length ? `<div class="fp-saved">${savedRoutes.map(route => `<div class="fp-saved-row">
-          <div class="fp-saved-main"><b>${esc(route.name || 'Untitled')}</b><span>${(route.points || []).length} points · ${route.plan && route.plan.origin ? `${esc(route.plan.origin.id)} → ${esc((route.plan.destination || {}).id || '')}` : 'route only'}</span></div>
+    return `<section class="fp-sec">
+      <h3>Saved plans <em>${savedRoutes.length || 'none yet'}</em></h3>
+      ${savedRoutes.length ? `<div class="fp-list">${savedRoutes.map(route => `<div class="fp-saved">
+          <div><b>${esc(String(route.name || 'Untitled').replace(/\s*→\s*/g, ' to '))}</b><span>${(route.points || []).length} points</span></div>
           <button class="e-btn small" type="button" data-act="open-plan" data-id="${esc(route.id)}">Open</button>
-          <button class="e-btn small ghost" type="button" data-act="delete-plan" data-id="${esc(route.id)}" aria-label="Delete ${esc(route.name || 'plan')}">Delete</button>
-        </div>`).join('')}</div>` : '<p class="e-small e-faint" style="margin:0">No saved plan on this device yet.</p>'}
-      ${actions ? `<div class="e-row" style="margin-top:8px">
-        <button class="e-btn small primary" type="button" data-act="save-plan">Save this plan</button>
+          <button class="cx-icon" type="button" data-act="delete-plan" data-id="${esc(route.id)}" aria-label="Delete ${esc(route.name || 'plan')}">${glyph('close')}</button>
+        </div>`).join('')}</div>` : ''}
+      ${actions ? `<div class="e-row">
+        <button class="e-btn small" type="button" data-act="save-plan">Save this plan</button>
         <button class="e-btn small ghost" type="button" data-act="new-plan">New plan</button>
       </div>` : ''}
-    </div>`;
+    </section>`;
   }
 
 
@@ -1753,29 +1710,23 @@ export async function mount(root, ctx) {
 
   function selectionDetail() {
     if (!selection) return '';
+    const box = (title, note, rows) => `<div class="fp-detail"><h4>${title} <em>${note}</em></h4><dl class="e-kv">${rows.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl></div>`;
     if (selection.type === 'wp') {
       const point = plan.points[selection.index];
       if (!point) return '';
-      return `<div class="fp-detail">
-        <div class="fp-detail-head"><b>${esc(point.id)}</b><span>${esc(point.name && point.name !== point.id ? point.name : '')}</span></div>
-        <dl class="e-kv">
-          <dt>Position</dt><dd>${esc(formatLatLon(point.lat, point.lon, 4))}</dd>
-          <dt>Type</dt><dd>${esc(point.kind === 'apt' ? 'Airport' : point.kind === 'nav' ? 'Navaid' : point.ss ? `${esc(point.ss)} leg` : 'Fix')}</dd>
-          <dt>Planned level</dt><dd>${point.altFt ? esc(fmtFl(point.altFt)) : '<span class="e-faint">not in the plan</span>'}</dd>
-        </dl>
-      </div>`;
+      return box(esc(point.id), esc(point.name && point.name !== point.id ? point.name : ''), [
+        ['Position', esc(formatLatLon(point.lat, point.lon, 4))],
+        ['Type', esc(point.kind === 'apt' ? 'Airport' : point.kind === 'nav' ? 'Navaid' : point.ss ? `${point.ss} leg` : 'Fix')],
+        ['Planned level', point.altFt ? esc(fmtFl(point.altFt)) : '—'],
+      ]);
     }
     const from = plan.points[selection.index];
     const to = plan.points[selection.index + 1];
     if (!from || !to) return '';
-    return `<div class="fp-detail">
-      <div class="fp-detail-head"><b>Leg ${selection.index + 1}</b><span>${esc(from.id)} → ${esc(to.id)}</span></div>
-      <dl class="e-kv">
-        <dt>Distance</dt><dd>${fmtNum(distanceNm(from, to), 1)} nm</dd>
-        <dt>Initial track</dt><dd>${String(Math.round(bearingDeg(from, to))).padStart(3, '0')}° true</dd>
-        <dt>Method</dt><dd><span class="e-faint">great-circle between the two points</span></dd>
-      </dl>
-    </div>`;
+    return box(`Leg ${selection.index + 1}`, `${esc(from.id)} to ${esc(to.id)}`, [
+      ['Distance', `${fmtNum(distanceNm(from, to), 1)} nm`],
+      ['Track at the start', `${String(Math.round(bearingDeg(from, to)) % 360 || 360).padStart(3, '0')}° true`],
+    ]);
   }
 
   /** The legs table: each row is the leg flown to that point, as on a nav log. */
@@ -1788,98 +1739,76 @@ export async function mount(root, ctx) {
       if (legNm != null) total += legNm;
       const isOrigin = index === 0;
       const isArrival = index === plan.points.length - 1 && Boolean(plan.destination);
-      const via = isOrigin ? '' : point.ss ? (procedureRecord(point.ss) || {}).id || point.ss : 'DCT';
-      const trk = prev ? `${String(Math.round(bearingDeg(prev, point)) % 360 || 360).padStart(3, '0')}°` : '';
-      const selected = selection && selection.type === 'wp' && selection.index === index;
-      return `<div class="fp-route-row${selected ? ' is-selected' : ''}" data-act="select-wp" data-index="${index}" role="button" tabindex="0">
-          <i class="nav-sym" data-kind="${esc(point.kind === 'apt' ? 'apt' : point.kind === 'nav' ? 'nav' : 'fix')}" aria-hidden="true"></i>
-          <span class="fp-route-main">
-            <b>${esc(point.id)}</b>
-            <span>${esc(isOrigin ? 'Departure' : isArrival ? 'Arrival' : point.name && point.name !== point.id ? point.name : point.kind === 'nav' ? 'Navaid' : 'Fix')}</span>
-          </span>
-          <span class="fp-route-via">${esc(via)}</span>
-          <span class="fp-route-num">${trk}</span>
-          <span class="fp-route-num">${legNm != null ? fmtNum(legNm, 0) : ''}</span>
-          <span class="fp-route-num is-dim">${legNm != null ? fmtNum(total, 0) : ''}</span>
-          <span class="fp-route-actions">
-            ${isOrigin || isArrival ? '' : `<button type="button" class="fp-mini" data-act="move-up" data-index="${index}" title="Move up" aria-label="Move ${esc(point.id)} up">↑</button>
-            <button type="button" class="fp-mini" data-act="move-down" data-index="${index}" title="Move down" aria-label="Move ${esc(point.id)} down">↓</button>`}
-            ${isOrigin ? '' : `<button type="button" class="fp-mini danger" data-act="remove-wp" data-index="${index}" title="Remove" aria-label="Remove ${esc(point.id)}">×</button>`}
-          </span>
-        </div>`;
+      const via = isOrigin ? 'Departure' : point.ss ? (procedureRecord(point.ss) || {}).id || point.ss : 'Direct';
+      const track = prev ? `${String(Math.round(bearingDeg(prev, point)) % 360 || 360).padStart(3, '0')}°` : '';
+      const selected = Boolean(selection && selection.type === 'wp' && selection.index === index);
+      const key = (act, icon, word) => `<button type="button" class="cx-icon" data-act="${act}" data-index="${index}" aria-label="${word}">${glyph(icon)}</button>`;
+      return `<tr class="${selected ? 'is-active' : ''}" data-act="select-wp" data-index="${index}" tabindex="0">
+          <td><b>${esc(point.id)}</b><small>${esc(via)}</small></td>
+          <td class="num">${track}</td>
+          <td class="num">${legNm != null ? fmtNum(legNm, 0) : ''}</td>
+          <td class="num">${legNm != null ? fmtNum(total, 0) : ''}</td>
+          <td class="fp-move">${selected && !isOrigin && !isArrival ? key('move-up', 'up', `Move ${esc(point.id)} up`) + key('move-down', 'down', `Move ${esc(point.id)} down`) : ''}${isOrigin ? '' : key('remove-wp', 'close', `Remove ${esc(point.id)}`)}</td>
+        </tr>`;
     }).join('');
-    return `<div class="fp-route-list" id="fp-route-list">
-      <div class="fp-route-head" aria-hidden="true"><span></span><span>Ident</span><span>Via</span><span>Trk</span><span>Dist</span><span>Total</span><span></span></div>
-      ${rows}
-    </div>`;
+    return `<table class="e-table fp-legs" id="fp-route-list">
+      <thead><tr><th>Point</th><th class="num">Track</th><th class="num">nm</th><th class="num">Total</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
   }
 
   function bodyRoute() {
     if (!plan.origin) {
-      return `<div class="e-empty fp-start">
-          <b>Click the chart to start</b>
-          <p>Your first click picks the nearest airport as the departure. Every click after that adds the fix, navaid or airport under it and draws the leg to it. You can also type DEP, the route and ARR in the bar above.</p>
+      return `<div class="e-empty"><b>Tap the map to start</b>
+          <p>The first tap picks the nearest airport as your departure. Each tap after that adds the point under it. You can also type the airports and the route above.</p>
         </div>
         ${savedRoutes.length ? savedPlansCard() : ''}`;
     }
-    const navaidNote = navaids.status === 'ready'
-      ? `Searching ${fmtNum(navaids.rows.length)} navaids from OurAirports.`
-      : navaids.status === 'loading'
-        ? 'Loading the worldwide navaids. You can search the main ones now.'
-        : navaids.reason || 'Searching the main navaids. Open Stratos on your PC for all of them.';
+    const navaidNote = navaids.status === 'ready' || navaids.status === 'loading'
+      ? '' : navaids.reason || 'Only the main navaids are loaded. Open Stratos on your PC for all of them.';
     const check = RP.validatePlan(plan);
     return `
-      ${searchBlock('route', 'Add a point', 'Airport, navaid, fix or 45.47,-73.74')}
-      <div class="e-row fp-tools">
-        <span class="e-small e-faint">${plan.destination ? 'Clicks insert before the arrival.' : 'Click an airport to end the route there.'}</span>
-        <span class="e-spacer"></span>
-        <button class="e-btn small ghost" type="button" data-act="undo" ${undoStack.length ? '' : 'disabled'}>Undo</button>
-        <button class="e-btn small ghost" type="button" data-act="clear-route" ${plan.points.length > 1 ? '' : 'disabled'}>Clear</button>
-      </div>
+      <section class="fp-sec">
+        ${searchBlock('route', plan.destination ? 'Add a point before the arrival' : 'Add a point', 'Airport, navaid or fix')}
+      </section>
       <div id="fp-detail-host">${selectionDetail()}</div>
       ${routeList()}
-      <div class="fp-cruise">
-        <label class="e-field"><span class="fp-search-label">Cruise speed (kt TAS)</span>
-          <input class="e-input small" type="number" min="60" max="700" step="5" id="fp-cruise-kts" value="${plan.cruiseKts}"></label>
-        <label class="e-field"><span class="fp-search-label">Cruise level (ft)</span>
-          <input class="e-input small" type="number" min="1000" max="60000" step="1000" id="fp-cruise-alt" value="${plan.cruiseAlt}"></label>
-      </div>
+      <section class="fp-sec">
+        <div class="e-row">
+          <button class="e-btn small" type="button" data-act="undo" ${undoStack.length ? '' : 'disabled'}>Undo</button>
+          <button class="e-btn small ghost" type="button" data-act="clear-route" ${plan.points.length > 1 ? '' : 'disabled'}>Clear the route</button>
+        </div>
+        <div class="e-grid two">
+          <label class="e-field"><span class="e-label">Cruise speed</span><span class="e-unit"><input class="e-input" type="number" min="60" max="700" step="5" id="fp-cruise-kts" value="${plan.cruiseKts}"><i>kt</i></span></label>
+          <label class="e-field"><span class="e-label">Cruise level</span><span class="e-unit"><input class="e-input" type="number" min="1000" max="60000" step="1000" id="fp-cruise-alt" value="${plan.cruiseAlt}"><i>ft</i></span></label>
+        </div>
+        ${plan.destination && check.errors.length ? `<div class="e-notice warn"><div>${check.errors.map(error => esc(error.message)).join('<br>')}</div></div>` : ''}
+        <p class="e-small e-muted">Distance and time are straight between points, with no wind. ${esc(navaidNote)}</p>
+      </section>
       ${airportCard(plan.origin, 'Departure', 'sid')}
-      ${plan.destination ? airportCard(plan.destination, 'Arrival', 'star') : ''}
-      ${plan.destination && check.errors.length ? `<div class="e-notice warn"><div>${check.errors.map(error => esc(error.message)).join('<br>')}</div></div>` : ''}
-      <p class="e-small e-faint">Distances and times are great-circle estimates at the cruise speed above, with no wind and no ATC routing. ${esc(navaidNote)}</p>`;
+      ${plan.destination ? airportCard(plan.destination, 'Arrival', 'star') : ''}`;
   }
 
   function procedureCard(kind) {
     const airport = kind === 'sid' ? plan.origin : plan.destination;
     const state = procedures[kind];
-    const label = kind === 'sid' ? 'SID — departure' : kind === 'star' ? 'STAR — arrival' : 'Approach — arrival';
-    if (!airport) {
-      return `<div class="e-card fp-card"><h3>${label}</h3><p class="e-small e-faint">Choose the ${kind === 'sid' ? 'departure' : 'arrival'} airport first.</p></div>`;
-    }
+    const name = kind === 'sid' ? 'SID' : kind === 'star' ? 'STAR' : 'Approach';
+    const card = body => `<section class="fp-sec"><h3>${name} <em>${airport ? esc(airport.id) : ''}</em></h3>${body}</section>`;
+    if (!airport) return card(`<p class="e-small e-muted">Choose the ${kind === 'sid' ? 'departure' : 'arrival'} airport first.</p>`);
     if (state.status === 'idle') {
-      return `<div class="e-card fp-card"><h3>${label}</h3>
-        <p class="e-small e-muted">Published procedures for ${esc(airport.id)} have not been read yet.</p>
-        <button class="e-btn small" type="button" data-act="load-procedures" data-kind="${kind}">Read published procedures</button></div>`;
+      return card(`<button class="e-btn small" type="button" data-act="load-procedures" data-kind="${kind}">Read the published procedures</button>`);
     }
-    if (state.status === 'loading') {
-      return `<div class="e-card fp-card"><h3>${label}</h3><div class="e-loading"><i></i>Reading the published procedures for ${esc(airport.id)}…</div></div>`;
-    }
+    if (state.status === 'loading') return card('<div class="e-loading"><i></i>Reading the published procedures…</div>');
     if (state.status === 'unavailable') {
-      return `<div class="e-card fp-card"><h3>${label}</h3>
-        <div class="e-notice warn"><div><b>Verified procedure data is currently unavailable for this airport.</b><br>${esc(state.error || 'The navigation data did not answer.')}</div></div>
-        <div class="e-row" style="margin-top:8px"><button class="e-btn small ghost" type="button" data-act="load-procedures" data-kind="${kind}">Try again</button></div></div>`;
+      return card(`<div class="e-notice warn"><div><b>No procedure data for this airport.</b><br>${esc(state.error || 'The navigation data did not answer.')}</div></div>
+        <button class="e-btn small" type="button" data-act="load-procedures" data-kind="${kind}">Try again</button>`);
     }
     const payload = state.payload;
     const list = RP.procedureList(payload, kind);
     const selected = choice[kind].ident;
     const selectedRecord = kind === 'sid' ? plan.sid : kind === 'star' ? plan.star : plan.approach;
     const runway = kind === 'sid' ? plan.departureRwy : plan.arrivalRwy;
-    const source = `${payload.source || 'navigation data'}${payload.cycle ? ` · AIRAC ${payload.cycle}` : ''}`;
-    if (!list.length) {
-      return `<div class="e-card fp-card"><h3>${label}</h3>
-        <div class="e-notice"><div>No ${kind.toUpperCase()} is published for ${esc(airport.id)} in this dataset. ${esc(source)}.</div></div></div>`;
-    }
+    const source = `${payload.source || 'Navigation data'}${payload.cycle ? `, AIRAC ${payload.cycle}` : ''}`;
+    if (!list.length) return card(`<p class="e-small e-muted">No ${name} is published for ${esc(airport.id)}. ${esc(source)}.</p>`);
     // Published procedures are filtered by the selected runway when the data
     // names that runway; the pilot can still see everything.
     const filtered = list.filter(procedure => {
@@ -1892,8 +1821,6 @@ export async function mount(root, ctx) {
     const shown = filtered.length ? filtered : list;
     const procedure = selectedProcedure(kind);
     const transitions = procedure ? RP.procedureTransitions(procedure) : [];
-    const runwayTransitions = transitions.filter(entry => entry.role === 'runway');
-    const enrouteTransitions = transitions.filter(entry => entry.role === 'enroute');
     const suggestion = procedure
       ? RP.suggestTransitions(payload, {
         kind,
@@ -1903,308 +1830,176 @@ export async function mount(root, ctx) {
         airport: airport.id,
       })
       : null;
-    return `<div class="e-card fp-card">
-      <h3>${label} <span class="e-spacer"></span><span class="e-badge">${esc(payload.airport || airport.id)}</span></h3>
-      <div class="fp-proc-list" role="listbox" aria-label="${kind === 'sid' ? 'SIDs' : kind === 'star' ? 'STARs' : 'Approaches'} for ${esc(airport.id)}">
-        ${shown.map(procedureRow => {
-          const isSelected = selected === String(procedureRow.id);
-          return `<button class="fp-proc${isSelected ? ' is-selected' : ''}" type="button" data-act="pick-procedure" data-kind="${kind}" data-ident="${esc(procedureRow.id)}" role="option" aria-selected="${isSelected}">
-            <span class="fp-proc-id">${esc(procedureRow.id)}</span>
-            <span class="fp-proc-meta">${(procedureRow.transitions || []).length} transition${(procedureRow.transitions || []).length === 1 ? '' : 's'}</span>
-          </button>`;
-        }).join('')}
+    const picker = (role, field, label) => {
+      const rows = transitions.filter(entry => entry.role === role);
+      return rows.length ? `<label class="e-field"><span class="e-label">${label}</span>
+        <select class="e-select" data-act="transition" data-kind="${kind}" data-field="${field}">
+          <option value="">None</option>
+          ${rows.map(entry => `<option value="${esc(entry.id)}" ${choice[kind][field] === entry.id ? 'selected' : ''}>${esc(entry.label)}${entry.combined ? ' (both runways)' : ''}, ${entry.points} legs${entry.complete ? '' : ', partial'}</option>`).join('')}
+        </select></label>` : '';
+    };
+    const vertical = selectedRecord && selectedRecord.vertical;
+    return card(`
+      <div class="fp-proc" role="listbox" aria-label="${name} for ${esc(airport.id)}">
+        ${shown.map(row => `<button type="button" data-act="pick-procedure" data-kind="${kind}" data-ident="${esc(row.id)}" role="option" aria-selected="${selected === String(row.id)}">${esc(row.id)}</button>`).join('')}
       </div>
-      ${kind !== 'approach' && runway && !choice[kind].showAll ? `<button class="fp-link" type="button" data-act="toggle-all" data-kind="${kind}">Show every ${kind.toUpperCase()}, not only runway ${esc(runway)}</button>` : ''}
-      ${kind !== 'approach' && !filtered.length && runway ? `<p class="e-small e-faint">No ${kind.toUpperCase()} publishes a runway ${esc(runway)} transition; every procedure is listed instead.</p>` : ''}
+      ${kind !== 'approach' && runway && !choice[kind].showAll && filtered.length ? `<button class="e-btn small ghost" type="button" data-act="toggle-all" data-kind="${kind}">Show every ${name}, not only runway ${esc(runway)}</button>` : ''}
+      ${kind !== 'approach' && !filtered.length && runway ? `<p class="e-small e-muted">No ${name} is published for runway ${esc(runway)}, so all of them are listed.</p>` : ''}
       ${procedure ? `
-        <div class="fp-proc-detail">
-          <div class="fp-summary-row">
-            <span><em>Runway</em><b>${esc(runway || 'not selected')}</b></span>
-            <span><em>Common legs</em><b>${transitions.filter(entry => entry.role === 'common').length ? 'published' : 'none'}</b></span>
-            <span><em>Transitions</em><b>${transitions.length}</b></span>
-          </div>
-          ${runwayTransitions.length ? `<label class="e-field"><span class="fp-search-label">Runway transition</span>
-            <select class="e-select" data-act="transition" data-kind="${kind}" data-field="runwayTransition">
-              <option value="">Published runway legs only</option>
-              ${runwayTransitions.map(entry => `<option value="${esc(entry.id)}" ${choice[kind].runwayTransition === entry.id ? 'selected' : ''}>${esc(entry.label)}${entry.combined ? ' (both runways)' : ''} · ${entry.points} legs${entry.complete ? '' : ' · partial'}</option>`).join('')}
-            </select></label>` : ''}
-          ${enrouteTransitions.length ? `<label class="e-field" style="margin-top:8px"><span class="fp-search-label">${kind === 'approach' ? 'Approach transition' : 'En-route transition'}</span>
-            <select class="e-select" data-act="transition" data-kind="${kind}" data-field="enrouteTransition">
-              <option value="">Common legs only</option>
-              ${enrouteTransitions.map(entry => `<option value="${esc(entry.id)}" ${choice[kind].enrouteTransition === entry.id ? 'selected' : ''}>${esc(entry.label)} → ${esc(entry.first)}…${esc(entry.last)} · ${entry.points} legs${entry.complete ? '' : ' · partial'}</option>`).join('')}
-            </select></label>` : ''}
-          ${suggestion && suggestion.reason ? `<p class="e-small fp-suggest">${esc(suggestion.reason)}. A suggestion from the published geometry, not a clearance.</p>` : ''}
-          ${selectedRecord ? `<div class="e-badge accent" style="margin-top:8px">${esc(selectedRecord.label || selectedRecord.id)} · ${selectedRecord.points} legs in the plan${selectedRecord.complete ? '' : ' · partial'}${selectedRecord.join === 'vectors' ? ' · radar-vector join' : ''}</div>
-            <button class="e-btn small ghost" type="button" data-act="clear-procedure" data-kind="${kind}" style="margin-top:8px">Remove ${kind.toUpperCase()}</button>` : ''}
-          ${kind === 'approach' && selectedRecord ? `<div class="e-notice ${selectedRecord.vertical && selectedRecord.vertical.available ? '' : 'warn'}" style="margin-top:8px"><div>${selectedRecord.vertical && selectedRecord.vertical.available
-            ? `Published glide slope ${esc(selectedRecord.vertical.glideSlopeAngle)}° · FAF ${esc(selectedRecord.vertical.faf || '—')} ${selectedRecord.vertical.fafAltFt != null ? `${fmtNum(selectedRecord.vertical.fafAltFt)} ft` : 'altitude not published'}${selectedRecord.vertical.thresholdAltFt != null ? ` · threshold ${fmtNum(selectedRecord.vertical.thresholdAltFt)} ft` : ''}`
-            : esc(selectedRecord.vertical ? selectedRecord.vertical.reason : 'No published FAF altitude or glide-slope angle is carried by this dataset, so the 3D vertical approach profile is unavailable.')}</div></div>` : ''}
-          <p class="e-small e-faint" style="margin-top:8px">${esc(source)}. ${kind === 'approach'
-            ? 'The final segment is inserted exactly as published, from its initial/intermediate fix through the final approach fix to the runway threshold. If it does not share a published fix with the STAR, the plan labels the join as radar vectors instead of inventing a leg.'
-            : 'Legs are the published fixes. Where the source publishes no runway leg, the runway is joined to the first fix by one straight connector and the plan says so.'}</p>
-        </div>` : `<p class="e-small e-faint" style="margin-top:8px">Tap a ${kind.toUpperCase()} to place its published legs in the plan.</p>`}
-    </div>`;
+        ${picker('runway', 'runwayTransition', 'Runway transition')}
+        ${picker('enroute', 'enrouteTransition', kind === 'approach' ? 'Approach transition' : 'En-route transition')}
+        ${suggestion && suggestion.reason ? `<p class="e-small e-muted">${esc(suggestion.reason)}.${suggestion.runway || suggestion.enroute ? ' This is a suggestion, not a clearance.' : ''}</p>` : ''}
+        ${selectedRecord ? `<div class="e-row"><span class="e-badge good">${selectedRecord.points} legs in the plan</span>${selectedRecord.complete ? '' : '<span class="e-badge warn">Partial</span>'}${selectedRecord.join === 'vectors' ? '<span class="e-badge warn">Radar vectors to join</span>' : ''}<span class="e-spacer"></span>
+          <button class="e-btn small ghost" type="button" data-act="clear-procedure" data-kind="${kind}">Remove</button></div>` : ''}
+        ${kind === 'approach' && selectedRecord ? (vertical && vertical.available
+          ? `<dl class="e-kv"><dt>Glide slope</dt><dd>${esc(vertical.glideSlopeAngle)}°</dd><dt>Final approach fix</dt><dd>${esc(vertical.faf || '—')}${vertical.fafAltFt != null ? ` ${fmtNum(vertical.fafAltFt)} ft` : ''}</dd>${vertical.thresholdAltFt != null ? `<dt>Threshold</dt><dd>${fmtNum(vertical.thresholdAltFt)} ft</dd>` : ''}</dl>`
+          : `<div class="e-notice warn"><div>${esc(vertical ? vertical.reason : 'The data has no glide slope for this approach, so there is no vertical profile.')}</div></div>`) : ''}
+        <p class="e-small e-muted">${esc(source)}. Only published fixes are used.</p>` : ''}`);
   }
 
   function bodyProcedures() {
     if (!plan.destination) {
-      return `<div class="e-empty"><b>Choose the arrival airport first</b><p>SIDs and STARs belong to an airport, so the plan needs both ends before procedures can be selected.</p>
-        <button class="e-btn small primary" type="button" data-act="step" data-step="arrival">Choose arrival</button></div>`;
+      return `<div class="e-empty"><b>Choose the arrival airport first</b><p>A SID belongs to the departure and a STAR to the arrival, so the plan needs both ends.</p>
+        <button class="e-btn primary" type="button" data-act="step" data-step="arrival">Go to the route</button></div>`;
     }
-    return `
-      ${procedureCard('sid')}
-      ${procedureCard('star')}
-      ${procedureCard('approach')}
-      <div class="e-notice"><div><b>Source</b> · simulator CIFP, or bundled FAA CIFP (US). Choose the approach here if the plan names none.</div></div>`;
+    return procedureCard('sid') + procedureCard('star') + procedureCard('approach');
   }
 
   function weatherRow(row) {
     const parsed = row.parsed;
     const category = parsed && parsed.flightCategory;
-    const wind = parsed && parsed.wind
-      ? parsed.wind.direction == null
-        ? `VRB ${parsed.wind.speedKt} kt${parsed.wind.gustKt ? ` G${parsed.wind.gustKt}` : ''}`
-        : `${String(parsed.wind.direction).padStart(3, '0')}° ${parsed.wind.speedKt} kt${parsed.wind.gustKt ? ` G${parsed.wind.gustKt}` : ''}`
-      : null;
-    const tafWind = row.tafDecoded && row.tafDecoded.initial && row.tafDecoded.initial.wind
-      ? row.tafDecoded.initial.wind.text
-      : null;
+    const tafWind = row.tafDecoded?.initial?.wind?.text;
     return `<div class="fp-wx">
-      <div class="fp-wx-head">
-        <b>${esc(row.icao)}</b>
-        <span class="e-small e-muted">${esc(row.role)}</span>
-        <span class="e-spacer"></span>
-        ${category ? `<span class="e-badge ${CATEGORY_TONE[category] || ''}">${esc(category)}</span>` : '<span class="e-badge">No category</span>'}
-      </div>
-      ${row.error ? `<p class="e-small e-faint">${esc(row.error)}</p>` : `
-        <div class="fp-wx-facts">
-          <span><em>Wind</em><b>${esc(wind || '—')}</b></span>
-          <span><em>Visibility</em><b>${parsed && Number.isFinite(parsed.visibilitySm) ? `${fmtNum(parsed.visibilitySm, 1)} SM` : '—'}</b></span>
-          <span><em>Ceiling</em><b>${parsed && Number.isFinite(parsed.ceilingFt) ? `${fmtNum(parsed.ceilingFt)} ft` : '—'}</b></span>
-          <span><em>Temp / dew</em><b>${parsed && Number.isFinite(parsed.temperatureC) ? `${parsed.temperatureC}° / ${Number.isFinite(parsed.dewpointC) ? parsed.dewpointC : '—'}°` : '—'}</b></span>
-        </div>
-        ${row.metar ? `<code class="e-code fp-raw">${esc(row.metar)}</code>` : ''}
-        ${row.taf ? `<div class="e-small e-faint" style="margin-top:6px">TAF${tafWind ? ` · initial wind ${esc(tafWind)}` : ''}</div><code class="e-code fp-raw">${esc(row.taf)}</code>` : '<div class="e-small e-faint" style="margin-top:6px">No TAF is published.</div>'}
-        <div class="e-small e-faint" style="margin-top:6px">${esc(row.source || '')} · ${esc(row.freshness.label)}${row.freshness.stale ? ' · <b style="color:var(--efb-warn)">stale — re-check before use</b>' : ''}</div>`}
+      <h4>${esc(row.icao)} <em>${esc(row.role)}</em>${category ? `<span class="e-badge ${CATEGORY_TONE[category] || ''}">${esc(category)}</span>` : ''}</h4>
+      ${row.error ? `<p class="e-small e-muted">${esc(row.error)}</p>` : `
+        ${parsed ? metarRows(parsed) : ''}
+        ${row.metar ? `<code class="e-code">${esc(row.metar)}</code>` : ''}
+        ${row.taf ? `<p class="e-small e-muted">Forecast${tafWind ? `, starting with wind ${esc(tafWind)}` : ''}</p><code class="e-code">${esc(row.taf)}</code>` : '<p class="e-small e-muted">No TAF is published.</p>'}
+        <p class="e-small e-muted">${esc(row.freshness.label)}</p>`}
     </div>`;
   }
 
   function alternateCard() {
     const destination = plan.destination;
     const chosen = plan.alternate;
-    return `<div class="e-card fp-card">
-      <h3>Alternate <span class="e-spacer"></span>${chosen ? `<span class="e-badge accent">${esc(chosen.id)}</span>` : '<span class="e-badge">None</span>'}</h3>
-      ${destination ? searchBlock('alt', 'Search an alternate', 'ICAO or airport name') : '<p class="e-small e-faint">Choose the arrival airport first.</p>'}
-      ${chosen ? `<div class="fp-stop-head" style="margin-top:8px">
-          <b>${esc(chosen.id)}</b><span class="e-small e-muted">${esc(chosen.name || '')}</span>
-          <span class="e-spacer"></span>
-          <span class="e-small">${destination ? `${fmtNum(distanceNm(destination, chosen), 0)} nm from ${esc(destination.id)}` : ''}</span>
-        </div>
-        <div class="e-row" style="margin-top:8px"><button class="e-btn small ghost" type="button" data-act="clear-alternate">Remove alternate</button></div>` : ''}
-      ${destination ? `<div class="fp-alt-tools">
-          <label class="e-field"><span class="fp-search-label">Within (nm)</span>
-            <input class="e-input small" type="number" min="20" max="600" step="10" id="fp-alt-max" value="${alternates.maxNm}"></label>
-          <label class="e-field"><span class="fp-search-label">Longest runway at least (ft)</span>
-            <input class="e-input small" type="number" min="0" max="15000" step="500" id="fp-alt-rwy" value="${alternates.minRunwayFt}"></label>
-        </div>
-        <button class="e-btn small" type="button" data-act="suggest-alternates">${alternates.status === 'loading' ? 'Assessing…' : 'Suggest alternates'}</button>
-        ${alternates.error ? `<div class="e-notice warn" style="margin-top:8px"><div>${esc(alternates.error)}</div></div>` : ''}
-        ${alternates.rows.length ? `<div class="fp-alt-list">
-          ${alternates.rows.map((row, index) => `<div class="fp-alt">
-            <div class="fp-alt-head"><b>${esc(row.id)}</b><span>${esc(row.name)}</span><span class="e-spacer"></span>
-              ${row.weather && row.weather.category ? `<span class="e-badge ${CATEGORY_TONE[row.weather.category] || ''}">${esc(row.weather.category)}</span>` : '<span class="e-badge">No wx</span>'}
-            </div>
-            <div class="fp-alt-facts">${row.reasons.map(reason => `<span>${esc(reason)}</span>`).join('')}</div>
-            <details class="fp-alt-why"><summary>What is not assessed</summary><ul>${row.missing.map(text => `<li>${esc(text)}</li>`).join('')}</ul></details>
-            <div class="e-row">
-              <button class="e-btn small" type="button" data-act="use-alternate" data-index="${index}">Use as alternate</button>
-              ${row.weather && row.weather.error ? `<span class="e-small e-faint">${esc(row.weather.error)}</span>` : ''}
-            </div>
-          </div>`).join('')}
-        </div>` : ''}` : ''}
-      <p class="e-small e-faint">Ranked by distance and runway length · minima not assessed</p>
-    </div>`;
+    if (!destination) return '<section class="fp-sec"><h3>Alternate</h3><p class="e-small e-muted">Choose the arrival airport first.</p></section>';
+    return `<section class="fp-sec">
+      <h3>Alternate <em>${chosen ? esc(chosen.id) : 'none'}</em></h3>
+      ${chosen ? `<div class="fp-saved"><div><b>${esc(chosen.name || chosen.id)}</b><span>${fmtNum(distanceNm(destination, chosen), 0)} nm from ${esc(destination.id)}</span></div>
+        <button class="e-btn small ghost" type="button" data-act="clear-alternate">Remove</button></div>` : ''}
+      ${searchBlock('alt', 'Find an airport', 'ICAO code or name')}
+      <div class="e-grid two">
+        <label class="e-field"><span class="e-label">Within</span><span class="e-unit"><input class="e-input" type="number" min="20" max="600" step="10" id="fp-alt-max" value="${alternates.maxNm}"><i>nm</i></span></label>
+        <label class="e-field"><span class="e-label">Runway at least</span><span class="e-unit"><input class="e-input" type="number" min="0" max="15000" step="500" id="fp-alt-rwy" value="${alternates.minRunwayFt}"><i>ft</i></span></label>
+      </div>
+      <button class="e-btn small" type="button" data-act="suggest-alternates" ${alternates.status === 'loading' ? 'disabled' : ''}>${alternates.status === 'loading' ? 'Looking…' : 'Suggest alternates'}</button>
+      ${alternates.error ? `<div class="e-notice warn"><div>${esc(alternates.error)}</div></div>` : ''}
+      ${alternates.rows.length ? `<div class="fp-list">${alternates.rows.map((row, index) => `<div class="fp-saved">
+          <div><b>${esc(row.id)} ${row.weather && row.weather.category ? `<span class="e-badge ${CATEGORY_TONE[row.weather.category] || ''}">${esc(row.weather.category)}</span>` : ''}</b><span>${esc(row.name)}</span><span>${row.reasons.map(esc).join(', ')}</span>${row.weather && row.weather.error ? `<span>${esc(row.weather.error)}</span>` : ''}</div>
+          <button class="e-btn small" type="button" data-act="use-alternate" data-index="${index}">Use</button>
+        </div>`).join('')}</div>
+        <details class="fp-why"><summary>What is not checked</summary><ul>${[...new Set(alternates.rows.flatMap(row => row.missing))].map(text => `<li>${esc(text)}</li>`).join('')}</ul></details>` : ''}
+    </section>`;
   }
 
   function fuelBreakdown() {
     const fuel = currentFuel();
     if (!fuel.ok) {
       return `<div class="e-notice warn"><div>${esc(fuel.error)}</div></div>
-        ${plan.fuel.mode === 'auto' ? `<button class="e-btn small ghost" type="button" data-act="fuel-mode" data-mode="manual" style="margin-top:8px">Enter the fuel manually instead</button>` : ''}`;
+        ${plan.fuel.mode === 'auto' ? '<button class="e-btn small" type="button" data-act="fuel-mode" data-mode="manual">Enter the fuel by hand</button>' : ''}`;
     }
-    const unit = fuel.unit;
-    return `<div class="fp-fuel-out">
-      <table class="e-table">
-        <thead><tr><th>Component</th><th>Source</th><th class="num">${esc(unit)}</th></tr></thead>
-        <tbody>${fuel.rows.map(row => `<tr>
-          <td>${esc(row.label)}${row.basis ? `<div class="e-small e-faint">${esc(row.basis)}</div>` : ''}</td>
-          <td><span class="e-badge ${row.source === 'entered' ? '' : row.source === 'calculated' ? 'accent' : ''}">${esc(row.source || 'not set')}</span></td>
-          <td class="num">${row.value != null ? fmtNum(row.value) : '<span class="e-faint">—</span>'}</td>
-        </tr>`).join('')}</tbody>
-        <tfoot>
-          <tr><td><b>Block fuel</b></td><td></td><td class="num"><b>${fmtNum(fuel.block)} ${esc(unit)}</b></td></tr>
-          <tr><td>At destination</td><td><span class="e-badge accent">calculated</span></td><td class="num">${fuel.landing != null ? `${fmtNum(fuel.landing)} ${esc(unit)}` : '<span class="e-faint">—</span>'}</td></tr>
-        </tfoot>
+    return `<table class="e-table">
+        <thead><tr><th>Fuel</th><th class="num">${esc(fuel.unit)}</th></tr></thead>
+        <tbody>${fuel.rows.map(row => `<tr><td>${esc(row.label)}${row.basis ? `<small>${esc(row.basis)}</small>` : ''}</td><td class="num">${row.value != null ? fmtNum(row.value) : '—'}</td></tr>`).join('')}</tbody>
+        <tfoot><tr class="is-active"><td><b>Block fuel</b></td><td class="num"><b>${fmtNum(fuel.block)}</b></td></tr>
+          <tr><td>Left at the destination</td><td class="num">${fuel.landing != null ? fmtNum(fuel.landing) : '—'}</td></tr></tfoot>
       </table>
-      ${fuel.notes.length ? `<ul class="fp-notes">${fuel.notes.map(note => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
-      <p class="e-small e-faint" style="margin-top:8px">${esc(fuel.method)}</p>
-    </div>`;
+      <p class="e-small e-muted">${[...fuel.notes, fuel.method].map(esc).join(' ')}</p>`;
   }
 
   function bodyFuel() {
     const burn = burnFromPlan();
-    const summary = RP.routeSummary(plan);
     const unit = fuelUnit();
-    return `
-      <div class="e-card fp-card">
-        <h3>Fuel <span class="e-spacer"></span>
-          <span class="e-badge">${esc(summary.distanceNm > 0 ? `${fmtNum(summary.distanceNm, 0)} nm` : 'no route')}</span>
-        </h3>
-        <div class="e-seg" role="group" aria-label="Fuel source">
-          <button type="button" data-act="fuel-mode" data-mode="auto" aria-pressed="${plan.fuel.mode !== 'manual'}">Automatic estimate</button>
-          <button type="button" data-act="fuel-mode" data-mode="manual" aria-pressed="${plan.fuel.mode === 'manual'}">Manual</button>
+    const manual = plan.fuel.mode === 'manual';
+    const fromPlan = plan.fuel.burnSource === 'plan';
+    const field = (label, id, value, mark, attrs = '') => `<label class="e-field"><span class="e-label">${esc(label)}</span><span class="e-unit"><input class="e-input" type="number" ${id} value="${esc(value ?? '')}" ${attrs}><i>${mark}</i></span></label>`;
+    const units = suffix => `<label class="e-field"><span class="e-label">Unit</span><select class="e-select" id="fp-fuel-unit">
+      ${['kg', 'lb'].map(id => `<option value="${id}" ${plan.fuel.unit === id ? 'selected' : ''}>${id}${suffix}</option>`).join('')}</select></label>`;
+    return `<section class="fp-sec">
+        <div class="e-seg wide" role="group" aria-label="Fuel source">
+          <button type="button" data-act="fuel-mode" data-mode="auto" aria-pressed="${!manual}">Calculated</button>
+          <button type="button" data-act="fuel-mode" data-mode="manual" aria-pressed="${manual}">By hand</button>
         </div>
-        ${plan.fuel.mode === 'manual' ? `
-          <p class="e-small e-faint" style="margin:8px 0">Enter the components yourself. Nothing is calculated from a model.</p>
-          <div class="fp-fuel-grid">
-            ${RP.FUEL_ROWS.map(row => `<label class="e-field"><span class="fp-search-label">${esc(row.label)}</span>
-              <input class="e-input small" type="number" min="0" step="10" data-fuel="${row.key}" value="${esc(plan.fuel.components[row.key] ?? '')}" placeholder="—"></label>`).join('')}
-          </div>
-          <div class="e-row" style="margin-top:8px">
-            <label class="e-field" style="flex:1 1 120px"><span class="fp-search-label">Block fuel override</span>
-              <input class="e-input small" type="number" min="0" step="10" id="fp-fuel-block" value="${esc(plan.fuel.block ?? '')}" placeholder="Total the components">
-            </label>
-            <label class="e-field" style="flex:0 1 90px"><span class="fp-search-label">Unit</span>
-              <select class="e-select" id="fp-fuel-unit">
-                <option value="kg" ${plan.fuel.unit === 'kg' ? 'selected' : ''}>kg</option>
-                <option value="lb" ${plan.fuel.unit === 'lb' ? 'selected' : ''}>lb</option>
-              </select>
-            </label>
+        ${manual ? `<div class="e-grid two">
+            ${RP.FUEL_ROWS.map(row => field(row.label, `data-fuel="${row.key}"`, plan.fuel.components[row.key], unit, 'min="0" step="10"')).join('')}
+            ${field('Block fuel, if known', 'id="fp-fuel-block"', plan.fuel.block, unit, 'min="0" step="10"')}
+            ${units('')}
           </div>` : `
-          <div class="fp-fuel-head">
-            <div class="e-label">Burn rate source</div>
-            <div class="e-seg" role="group" aria-label="Burn rate source" style="margin-top:5px">
-              <button type="button" data-act="burn-source" data-source="plan" aria-pressed="${plan.fuel.burnSource === 'plan'}">From the SimBrief plan</button>
-              <button type="button" data-act="burn-source" data-source="entered" aria-pressed="${plan.fuel.burnSource === 'entered'}">Enter a fuel flow</button>
-            </div>
-            ${plan.fuel.burnSource === 'plan'
-              ? (burn
-                ? `<p class="e-small e-muted" style="margin:8px 0 0">${fmtNum(burn.burnPerHour)} ${esc(burn.unit)}/h — the loaded plan's trip fuel over its enroute time${burn.aircraft ? ` (${esc(burn.aircraft)})` : ''}. The same aircraft the plan was flown in.</p>`
-                : `<div class="e-notice warn" style="margin-top:8px"><div>No fuel flow · load a SimBrief plan or enter one.</div></div>`)
-              : `<div class="e-row" style="margin-top:8px">
-                  <label class="e-field" style="flex:1 1 130px"><span class="fp-search-label">Cruise fuel flow</span>
-                    <input class="e-input small" type="number" min="0" step="50" id="fp-fuel-burn" value="${esc(plan.fuel.burnPerHour ?? '')}" placeholder="e.g. 2600">
-                  </label>
-                  <label class="e-field" style="flex:0 1 90px"><span class="fp-search-label">Unit</span>
-                    <select class="e-select" id="fp-fuel-unit">
-                      <option value="kg" ${plan.fuel.unit === 'kg' ? 'selected' : ''}>kg/h</option>
-                      <option value="lb" ${plan.fuel.unit === 'lb' ? 'selected' : ''}>lb/h</option>
-                    </select>
-                  </label>
-                </div>`}
-          </div>
-          <div class="fp-fuel-grid" style="margin-top:10px">
-            <label class="e-field"><span class="fp-search-label">Cruise TAS (kt)</span>
-              <input class="e-input small" type="number" min="60" max="700" step="5" id="fp-fuel-tas" value="${plan.cruiseKts}"></label>
-            <label class="e-field"><span class="fp-search-label">Headwind (kt, + ahead)</span>
-              <input class="e-input small" type="number" min="-150" max="150" step="5" id="fp-fuel-wind" value="${esc(plan.fuel.headwindKt ?? 0)}"></label>
-            <label class="e-field"><span class="fp-search-label">Taxi (min)</span>
-              <input class="e-input small" type="number" min="0" max="90" step="1" id="fp-fuel-taxi" value="${esc(plan.fuel.taxiMin ?? 0)}"></label>
-            <label class="e-field"><span class="fp-search-label">Contingency (%)</span>
-              <input class="e-input small" type="number" min="0" max="50" step="1" id="fp-fuel-cont" value="${esc(plan.fuel.contingencyPct ?? 0)}"></label>
-            <label class="e-field"><span class="fp-search-label">Final reserve (min)</span>
-              <input class="e-input small" type="number" min="0" max="180" step="5" id="fp-fuel-reserve" value="${esc(plan.fuel.reserveMin ?? 0)}"></label>
-            <label class="e-field"><span class="fp-search-label">Extra fuel (${esc(unit === 'lb' ? 'lb' : 'kg')})</span>
-              <input class="e-input small" type="number" min="0" step="10" id="fp-fuel-extra" value="${esc(plan.fuel.extra ?? '')}" placeholder="—"></label>
-          </div>
-          <p class="e-small e-faint" style="margin-top:8px">Burn, taxi, contingency and reserve as entered · no wind imported</p>`}
-        <div id="fp-fuel-out" style="margin-top:10px">${fuelBreakdown()}</div>
-      </div>
+          <div class="e-field"><span class="e-label">Fuel flow</span>
+            <div class="e-seg wide" role="group" aria-label="Fuel flow source">
+              <button type="button" data-act="burn-source" data-source="plan" aria-pressed="${fromPlan}">From SimBrief</button>
+              <button type="button" data-act="burn-source" data-source="entered" aria-pressed="${!fromPlan}">Enter it</button>
+            </div></div>
+          ${fromPlan ? (burn
+            ? `<p class="e-small e-muted">${fmtNum(burn.burnPerHour)} ${esc(burn.unit)} per hour${burn.aircraft ? ` for the ${esc(burn.aircraft)}` : ''}, from your loaded plan.</p>`
+            : '<div class="e-notice warn"><div>No fuel flow yet. Load a SimBrief plan or enter one.</div></div>')
+            : `<div class="e-grid two">${field('Cruise fuel flow', 'id="fp-fuel-burn"', plan.fuel.burnPerHour, '/h', 'min="0" step="50"')}${units(' per hour')}</div>`}
+          <div class="e-grid two">
+            ${field('Cruise speed', 'id="fp-fuel-tas"', plan.cruiseKts, 'kt', 'min="60" max="700" step="5"')}
+            ${field('Headwind', 'id="fp-fuel-wind"', plan.fuel.headwindKt ?? 0, 'kt', 'min="-150" max="150" step="5"')}
+            ${field('Taxi', 'id="fp-fuel-taxi"', plan.fuel.taxiMin ?? 0, 'min', 'min="0" max="90"')}
+            ${field('Contingency', 'id="fp-fuel-cont"', plan.fuel.contingencyPct ?? 0, '%', 'min="0" max="50"')}
+            ${field('Final reserve', 'id="fp-fuel-reserve"', plan.fuel.reserveMin ?? 0, 'min', 'min="0" max="180" step="5"')}
+            ${field('Extra', 'id="fp-fuel-extra"', plan.fuel.extra, unit, 'min="0" step="10"')}
+          </div>`}
+        <div class="fp-sheet" id="fp-fuel-out">${fuelBreakdown()}</div>
+      </section>
       ${alternateCard()}
-      <div class="e-card fp-card">
-        <h3>Weather <span class="e-spacer"></span>
-          <button class="e-btn small ghost" type="button" data-act="weather-refresh">${weather.status === 'loading' ? 'Reading…' : 'Refresh'}</button></h3>
-        ${weather.status === 'idle' ? '<p class="e-small e-muted">Read the current METAR and TAF for the airports in this plan.</p>'
-          : weather.status === 'loading' ? '<div class="e-loading"><i></i>Reading METAR and TAF…</div>'
-            : weather.status === 'unavailable' ? `<div class="e-notice warn"><div>${esc(weather.error || 'Weather is unavailable.')}</div></div>`
-              : weather.rows.map(weatherRow).join('')}
-        <p class="e-small e-faint">NOAA real-world reports · older than 1 h marked stale</p>
-      </div>`;
+      <section class="fp-sec">
+        <h3>Weather <em>NOAA</em><button class="cx-icon" type="button" data-act="weather-refresh" aria-label="Read the weather again">${glyph('refresh')}</button></h3>
+        ${weather.status === 'loading' ? '<div class="e-loading"><i></i>Reading METAR and TAF…</div>'
+          : weather.status === 'unavailable' ? `<div class="e-notice warn"><div>${esc(weather.error || 'The weather could not be read.')}</div></div>`
+            : weather.rows.length ? weather.rows.map(weatherRow).join('') : '<p class="e-small e-muted">Both airports are needed first.</p>'}
+      </section>`;
   }
 
   function bodyReview() {
     const summary = RP.routeSummary(plan);
     const check = RP.validatePlan(plan);
     const fuel = currentFuel();
-    const sid = plan.sid;
-    const star = plan.star;
-    const approach = plan.approach;
-    const provenance = [
-      ['Airports', 'OurAirports'],
-      ['Navaids', navaids.status === 'ready' ? 'OurAirports, worldwide' : 'OurAirports'],
-      ['Procedures', sid || star || approach
-        ? [sid ? `SID ${sid.id} from ${sid.source || 'navigation data'}${sid.cycle ? ` · AIRAC ${sid.cycle}` : ''}` : '', star ? `STAR ${star.id} from ${star.source || 'navigation data'}${star.cycle ? ` · AIRAC ${star.cycle}` : ''}` : '', approach ? `APP ${approach.id} from ${approach.source || 'navigation data'}${approach.cycle ? ` · AIRAC ${approach.cycle}` : ''}` : ''].filter(Boolean).join(' · ')
-        : 'None selected'],
-      ['Weather', weather.status === 'ready' ? 'NOAA Aviation Weather Center (METAR, TAF)' : 'Not fetched'],
-      ['Fuel', fuel.ok ? fuel.method : 'Not calculated'],
-      ['Airways', 'Not offered: no airway dataset is shipped with Stratos'],
-    ];
+    const kv = rows => `<dl class="e-kv">${rows.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>`;
+    const code = airport => esc((airport && airport.id) || '—');
+    const procedure = record => (record ? `${esc(record.id)}${record.complete === false ? ' (partial)' : ''}` : 'None');
+    const sources = [...new Set([plan.sid, plan.star, plan.approach].filter(Boolean).map(record => `${record.source || 'navigation data'}${record.cycle ? `, AIRAC ${record.cycle}` : ''}`))];
+    const list = rows => rows.map(row => esc(row.message)).join('<br>');
     return `
-      <div class="e-card fp-card">
-        <h3>Route <span class="e-spacer"></span><span class="e-badge">${plan.points.length} points</span></h3>
-        <div class="fp-summary-row">
-          <span><em>From</em><b>${esc((plan.origin && plan.origin.id) || '—')}</b></span>
-          <span><em>To</em><b>${esc((plan.destination && plan.destination.id) || '—')}</b></span>
-          <span><em>Alternate</em><b>${esc((plan.alternate && plan.alternate.id) || '—')}</b></span>
-        </div>
-        <dl class="e-kv" style="margin-top:8px">
-          <dt>Distance</dt><dd>${summary.distanceNm > 0 ? `${fmtNum(summary.distanceNm, 1)} nm` : '<span class="e-faint">No route</span>'}</dd>
-          <dt>Estimated time</dt><dd>${summary.eteMinutes > 0 ? `${fmtMinutes(summary.eteMinutes)} <small>no wind, ${fmtNum(plan.cruiseKts)} kt, ${esc(fmtFl(plan.cruiseAlt))}</small>` : '<span class="e-faint">—</span>'}</dd>
-          <dt>SID</dt><dd>${sid ? `${esc(sid.label || sid.id)} <small>${esc(sid.source || '')}${sid.cycle ? ` · AIRAC ${esc(sid.cycle)}` : ''}${sid.complete === false ? ' · partial' : ''}</small>` : '<span class="e-faint">Not selected</span>'}</dd>
-          <dt>STAR</dt><dd>${star ? `${esc(star.label || star.id)} <small>${esc(star.source || '')}${star.cycle ? ` · AIRAC ${esc(star.cycle)}` : ''}${star.complete === false ? ' · partial' : ''}</small>` : '<span class="e-faint">Not selected</span>'}</dd>
-          <dt>Approach</dt><dd>${approach ? `${esc(approach.label || approach.id)} <small>${esc(approach.source || '')}${approach.cycle ? ` · AIRAC ${esc(approach.cycle)}` : ''}${approach.complete === false ? ' · partial' : ''}${approach.join === 'vectors' ? ' · vectors join' : ''}</small>` : '<span class="e-faint">Not selected</span>'}</dd>
-          <dt>Runways</dt><dd>${esc([plan.departureRwy, plan.arrivalRwy].filter(Boolean).join(' / ') || 'Not selected')}</dd>
-        </dl>
-      </div>
-
-      <div class="e-card fp-card">
-        <h3>Fuel <span class="e-spacer"></span>${fuel.ok ? `<span class="e-badge accent">${fmtNum(fuel.block)} ${esc(fuel.unit)}</span>` : '<span class="e-badge bad">Not calculated</span>'}</h3>
-        ${fuel.ok
-          ? `<dl class="e-kv">
-              <dt>Block</dt><dd>${fmtNum(fuel.block)} ${esc(fuel.unit)}</dd>
-              <dt>At destination</dt><dd>${fuel.landing != null ? `${fmtNum(fuel.landing)} ${esc(fuel.unit)}` : '<span class="e-faint">—</span>'}</dd>
-              <dt>Source</dt><dd><span class="e-small">${esc(fuel.method)}</span></dd>
-            </dl>`
-          : `<div class="e-notice warn"><div>${esc(fuel.error || 'Fuel has not been planned.')}</div></div>`}
-      </div>
-
-      <div class="e-card fp-card">
-        <h3>Weather <span class="e-spacer"></span>${weather.status === 'ready' ? '<span class="e-badge good">Read</span>' : '<span class="e-badge">Not read</span>'}</h3>
-        ${weather.status === 'ready'
-          ? weather.rows.map(row => `<div class="fp-wx-mini"><b>${esc(row.icao)}</b><span>${esc(row.role)}</span><span class="e-spacer"></span>
-              ${row.parsed && row.parsed.flightCategory ? `<span class="e-badge ${CATEGORY_TONE[row.parsed.flightCategory] || ''}">${esc(row.parsed.flightCategory)}</span>` : '<span class="e-badge">—</span>'}
-              <span class="e-small e-faint">${esc(row.freshness.label)}</span></div>`).join('')
-          : '<p class="e-small e-faint">Read the weather on the fuel step; the review shows what was read and when.</p>'}
-      </div>
-
-      <div class="e-card fp-card">
-        <h3>Validation</h3>
-        ${check.errors.length
-          ? `<ul class="fp-check bad">${check.errors.map(error => `<li>${esc(error.message)}</li>`).join('')}</ul>`
-          : '<p class="e-small" style="margin:0;color:var(--efb-good)">No blocking problem found in the plan.</p>'}
-        ${check.warnings.length
-          ? `<ul class="fp-check warn">${check.warnings.map(warning => `<li>${esc(warning.message)}</li>`).join('')}</ul>`
-          : ''}
-        <p class="e-small e-faint" style="margin-top:8px">Structure check only · not a dispatch check</p>
-      </div>
-
+      <section class="fp-sec">
+        ${check.errors.length ? `<div class="e-notice bad"><div>${list(check.errors)}</div></div>` : '<div class="e-notice good"><div>The route is complete.</div></div>'}
+        ${check.warnings.length ? `<div class="e-notice warn"><div>${list(check.warnings)}</div></div>` : ''}
+      </section>
+      <section class="fp-sec"><h3>Route</h3>
+        ${kv([
+          ['From', `${code(plan.origin)} ${esc(plan.departureRwy || '')}`],
+          ['To', `${code(plan.destination)} ${esc(plan.arrivalRwy || '')}`],
+          ['Alternate', code(plan.alternate)],
+          ['Distance', summary.distanceNm > 0 ? `${fmtNum(summary.distanceNm, 0)} nm` : '—'],
+          ['Time, no wind', summary.eteMinutes > 0 ? esc(fmtMinutes(summary.eteMinutes)) : '—'],
+          ['SID', procedure(plan.sid)],
+          ['STAR', procedure(plan.star)],
+          ['Approach', procedure(plan.approach)],
+        ])}
+      </section>
+      <section class="fp-sec"><h3>Fuel</h3>
+        ${fuel.ok ? kv([['Block', `${fmtNum(fuel.block)} ${esc(fuel.unit)}`], ['Left at the destination', fuel.landing != null ? `${fmtNum(fuel.landing)} ${esc(fuel.unit)}` : '—']])
+          : `<p class="e-small e-muted">${esc(fuel.error || 'Fuel has not been planned.')}</p>`}
+      </section>
+      ${weather.status === 'ready' ? `<section class="fp-sec"><h3>Weather</h3>
+        ${kv(weather.rows.map(row => [esc(row.icao), row.parsed && row.parsed.flightCategory ? `<span class="e-badge ${CATEGORY_TONE[row.parsed.flightCategory] || ''}">${esc(row.parsed.flightCategory)}</span>` : '—']))}
+      </section>` : ''}
       ${savedPlansCard({ actions: true })}
-
-      <div class="e-card fp-card">
-        <h3>Data and limitations</h3>
-        <dl class="e-kv">${provenance.map(([label, value]) => `<dt>${esc(label)}</dt><dd><span class="e-small">${esc(value)}</span></dd>`).join('')}</dl>
-        <p class="e-small e-faint" style="margin-top:8px">Procedures: CIFP only · simulator use only</p>
-      </div>`;
+      <section class="fp-sec"><h3>Where the data comes from</h3>
+        <p class="e-small e-muted">Airports and navaids: OurAirports. Procedures: ${sources.length ? esc(sources.join('; ')) : 'none chosen'}. Weather: NOAA. Stratos has no airway data, so airways are not offered. This checks that the route is complete. It is not a dispatch check.</p>
+      </section>`;
   }
 
   function bodyFor(id) {
@@ -2215,29 +2010,14 @@ export async function mount(root, ctx) {
   }
 
   function actionsFor(id) {
-    const index = RP.STEP_IDS.indexOf(id);
-    const prev = index > 0 ? RP.STEP_IDS[index - 1] : null;
-    const next = index < RP.STEP_IDS.length - 1 ? RP.STEP_IDS[index + 1] : null;
-    const check = RP.validatePlan(plan);
-    const back = prev ? `<button class="e-btn small ghost" type="button" data-act="step" data-step="${prev}">Back</button>` : '';
     if (id === 'review') {
-      return `${back}
-        <span class="e-spacer"></span>
-        <button class="e-btn small ghost" type="button" data-act="save-plan">Save</button>
-        <button class="e-btn small" type="button" data-act="track" ${plan.origin && plan.destination ? '' : 'disabled'} title="Open this plan on the Flight Deck map">Track on deck</button>
-        <button class="e-btn small primary" type="button" data-act="navigator" ${plan.origin && plan.destination ? '' : 'disabled'}>Load into Navigator</button>`;
+      const ready = plan.origin && plan.destination ? '' : 'disabled';
+      return `<button class="e-btn" type="button" data-act="track" ${ready}>Track on deck</button>
+        <button class="e-btn primary" type="button" data-act="navigator" ${ready}>Load into Navigator</button>`;
     }
-    if (id === 'procedures') {
-      return `${back}<span class="e-spacer"></span>
-        <button class="e-btn small" type="button" data-act="step" data-step="fuel">Continue to fuel</button>`;
-    }
-    if (id === 'fuel') {
-      return `${back}<span class="e-spacer"></span>
-        <button class="e-btn small" type="button" data-act="step" data-step="review">Review the plan</button>`;
-    }
-    const enabled = check.canContinueToProcedures;
-    return `<span class="e-spacer"></span>
-      <button class="e-btn small primary" type="button" data-act="continue-procedures" ${enabled ? '' : 'disabled'} title="${enabled ? 'SID and STAR selection' : 'A departure, an arrival and a route are needed first'}">Continue to Procedures</button>`;
+    if (id === 'procedures') return '<button class="e-btn primary" type="button" data-act="step" data-step="fuel">Next, fuel</button>';
+    if (id === 'fuel') return '<button class="e-btn primary" type="button" data-act="step" data-step="review">Next, review</button>';
+    return `<button class="e-btn primary" type="button" data-act="continue-procedures" ${RP.validatePlan(plan).canContinueToProcedures ? '' : 'disabled'}>Next, procedures</button>`;
   }
 
   /** The panel body and footer, painted on their own for async updates. */
@@ -2407,23 +2187,12 @@ export async function mount(root, ctx) {
       return;
     }
     if (act === 'chart') {
-      chartTheme = chartTheme === 'night' ? 'day' : 'night';
-      ctx.setPrefs({ chartTheme });
-      if (map) {
-        map.options.chartTheme = chartTheme;
-        map.options.tint = chartTheme === 'night' ? 'rgba(6, 10, 18, .42)' : null;
-        map.draw();
-      }
+      setChart(chartTheme === 'night' ? 'day' : 'night');
       return;
     }
     if (act === 'panel') { panelOpen = !panelOpen; render(); return; }
-    if (act === 'panel-close') { panelOpen = false; render(); return; }
     if (act === 'dismiss') { setNotice(''); return; }
     if (act === 'undo') { undo(); return; }
-    if (act === 'route-hint') {
-      setNotice('Tap the chart and the nearest published record inside the radius is added under its own identifier. A tap that finds nothing offers a custom coordinate instead. On the departure and arrival steps a tap uses the nearest airport.', '');
-      return;
-    }
     if (act === 'radius') return;
     if (act === 'ring') {
       if (map) { map.showRange = !map.showRange; map.draw(); paintReadout(); }
@@ -2552,8 +2321,7 @@ export async function mount(root, ctx) {
 
   const onResize = () => {
     if (!map) return;
-    const beside = panelOpen && window.matchMedia('(min-width: 1000px)').matches;
-    map.options.paddingRight = 34 + (beside ? 340 : 0);
+    map.options.paddingRight = 60;
     map.draw();
   };
   window.addEventListener('resize', onResize);
@@ -2564,7 +2332,7 @@ export async function mount(root, ctx) {
   const onAirline = () => { if (map) { map.options.accent = accentNow(); map.draw(); } };
   window.addEventListener('stratos:efb-airline', onAirline);
 
-  document.body.classList.add('view-map', 'view-plan');
+  document.body.classList.add('view-map');
 
   /* ── first paint ─────────────────────────────────────────────────────── */
 
@@ -2592,8 +2360,8 @@ export async function mount(root, ctx) {
     } catch (_) { /* saving the shared copy is optional */ }
     afterChange({ fit: true });
     const names = [built.applied.sid ? `SID ${built.applied.sid.id}` : '', built.applied.star ? `STAR ${built.applied.star.id}` : '']
-      .filter(Boolean).join(' · ');
-    setNotice(`SimBrief plan imported${names ? ` · ${names}` : ''}${built.warnings.length ? ` · ${built.warnings[0].text}` : ''}`, built.warnings.length ? 'warn' : 'good');
+      .filter(Boolean).join(', ');
+    setNotice(`SimBrief plan imported${names ? ` with ${names}` : ''}.${built.warnings.length ? ` ${built.warnings[0].text}` : ''}`, built.warnings.length ? 'warn' : 'good');
   }
 
   onResize();
@@ -2617,7 +2385,7 @@ export async function mount(root, ctx) {
   return {
     destroy() {
       destroyed = true;
-      document.body.classList.remove('view-map', 'view-plan');
+      document.body.classList.remove('view-map');
       for (const timer of Object.values(searchTimers)) clearTimeout(timer);
       clearTimeout(nearTimer);
       root.removeEventListener('click', onRootClick);
@@ -2626,6 +2394,7 @@ export async function mount(root, ctx) {
       window.removeEventListener('resize', onResize);
       sizeWatch?.disconnect();
       window.removeEventListener('stratos:efb-airline', onAirline);
+      window.removeEventListener('stratos:efb-theme', onTheme);
       if (map) { try { map.destroy(); } catch (_) { /* already gone */ } map = null; }
     },
   };

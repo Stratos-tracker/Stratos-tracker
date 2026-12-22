@@ -277,7 +277,6 @@ test('runway choices keep parallel strips distinct and never guess a suffix', as
 
 test('the page has no import path and always binds landing to the destination', () => {
   const page = fs.readFileSync(new URL('app/js/efb/performance.js', root), 'utf8');
-  const css = fs.readFileSync(new URL('app/efb.css', root), 'utf8');
 
   assert.doesNotMatch(page, /perf-file|data-import|templateDataset|performanceDataset|localStorage/);
   assert.match(page, /function phaseLeg\(\)/);
@@ -294,11 +293,9 @@ test('the page has no import path and always binds landing to the destination', 
   assert.match(page, /estimateTakeoff\(current/);
   assert.match(page, /estimateLanding\(current/);
   assert.match(page, /function runwaySvg\(/);
-  assert.match(page, /function windSvg\(/);
+  assert.match(page, /windRose\(/);
   assert.match(page, /The Stratos bridge is offline, so no airframe can be detected/);
-  assert.match(page, /Stratos estimate · simulator use only/);
-  assert.match(css, /\.pf \{/);
-  assert.match(css, /@media \(max-width: 1180px\) \{\s*\.pf \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  assert.match(page, /Stratos estimate, for flight simulation only/);
 });
 
 test('the estimate gives speeds, FLEX and field lengths that respond to weight, runway and brakes', async () => {

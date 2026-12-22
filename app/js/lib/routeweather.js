@@ -76,7 +76,7 @@ export function parseMetar(raw) {
   const clouds = [...text.matchAll(/(?:^|\s)(FEW|SCT|BKN|OVC|VV)(\d{3})(?:CB|TCU)?(?=\s|$)/g)]
     .map(match => ({ cover: match[1], baseFt: Number(match[2]) * 100 }));
   const tempMatch = /\s(M?\d{2})\/(M?\d{2})\s/.exec(text);
-  const altimeterMatch = /\s([AQ])(\d{4})\s/.exec(text);
+  const altimeterMatch = /\s([AQ])(\d{4})(?=\s|=|$)/.exec(text);
 
   const wind = windMatch ? {
     direction: windMatch[1] === 'VRB' ? null : Number(windMatch[1]),
@@ -84,7 +84,8 @@ export function parseMetar(raw) {
     gustKt: windMatch[3] ? Number(windMatch[3]) : null,
   } : null;
 
-  const visibilityM = metricVisibility ? Number(metricVisibility[1]) : null;
+  // CAVOK means 10 km or more, in the metric form the station uses.
+  const visibilityM = metricVisibility ? Number(metricVisibility[1]) : visibilityMatch && visibilityMatch[1] === 'CAVOK' ? 9999 : null;
   const visibilitySm = visibilityMatch
     ? (visibilityMatch[1] === 'CAVOK' ? 10 : parseVisibility(visibilityMatch[1]))
     : visibilityM != null && Number.isFinite(visibilityM)

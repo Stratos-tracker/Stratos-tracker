@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readLayout, offsetLabel, airportTime, flightProgress, DEFAULT_WIDGETS, fits, firstFit, placeAll, photoSteps } from '../app/js/efb/homewidgets.js';
+import { offsetLabel, airportTime, flightProgress, photoSteps, isLight, plainColour, wallpaperFor, wallpaperHtml, WALLPAPERS, currentFor, DEFAULT_HOME, moveWidget, normaliseHome, placeWidget, removeWidget, resizeWidget, WIDGETS } from '../app/js/efb/homewidgets.js';
 import { parseOfp } from '../app/js/lib/flightsummary.js';
 
 test('airport clocks label the UTC offset SimBrief publishes', () => {
@@ -32,36 +32,72 @@ test('flight progress is clamped to the trip', () => {
   assert.equal(flightProgress(0, 10), null);
 });
 
-test('the saved home layout drops unknown entries and keeps new apps', () => {
-  const apps = ['navigator', 'charts', 'fuel'];
-  assert.deepEqual(readLayout(null, apps, ['navigator']), { widgets: DEFAULT_WIDGETS, apps, dock: ['navigator'], pos: { 'w:flight': [0, 0], 'w:dep': [0, 5], 'w:arr': [2, 5] } });
-  const saved = JSON.stringify({ widgets: ['arr', 'bogus', 'arr'], apps: ['fuel', 'gone', 'navigator'], dock: ['charts', 'gone'] });
-  assert.deepEqual(readLayout(saved, apps, ['navigator']), { widgets: ['arr'], apps: ['fuel', 'navigator', 'charts'], dock: ['charts'], pos: { 'w:flight': [0, 0], 'w:dep': [0, 5], 'w:arr': [2, 5] } });
-  assert.deepEqual(readLayout('{not json', apps).widgets, DEFAULT_WIDGETS);
-});
-
-test('apps and widgets go anywhere on the grid, gaps included, never overlapping', () => {
-  const placed = { 'w:flight': { c: 0, r: 0, w: 3, h: 5 } };
-  assert.equal(fits(placed, 3, 0, 1, 1, 8), true, 'beside the widget is free');
-  assert.equal(fits(placed, 2, 4, 1, 1, 8), false, 'inside the widget is taken');
-  assert.equal(fits(placed, 7, 0, 2, 2, 8), false, 'past the last column is out');
-  assert.equal(fits(placed, 6, 9, 2, 2, 8), true, 'far down with gaps above is fine');
-  assert.deepEqual(firstFit(placed, 1, 1, 8), { c: 3, r: 0 });
-  const out = placeAll(['w:flight', 'navigator', 'charts'], { navigator: [7, 3], charts: [1, 1] }, 8);
-  assert.deepEqual(out['w:flight'], { c: 0, r: 0, w: 3, h: 5 });
-  assert.deepEqual(out.navigator, { c: 7, r: 3, w: 1, h: 1 }, 'a saved spot with gaps around it is kept');
-  assert.deepEqual(out.charts, { c: 3, r: 0, w: 1, h: 1 }, 'a spot inside a widget moves to the first free cell');
-  assert.deepEqual(placeAll(['fuel'], { fuel: [9, 0] }, 6).fuel, { c: 0, r: 0, w: 1, h: 1 }, 'a spot past a narrower grid moves');
-});
-
-test('saved cells must be whole, positive numbers', () => {
-  const raw = JSON.stringify({ pos: { fuel: [2, 3], charts: [-1, 0], notepad: [1.5, 2], weather: 'x' } });
-  assert.deepEqual(readLayout(raw, ['fuel']).pos, { fuel: [2, 3] });
-});
-
 test('the aircraft photo is searched in the agreed order', () => {
   assert.deepEqual(photoSteps({ title: 'N8312C', sim: 'C-GTLZ', ofp: 'HB-JHK', own: 'HB-JHA' }), [
     { reg: 'N8312C' }, { reg: 'C-GTLZ' }, { reg: 'HB-JHK' }, { find: 'callsign' }, { reg: 'HB-JHA' }, { find: 'similar' }, { find: 'type' },
   ], 'title, livery tail, SimBrief, live callsign, the backup entry, a similar aircraft, then the type alone');
   assert.deepEqual(photoSteps({}), [{ find: 'callsign' }, { find: 'similar' }, { find: 'type' }], 'with nothing known it still detects');
+});
+
+test('five wallpapers: the airline, Stratos, a colour, and either logo on its own', () => {
+  assert.deepEqual(WALLPAPERS.map(wall => wall.key), ['auto', 'STRATOS', 'plain', 'stratos-logo', 'airline-logo']);
+  const wall = (prefs, flown = 'BAW') => { const { kind, code } = wallpaperFor(prefs, flown); return [kind, code].join(' ').trim(); };
+  assert.equal(wall({ wallpaper: 'auto' }), 'picture BAW');
+  assert.equal(wall({ wallpaper: 'auto' }, ''), 'picture STRATOS');
+  assert.equal(wall({ wallpaper: 'auto' }, 'XXX'), 'picture STRATOS', 'an airline without a picture gets the Stratos one');
+  assert.equal(wall({ wallpaper: 'auto', wallAirline: 'DLH' }), 'picture DLH', 'the pilot can keep one airline');
+  assert.equal(wall({ wallpaper: 'STRATOS' }), 'picture STRATOS');
+  assert.equal(wall({ wallpaper: 'plain' }), 'plain');
+  assert.equal(wall({ wallpaper: 'stratos-logo' }), 'logo STRATOS');
+  assert.equal(wall({ wallpaper: 'airline-logo' }), 'logo BAW');
+  assert.equal(wall({ wallpaper: 'airline-logo', wallAirline: 'THY' }), 'logo THY');
+  assert.equal(wall({ wallpaper: 'mountains' }), 'picture BAW', 'a wallpaper from an old version follows the flight');
+});
+
+test('the plain wallpaper takes any colour, and its text stays readable', () => {
+  assert.equal(plainColour({ wallColor: '#4b1d29' }), '#4b1d29');
+  assert.equal(plainColour({ wallColor: 'red;}' }), '', 'anything but a colour is ignored');
+  assert.match(wallpaperHtml(wallpaperFor({ wallpaper: 'plain' }, 'BAW'), { wallColor: '#4b1d29' }), /#4b1d29/);
+  assert.ok(isLight('#eef0f1') && isLight('#cbbfa9'), 'white and sand need dark text');
+  assert.ok(!isLight('#24272b') && !isLight('#4b1d29') && !isLight(''), 'the dark colours keep white text');
+});
+
+test('a logo wallpaper is the logo on the airline colour, never a plain page', () => {
+  const html = wallpaperHtml(wallpaperFor({ wallpaper: 'airline-logo' }, 'BAW'), {});
+  assert.match(html, /class="is-logo"/);
+  assert.match(html, /<img[^>]+BAW\.svg/);
+  assert.match(wallpaperHtml(wallpaperFor({ wallpaper: 'airline-logo' }, 'UAL'), {}), /<b>United Airlines<\/b>/, 'without a logo file the name is set in type');
+});
+
+test('widgets are added, moved, resized and removed, each on the home screen once', () => {
+  const names = home => [home.left, home.right].map(side => side.map(item => item.id));
+  let home = normaliseHome(null);
+  assert.deepEqual(names(home), [['flight', 'weather'], []]);
+  home = placeWidget(placeWidget(home, { id: 'map', size: 'large' }), { id: 'charts', size: 'medium' });
+  assert.deepEqual(names(home), [['flight', 'weather'], ['map', 'charts']]);
+  assert.deepEqual(names(placeWidget(home, { id: 'map', size: 'large' }, 'left', 0)), [['map', 'flight', 'weather'], ['charts']], 'a moved widget leaves its old place');
+  assert.deepEqual(names(moveWidget(home, 'weather', 1)), [['flight'], ['weather', 'map', 'charts']], 'the arrows cross to the other side');
+  assert.deepEqual(names(moveWidget(home, 'map', -1)), [['flight', 'weather', 'map'], ['charts']]);
+  assert.deepEqual(names(moveWidget(home, 'flight', -1)), names(home), 'the first one stays first');
+  assert.equal(resizeWidget(home, 'flight').left[0].size, 'large');
+  assert.equal(resizeWidget(resizeWidget(home, 'flight'), 'flight').left[0].size, 'medium', 'sizes go round');
+  assert.deepEqual(names(removeWidget(home, 'map')), [['flight', 'weather'], ['charts']]);
+  assert.deepEqual(names(home), [['flight', 'weather'], ['map', 'charts']], 'a change never edits the old layout');
+  assert.deepEqual(names(normaliseHome(null)), [DEFAULT_HOME.left.map(item => item.id), []], 'or the default');
+});
+
+test('a damaged saved home screen is repaired, and an emptied one stays empty', () => {
+  assert.deepEqual(normaliseHome({ left: [{ id: 'map', size: 'huge' }, { id: 'gone' }, null], right: [{ id: 'map', size: 'large' }] }),
+    { left: [{ id: 'map', size: 'large' }], right: [] });
+  assert.deepEqual(normaliseHome({ left: [], right: [] }), { left: [], right: [] });
+  assert.deepEqual(normaliseHome({ left: 'x' }), normaliseHome(null));
+  assert.equal(new Set(WIDGETS.map(widget => widget.id)).size, WIDGETS.length);
+});
+
+test('a saved takeoff or loadsheet counts for this departure only, for 12 hours', () => {
+  const now = Date.UTC(2026, 11, 21, 12);
+  assert.equal(currentFor({ at: now - 3600000, icao: 'KJFK' }, 'KJFK', now), true);
+  assert.equal(currentFor({ at: now - 3600000, icao: 'KJFK' }, 'EGLL', now), false);
+  assert.equal(currentFor({ at: now - 13 * 3600000, icao: 'KJFK' }, 'KJFK', now), false);
+  assert.equal(currentFor(null, 'KJFK', now), false);
 });

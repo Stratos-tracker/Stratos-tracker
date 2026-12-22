@@ -290,7 +290,7 @@ test('a procedure the data does not publish is reported, never approximated', ()
 
   // The page shows the exact sentence the brief requires when nothing is verified.
   const src = fs.readFileSync(new URL('../app/js/efb/flightplan.js', import.meta.url), 'utf8');
-  assert.match(src, /Verified procedure data is currently unavailable for this airport\./);
+  assert.match(src, /No procedure data for this airport\./);
 });
 
 test('a procedure whose legs all live in its transitions asks for a transition', () => {
@@ -471,7 +471,6 @@ test('a shared STAR/approach fix joins without a vector and mismatched runways a
 
   const src = fs.readFileSync(new URL('../app/js/efb/flightplan.js', import.meta.url), 'utf8');
   assert.match(src, /procedureCard\('approach'\)/, 'the EFB exposes approach selection');
-  assert.match(src, /Choose the approach here if the plan names none/, 'and says a SimBrief omission is chosen, not guessed');
 });
 
 /* ── fuel ────────────────────────────────────────────────────────────── */
@@ -700,8 +699,7 @@ test('the globe is given real surfaces, and the readout names the one showing', 
   assert.match(src, /data-act="ring" aria-pressed="false"/);
 
   // Scripted buttons, not the browser's own: the panel has to look like the bag.
-  assert.match(css, /\.map-readout-seg button\[aria-pressed='true'\]/);
-  assert.match(css, /\.map-hud-btn/);
+  assert.match(css, /\.fp-readout \[aria-pressed="true"\]/);
 });
 
 test('the builder resets all the way, including the route other pages read', () => {

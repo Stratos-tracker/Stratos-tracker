@@ -1,273 +1,110 @@
-/* EFB · Weight & Balance.
+/* EFB · Loadsheet. The plan's weights as filed, or the same sums from the pilot's
+ * own figures, each checked against its limit, then sent to Performance.
  *
- * Two honest modes:
- *
- *   Plan — the imported SimBrief load sheet as filed: OEW, payload, ZFW, TOW,
- *   LW, each against its certified limit, with the CG only when the plan states
- *   one.
- *
- *   Load sheet — the same arithmetic from values the pilot enters, so a change in
- *   passengers, cargo or fuel can be checked before it happens. Limits come from
- *   the plan or from the pilot's documentation.
- *
- * Stratos has no station/arm table for these types, so it never computes a CG.
- * It shows the plan's CG or an entered one, and says plainly that the envelope
- * check needs a minimum and maximum %MAC.
+ * Stratos has no station and arm data for these aircraft, so it never works out a
+ * centre of gravity. It shows the plan's, or the one the pilot typed.
  */
 
-import { esc, fmtNum, currentPlan, saveWbUplink, loadWbUplink, fmtAge } from './common.js';
-import {
-  computeLoadSheet, limitsFromOfp, plannedLandingWeight,
-} from '../lib/weightbalance.js';
-import { convertWeight, fmtWeight } from '../lib/flightsummary.js';
-import { aircraftLabel } from '../data/efb-aircraft.js';
+import { esc, fmtAge, fmtNum, currentPlan, loadWbUplink, saveWbUplink } from './common.js';
+import { computeLoadSheet, limitsFromOfp, plannedLandingWeight } from '../lib/weightbalance.js';
+import { convertWeight } from '../lib/flightsummary.js';
+import { readout, tabs } from './ui.js';
 
-function bar(check) {
-  if (!check.checked) {
-    return `<div class="e-bar" data-state="none"><b style="width:0"></b></div><div class="e-small e-faint">No limit available to check against.</div>`;
-  }
-  const state = check.over ? 'bad' : check.percent > 0.96 ? 'warn' : 'good';
-  return `<div class="e-bar" data-state="${state}"><b style="width:${Math.min(100, check.percent * 100).toFixed(1)}%"></b></div>
-    <div class="e-small ${check.over ? '' : 'e-faint'}" style="${check.over ? 'color:var(--efb-bad)' : ''}">${fmtNum(check.value)} of ${fmtNum(check.limit)} · ${check.over ? `${fmtNum(check.value - check.limit)} over` : `${fmtNum(check.margin)} margin`}</div>`;
-}
+const NOT_WEIGHTS = new Set(['pax', 'cg', 'cgMin', 'cgMax']);
 
 export async function mount(root, ctx) {
-  const plan = currentPlan();
-  const ofp = plan && plan.ofp;
-  const limitsOfp = limitsFromOfp(ofp);
-  const planUnit = ofp && ofp.units === 'lb' ? 'lb' : 'kg';
-
-  let mode = 'plan';
+  const ofp = currentPlan()?.ofp;
+  const filed = limitsFromOfp(ofp);
+  const planUnit = ofp?.units === 'lb' ? 'lb' : 'kg';
   let unit = ctx.prefs().units === 'lb' ? 'lb' : 'kg';
-  let destroyed = false;
-
+  let tab = ofp ? 'plan' : 'sheet';
+  // Weights are held in the plan's unit, so changing the unit never drifts them.
   const inputs = {
-    oew: limitsOfp.oew ?? '',
-    pax: limitsOfp.pax ?? '',
-    paxWeight: '',
-    crew: '',
-    cargo: limitsOfp.cargo ?? '',
-    fuel: ofp && ofp.fuel && ofp.fuel.takeoff != null ? ofp.fuel.takeoff : '',
-    tripFuel: ofp && ofp.fuel && ofp.fuel.trip != null ? ofp.fuel.trip : '',
-    mzfw: limitsOfp.mzfw ?? '',
-    mtow: limitsOfp.mtow ?? '',
-    mlw: limitsOfp.mlw ?? '',
-    cg: '',
-    cgMin: '',
-    cgMax: '',
+    oew: filed.oew ?? '', pax: filed.pax ?? '', paxWeight: '', crew: '', cargo: filed.cargo ?? '',
+    fuel: ofp?.fuel?.takeoff ?? '', tripFuel: ofp?.fuel?.trip ?? '',
+    mzfw: filed.mzfw ?? '', mtow: filed.mtow ?? '', mlw: filed.mlw ?? '', cg: '', cgMin: '', cgMax: '',
   };
 
-  // Values carrying a plan unit are converted once for display.
-  const shown = key => {
-    const value = inputs[key];
-    if (value === '' || value == null) return '';
-    const n = Number(value);
-    if (!Number.isFinite(n)) return value;
-    return unit === planUnit ? n : Math.round(convertWeight(n, planUnit, unit));
-  };
+  const inUnit = value => Math.round(convertWeight(Number(value), planUnit, unit));
+  const show = value => (value == null || value === '' || !Number.isFinite(Number(value)) ? '—' : fmtNum(inUnit(value)));
+  const typed = key => (inputs[key] === '' || !Number.isFinite(Number(inputs[key])) ? inputs[key] : NOT_WEIGHTS.has(key) ? inputs[key] : inUnit(inputs[key]));
 
-  function setInput(key, value) {
-    // Weights are stored in the plan's unit so switching units never drifts;
-    // a CG percentage is not a weight and is stored exactly as entered.
-    if (key === 'cg' || key === 'cgMin' || key === 'cgMax') { inputs[key] = value; return; }
-    const n = Number(value);
-    if (value === '' || !Number.isFinite(n)) { inputs[key] = value; return; }
-    inputs[key] = unit === planUnit ? n : Math.round(convertWeight(n, unit, planUnit));
+  /* One row per set of weights: OEW, payload and fuel stacked, limits as marks. */
+  function stack({ oew, zfw, tow, lw, mzfw, mtow, mlw }) {
+    if (!(tow > 0)) return '';
+    const full = Math.max(tow, mtow || 0) * 1.04;
+    const pct = value => `${(value / full * 100).toFixed(2)}%`;
+    const row = (label, value, parts, limit) => {
+      const over = limit > 0 && value > limit;
+      return `<div class="ls-row"><span>${label}</span><div class="ls-bar">${parts.map(([name, amount]) => (amount > 0 ? `<i class="ls-${name}" style="width:${pct(amount)}"></i>` : '')).join('')}${limit > 0 ? `<u class="${over ? 'over' : ''}" style="left:${pct(limit)}"></u>` : ''}</div><b class="${over ? 'is-bad' : limit > 0 ? 'is-ok' : ''}">${show(value)}</b><small>${limit > 0 ? `${over ? 'over' : 'under'} ${show(limit)} by ${show(Math.abs(limit - value))}` : 'no limit given'}</small></div>`;
+    };
+    const base = oew > 0 ? [['oew', oew], ['load', (zfw || 0) - oew]] : [['oew', zfw || 0]];
+    return `<div class="ls">${zfw > 0 ? row('Zero fuel weight', zfw, base, mzfw) : ''}${row('Takeoff weight', tow, [...base, ['fuel', tow - (zfw || 0)]], mtow)}${lw > 0 ? row('Landing weight', lw, [...base, ['fuel', lw - (zfw || 0)]], mlw) : ''}</div>
+      <div class="ls-legend"><span><i class="ls-oew"></i>${oew > 0 ? 'Empty aircraft' : 'Zero fuel'}</span>${oew > 0 ? '<span><i class="ls-load"></i>Payload</span>' : ''}<span><i class="ls-fuel"></i>Fuel</span><span><u></u>Limit</span></div>`;
   }
 
-  function render() {
+  function render(keep = null) {
     const landing = plannedLandingWeight(ofp);
     const sheet = computeLoadSheet({
-      oew: inputs.oew,
-      pax: inputs.pax,
-      paxWeight: inputs.paxWeight,
-      crew: inputs.crew,
-      cargo: inputs.cargo,
-      fuel: inputs.fuel,
-      tripFuel: inputs.tripFuel,
-      limits: { unit: planUnit, mzfw: inputs.mzfw, mtow: inputs.mtow, mlw: inputs.mlw },
-      cg: inputs.cg,
-      cgEnvelope: { min: inputs.cgMin, max: inputs.cgMax },
+      oew: inputs.oew, pax: inputs.pax, paxWeight: inputs.paxWeight, crew: inputs.crew, cargo: inputs.cargo, fuel: inputs.fuel, tripFuel: inputs.tripFuel,
+      limits: { unit: planUnit, mzfw: inputs.mzfw, mtow: inputs.mtow, mlw: inputs.mlw }, cg: inputs.cg === '' ? filed.cg : inputs.cg, cgEnvelope: { min: inputs.cgMin, max: inputs.cgMax },
     });
-    const display = value => (value == null ? '—' : fmtWeight(unit === planUnit ? value : convertWeight(value, planUnit, unit), unit));
-    const cgValue = ofp && limitsOfp.cg != null ? limitsOfp.cg : sheet.cg;
-    const cgSource = ofp && limitsOfp.cg != null ? 'SimBrief' : sheet.cg != null ? 'entered' : null;
-
-    // What Performance receives: the weights of the mode on screen, in kg.
-    const kg = v => (v == null || !Number.isFinite(Number(v)) ? null : Math.round(convertWeight(Number(v), planUnit, 'kg')));
-    const uplink = mode === 'plan'
-      ? { tow: kg(ofp && ofp.weights && ofp.weights.tow), lw: kg(landing.value), zfw: kg(ofp && ofp.weights && ofp.weights.zfw) }
-      : { tow: kg(sheet.tow), lw: kg(sheet.lw), zfw: kg(sheet.zfw) };
+    const plan = tab === 'plan';
+    const w = plan
+      ? { ...(ofp?.weights || {}), lw: landing.value }
+      : { oew: Number(inputs.oew) || 0, payload: sheet.payload, zfw: sheet.zfw, tow: sheet.tow, lw: sheet.lw, mzfw: Number(inputs.mzfw), mtow: Number(inputs.mtow), mlw: Number(inputs.mlw) };
+    const { cg } = sheet;
+    const over = [['zfw', 'mzfw'], ['tow', 'mtow'], ['lw', 'mlw']].some(([value, limit]) => w[limit] > 0 && w[value] > w[limit]);
     const sent = loadWbUplink();
+    const sentHere = sent?.towKg && w.tow && Math.abs(sent.towKg - convertWeight(w.tow, planUnit, 'kg')) < 2;
 
-    const rows = [
-      ['oew', 'Operating empty weight (OEW)'],
-      ['zfw', 'Zero fuel weight (ZFW)'],
-      ['tow', 'Takeoff weight (TOW)'],
-      ['lw', 'Landing weight (LW)'],
-    ];
+    const box = (key, label, { need = false, suffix = unit, hint = '' } = {}) => `<div class="e-field"><label for="ls-${key}">${label}</label><div class="e-unit"><input id="ls-${key}" data-key="${key}" value="${esc(typed(key))}" inputmode="decimal" placeholder="${need ? 'Required' : 'Optional'}" ${need ? 'data-need' : ''}><i>${suffix}</i></div>${hint ? `<span class="e-hint">${hint}</span>` : ''}</div>`;
+    const need = { need: true };
+    const inputCard = `<section class="e-card"><h3>Loading</h3><div class="e-grid two">${box('oew', 'Empty weight (OEW)', need)}${box('pax', 'Passengers', { need: true, suffix: 'pax' })}${box('paxWeight', 'Weight per passenger', { need: true, hint: 'With bags, as your airline counts it' })}${box('cargo', 'Cargo')}${box('crew', 'Crew and equipment')}${box('fuel', 'Takeoff fuel', need)}${box('tripFuel', 'Trip fuel', need)}</div></section>
+      <section class="e-card"><h3>Limits</h3><div class="e-grid three">${box('mzfw', 'Max zero fuel')}${box('mtow', 'Max takeoff')}${box('mlw', 'Max landing')}</div></section>`;
+    const planCard = `<section class="e-card"><h3>As filed<em>${unit}</em></h3><dl class="e-kv">
+      ${[['Empty weight (OEW)', show(w.oew)], ['Passengers', w.pax ?? '—'], ['Cargo', show(w.cargo)], ['Payload', show(w.payload)], ['Zero fuel weight (ZFW)', show(w.zfw)], ['Takeoff weight (TOW)', show(w.tow)], ['Landing weight (LW)', show(w.lw)]].map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
+      ${landing.source === 'calculated' ? '<p class="e-hint gap">Landing weight is the takeoff weight less the trip fuel.</p>' : ''}</section>`;
+    const cgCard = `<section class="e-card"><h3>Centre of gravity<em>% MAC</em></h3>
+      ${cg != null ? `<div class="ro">${readout('Takeoff CG', `${esc(cg)}%`, sheet.cgCheck ? (sheet.cgCheck.inside ? 'is-ok' : 'is-bad') : '', inputs.cg === '' ? 'From the flight plan' : 'You typed this')}</div>` : ''}
+      ${sheet.cgCheck && !sheet.cgCheck.inside ? `<div class="e-notice bad gap"><div><b>Outside the limits</b> you set, ${esc(sheet.cgCheck.min)} to ${esc(sheet.cgCheck.max)}% MAC.</div></div>` : ''}
+      <div class="e-grid three ${cg != null ? 'gap' : ''}">${box('cg', 'Your CG', { suffix: '%' })}${box('cgMin', 'Forward limit', { suffix: '%' })}${box('cgMax', 'Aft limit', { suffix: '%' })}</div>
+      ${cg == null ? '<p class="e-hint gap">SimBrief gave no CG and Stratos will not guess one. Read it from your aircraft’s own loading page.</p>' : ''}</section>`;
+    const resultCard = `<section class="e-card"><h3>Weights against limits<em>${unit}</em><span class="e-spacer"></span>${w.tow ? `<span class="e-badge ${over ? 'bad' : 'good'}">${over ? 'Over a limit' : 'Within limits'}</span>` : ''}</h3>${stack(w) || `<div class="e-notice warn"><div>${plan ? 'This plan states no weights.' : 'Fill in the amber boxes to see the weights.'}</div></div>`}
+      ${plan ? '' : sheet.notes.filter(note => !/CG|gravity/.test(note)).map(note => `<p class="e-hint gap">${esc(note)}</p>`).join('')}</section>`;
 
-    root.innerHTML = `
-      <div class="e-row" style="margin-bottom:12px">
-        <div class="e-seg" role="group" aria-label="Weight source">
-          <button type="button" data-mode="plan" aria-pressed="${mode === 'plan'}">From the plan</button>
-          <button type="button" data-mode="sheet" aria-pressed="${mode === 'sheet'}">Build a load sheet</button>
-        </div>
-        <span class="e-spacer"></span>
-        <button class="e-btn primary small" type="button" data-uplink ${uplink.tow == null ? 'disabled' : ''}>Uplink to Performance</button>
-        <div class="e-seg" role="group" aria-label="Weight unit">
-          <button type="button" data-unit="kg" aria-pressed="${unit === 'kg'}">kg</button>
-          <button type="button" data-unit="lb" aria-pressed="${unit === 'lb'}">lb</button>
-        </div>
-      </div>
-
-      ${sent && sent.towKg ? `<div class="e-notice good" style="margin-bottom:12px"><div>Uplinked to Performance ${esc(fmtAge(sent.at))}: TOW ${display(convertWeight(sent.towKg, 'kg', planUnit))}${sent.lwKg ? ` · LW ${display(convertWeight(sent.lwKg, 'kg', planUnit))}` : ''}. <a href="#/performance">Open Performance</a></div></div>` : ''}
-      ${mode === 'plan' ? planMode(display, landing, cgValue, cgSource) : sheetMode(display, sheet)}
-
-      <div class="e-card" style="margin-top:12px">
-        <h3>Centre of gravity</h3>
-        ${cgValue != null
-          ? `<div class="e-hero"><b>${esc(cgValue)}<small class="e-small e-faint"> %MAC</small></b><span>from ${esc(cgSource === 'SimBrief' ? 'the imported plan' : 'your entry')}</span></div>
-             ${sheet.cgCheck ? `<div class="e-notice ${sheet.cgCheck.inside ? 'good' : 'bad'}" style="margin-top:9px">${sheet.cgCheck.inside ? 'Inside' : 'Outside'} the entered envelope ${sheet.cgCheck.min}–${sheet.cgCheck.max} %MAC.</div>` : '<div class="e-small e-faint" style="margin-top:7px">Enter the certified envelope below to have it checked.</div>'}`
-          : `<div class="e-notice warn"><div><b>No centre of gravity</b><br>Neither the plan nor your entries state one. Stratos has no station/arm data for ${esc(aircraftLabel((ofp && ofp.aircraft && ofp.aircraft.icao) || ''))} and will not estimate a CG — a wrong trim figure is worse than a blank one.</div></div>`}
-        <div class="e-grid three" style="margin-top:10px;gap:8px">
-          <div class="e-field"><label for="wb-cg">Entered CG (%MAC)</label><input class="e-input small" id="wb-cg" data-key="cg" value="${esc(inputs.cg)}" inputmode="decimal" placeholder="optional"></div>
-          <div class="e-field"><label for="wb-cgMin">Envelope minimum</label><input class="e-input small" id="wb-cgMin" data-key="cgMin" value="${esc(inputs.cgMin)}" inputmode="decimal"></div>
-          <div class="e-field"><label for="wb-cgMax">Envelope maximum</label><input class="e-input small" id="wb-cgMax" data-key="cgMax" value="${esc(inputs.cgMax)}" inputmode="decimal"></div>
-        </div>
-      </div>
-
-      <div class="e-small e-faint" style="margin:14px 2px 0">${ofp ? `Plan weights come from SimBrief (${esc(planUnit)}).` : 'No SimBrief plan is loaded, so every value here is yours.'} A limit left blank is not checked.</div>`;
-
-    root.querySelector('[data-uplink]')?.addEventListener('click', () => {
-      saveWbUplink({ towKg: uplink.tow, lwKg: uplink.lw, zfwKg: uplink.zfw, cg: cgValue ?? null });
+    const caret = keep ? document.activeElement?.selectionStart : null;
+    root.innerHTML = `${tabs([['plan', 'From the plan'], ['sheet', 'Your own figures']], tab, 'Loadsheet')}
+      <div class="find"><button class="e-btn primary" type="button" data-send ${w.tow ? '' : 'disabled'}>Send to Performance</button>
+        <span class="${sentHere ? 'is-ok' : 'e-muted'} e-small">${sent?.towKg ? `${sentHere ? 'Sent' : 'Last sent'} ${esc(fmtAge(sent.at))}: takeoff ${fmtNum(Math.round(convertWeight(sent.towKg, 'kg', unit)))} ${unit}` : 'Not sent yet'}</span>
+        <span class="e-spacer"></span><div class="e-seg" role="group" aria-label="Unit">${['kg', 'lb'].map(name => `<button type="button" data-unit="${name}" aria-pressed="${name === unit}">${name}</button>`).join('')}</div></div>
+      ${plan && !ofp ? '<div class="e-empty"><b>No flight plan</b><p>Import a SimBrief plan, or type your own figures.</p><div class="e-row"><a class="e-btn primary" href="#/briefing">Import a plan</a><button class="e-btn" type="button" data-tab="sheet">Type figures</button></div></div>'
+        : `<div class="pg two"><div class="stack">${plan ? planCard : inputCard}</div><div class="stack">${resultCard}${cgCard}</div></div>`}`;
+    if (keep) {
+      const again = root.querySelector(`[data-key="${keep}"]`);
+      again?.focus();
+      if (caret != null) again?.setSelectionRange(caret, caret);
+    }
+    root.querySelector('[data-send]').onclick = () => {
+      const kg = value => (value == null || !Number.isFinite(Number(value)) ? null : Math.round(convertWeight(Number(value), planUnit, 'kg')));
+      saveWbUplink({ towKg: kg(w.tow), lwKg: kg(w.lw), zfwKg: kg(w.zfw), cg: cg ?? null });
       render();
-    });
-    root.querySelectorAll('[data-mode]').forEach(button => {
-      button.addEventListener('click', () => { mode = button.dataset.mode; render(); });
-    });
-    root.querySelectorAll('[data-unit]').forEach(button => {
-      button.addEventListener('click', () => {
-        const next = button.dataset.unit;
-        if (next !== unit) { unit = next; ctx.setPrefs({ units: unit }); render(); }
-      });
-    });
-    root.querySelectorAll('[data-key]').forEach(input => {
-      input.addEventListener('input', () => {
-        setInput(input.dataset.key, input.value);
-        // Rebuild the totals but keep the caret in the field being typed in.
-        const key = input.dataset.key;
-        const caret = input.selectionStart;
-        render();
-        const again = root.querySelector(`[data-key="${key}"]`);
-        if (again) {
-          again.focus();
-          if (caret != null && again.setSelectionRange) again.setSelectionRange(caret, caret);
-        }
-      });
-    });
-    if (mode === 'sheet') {
-      const totals = root.querySelector('#wb-totals');
-      if (totals) totals.dataset.ready = '1';
-    }
-  }
-
-  function planMode(display, landing, cgValue, cgSource) {
-    if (!ofp) {
-      return `<div class="e-empty"><b>No plan loaded</b><p>Switch to <b>Build a load sheet</b> to enter your own weights, or import a SimBrief plan in Briefing first.</p><button class="e-btn small" type="button" data-open="briefing">Open Briefing</button></div>`;
-    }
-    const w = ofp.weights || {};
-    const checks = [
-      { key: 'zfw', label: 'Zero fuel weight', value: w.zfw, limit: w.mzfw },
-      { key: 'tow', label: 'Takeoff weight', value: w.tow, limit: w.mtow },
-      { key: 'lw', label: 'Landing weight', value: landing.value, limit: w.mlw },
-    ];
-    const total = w.mtow || 0;
-    return `<div class="e-grid two" style="align-items:start">
-      <div class="e-card">
-        <h3>As filed <em>${esc(planUnit)}</em></h3>
-        <dl class="e-kv">
-          <dt>OEW</dt><dd>${display(w.oew)}</dd>
-          <dt>Payload</dt><dd>${display(w.payload)}</dd>
-          <dt>Passengers</dt><dd>${w.pax != null ? esc(w.pax) : '—'}</dd>
-          <dt>Cargo</dt><dd>${display(w.cargo)}</dd>
-          <dt>ZFW</dt><dd>${display(w.zfw)} <small>limit ${w.mzfw ? display(w.mzfw) : 'not stated'}</small></dd>
-          <dt>TOW</dt><dd>${display(w.tow)} <small>limit ${w.mtow ? display(w.mtow) : 'not stated'}</small></dd>
-          <dt>Landing weight</dt><dd>${display(landing.value)} <small>${landing.source === 'calculated' ? 'calculated from TOW − trip fuel' : 'from the plan'} · limit ${w.mlw ? display(w.mlw) : 'not stated'}</small></dd>
-          <dt>CG</dt><dd>${cgValue != null ? `${esc(cgValue)} %MAC` : '<span class="e-faint">not stated</span>'}</dd>
-        </dl>
-        <div class="e-small e-faint" style="margin-top:8px">${w.mtow ? `MTOW ${display(w.mtow)}` : 'SimBrief did not report MTOW for this plan.'}</div>
-      </div>
-      <div class="e-card">
-        <h3>Limits</h3>
-        ${checks.map(check => {
-          const value = Number(check.value);
-          const limit = Number(check.limit);
-          if (!Number.isFinite(value) || !Number.isFinite(limit) || limit <= 0) {
-            return `<div style="margin-bottom:12px"><div class="e-row"><b class="e-small">${esc(check.label)}</b><span class="e-spacer"></span><span class="e-small e-faint">${display(check.value)}</span></div><div class="e-small e-faint">No limit published in the plan.</div></div>`;
-          }
-          const percent = Math.max(0, Math.min(1, value / limit));
-          const over = value > limit;
-          return `<div style="margin-bottom:12px">
-            <div class="e-row"><b class="e-small">${esc(check.label)}</b><span class="e-spacer"></span><span class="e-small ${over ? '' : 'e-faint'}" style="${over ? 'color:var(--efb-bad)' : ''}">${fmtNum(Math.round((unit === planUnit ? value : convertWeight(value, planUnit, unit)) * 10) / 10)} / ${fmtNum(Math.round((unit === planUnit ? limit : convertWeight(limit, planUnit, unit)) * 10) / 10)} ${esc(unit)}</span></div>
-            <div class="e-bar" data-state="${over ? 'bad' : percent > 0.96 ? 'warn' : 'good'}"><b style="width:${(percent * 100).toFixed(1)}%"></b></div>
-            <div class="e-small e-faint">${over ? `${fmtNum(Math.round((unit === planUnit ? value - limit : convertWeight(value - limit, planUnit, unit))))} ${esc(unit)} over the limit` : `${fmtNum(Math.round((unit === planUnit ? limit - value : convertWeight(limit - value, planUnit, unit))))} ${esc(unit)} margin`}</div>
-          </div>`;
-        }).join('')}
-        ${total ? `<div class="e-small e-faint">Bars are proportional to each weight's own limit.</div>` : ''}
-      </div>
-    </div>`;
-  }
-
-  function sheetMode(display, sheet) {
-    const f = (key, label, hint = '') => `<div class="e-field">
-      <label for="wb-${key}">${esc(label)}</label>
-      <div class="e-row" style="gap:6px;flex-wrap:nowrap">
-        <input class="e-input small" id="wb-${key}" data-key="${key}" value="${esc(shown(key))}" inputmode="decimal" placeholder="—">
-        <span class="e-small e-faint">${esc(unit)}</span>
-      </div>
-      ${hint ? `<span class="e-hint">${esc(hint)}</span>` : ''}
-    </div>`;
-    return `<div class="e-grid two" style="align-items:start">
-      <div class="e-card">
-        <h3>Loading <em>${esc(unit)}</em></h3>
-        <div class="e-grid two" style="gap:8px">
-          ${f('oew', 'OEW')}
-          ${f('pax', 'Passengers')}
-          ${f('paxWeight', 'Weight per passenger', 'Your operator standard')}
-          ${f('crew', 'Crew and equipment')}
-          ${f('cargo', 'Cargo and baggage')}
-          ${f('fuel', 'Takeoff fuel')}
-          ${f('tripFuel', 'Trip fuel')}
-        </div>
-        <h3 style="margin-top:14px">Limits</h3>
-        <div class="e-grid three" style="gap:8px">
-          ${f('mzfw', 'Max ZFW')}
-          ${f('mtow', 'Max TOW')}
-          ${f('mlw', 'Max LW')}
-        </div>
-      </div>
-      <div class="e-card">
-        <h3>Result <em id="wb-totals">${sheet.complete ? 'calculated' : 'incomplete'}</em></h3>
-        <dl class="e-kv">
-          <dt>Payload</dt><dd>${display(sheet.payload)}</dd>
-          <dt>ZFW</dt><dd>${display(sheet.zfw)}</dd>
-          <dt>Takeoff weight</dt><dd>${display(sheet.tow)}</dd>
-          <dt>Landing weight</dt><dd>${display(sheet.lw)}</dd>
-        </dl>
-        <div style="margin-top:12px">
-          ${sheet.checks.map(check => `<div style="margin-bottom:12px"><div class="e-row"><b class="e-small">${esc(check.label)}</b><span class="e-spacer"></span><span class="e-small ${check.over ? '' : 'e-faint'}" style="${check.over ? 'color:var(--efb-bad)' : ''}">${check.checked ? `${display(check.value)} / ${display(check.limit)}` : display(check.value)}</span></div>${bar(check)}</div>`).join('')}
-        </div>
-        ${sheet.notes.length ? `<div class="e-notice" style="margin-top:6px"><div>${sheet.notes.map(note => esc(note)).join('<br>')}</div></div>` : ''}
-      </div>
-    </div>`;
+    };
   }
 
   root.addEventListener('click', event => {
-    const open = event.target.closest('[data-open]');
-    if (open) ctx.go(open.dataset.open);
+    const { tab: nextTab, unit: nextUnit } = event.target.closest('button')?.dataset || {};
+    if (nextTab) tab = nextTab;
+    else if (nextUnit && nextUnit !== unit) { unit = nextUnit; ctx.setPrefs({ units: unit }); } else return;
+    render();
   });
-
+  root.addEventListener('input', event => {
+    const { key } = event.target.dataset;
+    if (!key) return;
+    const value = event.target.value.trim();
+    const number = Number(value);
+    inputs[key] = value === '' || !Number.isFinite(number) || NOT_WEIGHTS.has(key) ? value : convertWeight(number, unit, planUnit);
+    render(key);
+  });
   render();
-  return { destroy() { destroyed = true; } };
 }

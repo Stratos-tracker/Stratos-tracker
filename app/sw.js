@@ -2,7 +2,7 @@
    The shell is available offline after the first visit. Live data, telemetry,
    logbook JSON, weather and map tiles are NEVER cached, so stale data can never
    be presented as live. A new build replaces the old cache on activation. */
-const CACHE = 'stratos-shell-2.4.29-phone';
+const CACHE = 'stratos-shell-2.4.30-phone';
 const SHELL = [
   './',
   'index.html',
@@ -44,6 +44,16 @@ const SHELL = [
   'efb-flightplan.css',
   'manifest-efb.webmanifest',
   'js/efb.js',
+  'js/efb/common.js',
+  'js/efb/icons.js',
+  'js/efb/homewidgets.js',
+  'js/efb/ui.js',
+  'js/efb/homescreen.js',
+  'js/efb/widgets.js',
+  'fonts/InterVariable.woff2',
+  'images/wallpapers/STRATOS.webp',
+  'images/wallpapers/logo/skin.webp',
+  'images/stratos-wing.png',
   // Phone Mode: its own entry point, manifest, stylesheet and modules, so an
   // installed phone app opens the phone interface — not the desktop deck.
   'js/lib/directto.js',

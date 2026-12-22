@@ -24,6 +24,7 @@ async function getJson(url) {
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(`NOAA returned ${response.status}`);
+    if (response.status === 204) return [];   // nothing published for this station
     const data = await response.json();
     return Array.isArray(data) ? data : [];
   } finally {
@@ -154,6 +155,13 @@ export default async function handler(req, res) {
     payload.error = 'NOAA weather is temporarily unreachable. This is not a cached observation.';
     res.setHeader('Cache-Control', 'no-store');
     res.status(502).json(payload);
+    return;
+  }
+
+  // One of the two failed: send what there is, but never keep the gap as "no report".
+  if (metarResult.status === 'rejected' || tafResult.status === 'rejected') {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json(payload);
     return;
   }
 

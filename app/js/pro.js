@@ -4,8 +4,8 @@
 
 import { savedUser, session, request } from './account/api.js';
 
-/** EFB apps that need Pro. Every App Store app needs it too (app.store). */
-export const PRO_APPS = new Set(['routes', 'performance', 'weightbalance', 'fuel', 'cabin']);
+/** EFB apps that need Pro. */
+export const PRO_APPS = new Set(['routes', 'performance', 'weightbalance', 'fuel', 'cabin', 'tools', 'online']);
 export const PRICES = { monthly: '$4.99', yearly: '$39.99' };
 
 export const isPro = (user = savedUser()) => Boolean(user && Number(user.proUntil) > Date.now());
@@ -15,7 +15,7 @@ export const PRO_LOCKED = true;
 const IN_IOS_APP = typeof navigator !== 'undefined' && /StratosApp\/iOS/.test(navigator.userAgent || '');
 /** Whether this pilot can use Pro features right now. */
 export const hasPro = () => !PRO_LOCKED || IN_IOS_APP || isPro();
-export const needsPro = app => Boolean(app && (app.store || PRO_APPS.has(app.id)));
+export const needsPro = app => Boolean(app && PRO_APPS.has(app.id));
 
 /** Refreshes the cached account (and so Pro status) in the background. */
 export async function refreshPro() { try { await session(); } catch (_) { /* offline: keep the cached state */ } return isPro(); }
@@ -35,7 +35,7 @@ export function proGateHtml(feature, base = '') {
   return `<div class="pro-gate">
     <span class="pro-tag">PRO</span>
     <h2>${esc(feature)} is part of Stratos Pro</h2>
-    <p>Pro adds the airline-grade planning tools — Route Finder, Performance, Weight &amp; Balance, Fuel, the App Store apps and live aircraft on charts — for ${PRICES.monthly}/month or ${PRICES.yearly}/year.</p>
+    <p>Pro adds Route Finder, Performance, Loadsheet, Fuel, Cabin, Online, Tools and your aircraft on the charts, for ${PRICES.monthly}/month or ${PRICES.yearly}/year.</p>
     <a class="pro-btn" href="${base}pro.html">See Stratos Pro</a>
     <span class="pro-note">Tracking, the map, the logbook, charts and briefing stay free.</span>
   </div>`;

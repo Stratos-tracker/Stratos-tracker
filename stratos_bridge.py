@@ -3224,17 +3224,17 @@ class Handler(BaseHTTPRequestHandler):
             metar_url = "https://aviationweather.gov/api/data/metar?ids=%s&format=json&hours=2" % icao
             taf_url = "https://aviationweather.gov/api/data/taf?ids=%s&format=json&time=valid" % icao
             headers = {"User-Agent": "Stratos-Bridge/%s" % VERSION, "Accept": "application/json"}
-            metar_data, taf_data = [], []
+            metar_data, taf_data, complete = [], [], True
             try:
                 with urllib.request.urlopen(urllib.request.Request(metar_url, headers=headers), timeout=12) as response:
-                    metar_data = json.load(response)
+                    metar_data = json.loads(response.read() or b"[]")  # empty: nothing published
             except Exception:
-                metar_data = []
+                complete = False
             try:
                 with urllib.request.urlopen(urllib.request.Request(taf_url, headers=headers), timeout=12) as response:
-                    taf_data = json.load(response)
+                    taf_data = json.loads(response.read() or b"[]")  # empty: nothing published
             except Exception:
-                taf_data = []
+                complete = False
             metar = metar_data[0] if isinstance(metar_data, list) and metar_data else None
             taf = taf_data[0] if isinstance(taf_data, list) and taf_data else None
             if metar:
@@ -3250,8 +3250,9 @@ class Handler(BaseHTTPRequestHandler):
                 result["taf"] = taf.get("rawTAF")
                 result["tafIssueTime"] = taf.get("issueTime")
             result["fetchedAt"] = int(time.time() * 1000)
-            with METARS_LOCK:
-                METARS[cache_key] = (time.time(), result)
+            if complete:  # a request that failed is never kept as "no report"
+                with METARS_LOCK:
+                    METARS[cache_key] = (time.time(), result)
         except Exception as exc:
             result["error"] = str(exc)[:200]
         self.send_json(result)

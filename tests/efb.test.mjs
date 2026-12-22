@@ -199,7 +199,7 @@ test('Navigator is the Flight Deck map, embedded without its own rail and bar', 
   const page = fs.readFileSync(new URL('../app/js/efb/navigator.js', import.meta.url), 'utf8');
   const deck = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
   assert.match(page, /export const NAVIGATOR_SRC = 'index\.html\?embed=efb';/, 'Navigator loads the Flight Deck page itself');
-  assert.match(page, /<iframe class="nav-deck-frame" src="\$\{NAVIGATOR_SRC\}"/, 'in a frame that fills the page');
+  assert.match(page, /<iframe class="map-frame" src="\$\{NAVIGATOR_SRC\}"/, 'in a frame that fills the page');
   assert.match(deck, /embed=efb\(&\|\$\)/, 'the Flight Deck recognises the embedded mode');
   assert.match(deck, /\.embed-efb #tabs,\.embed-efb #appbar/, 'and hides its rail and top bar there');
 });
@@ -245,8 +245,7 @@ test('the EFB opens on a deck of apps, and Checklists is its own app', async () 
   const shell = fs.readFileSync(new URL('app/js/efb.js', root), 'utf8').replace(/\r\n/g, '\n');
   const page = fs.readFileSync(new URL('app/efb.html', root), 'utf8');
 
-  assert.match(shell, /const HOME_ROUTE = 'home'/, 'the deck is a route, not a splash screen');
-  assert.match(shell, /const DEFAULT_ROUTE = HOME_ROUTE/, 'opening the bag lands on the deck');
+  assert.match(shell, /const HOME = 'home'/, 'the home screen is a route, not a splash screen');
   assert.match(shell, /id: 'checklists'/, 'Checklists is an app of its own');
   assert.match(shell, /module: '\.\/efb\/checklists\.js'/, 'and loads its own module');
   assert.doesNotMatch(shell, /efb\/documents\.js/, 'the document library is not shipped as an app');
@@ -255,7 +254,7 @@ test('the EFB opens on a deck of apps, and Checklists is its own app', async () 
   assert.match(page, /id="efb-home"/, 'the deck is in the page');
   assert.match(page, /id="home-grid"/, 'with a grid of apps');
   assert.match(page, /id="home-dock"/, 'and a dock');
-  assert.match(page, /href="#\/home"[^>]*aria-label="Home screen"/, 'every app view can come back to the deck');
+  assert.match(page, /href="#\/home"/, 'every app view can come back to the deck');
 });
 
 test('the flight phase comes from the bridge, or from the position when there is no record', async () => {
@@ -295,13 +294,12 @@ test('Navigator replaced Live: one map app, planned route, chart conventions', a
   const page = fs.readFileSync(new URL('app/js/efb/navigator.js', root), 'utf8');
   const html = fs.readFileSync(new URL('app/efb.html', root), 'utf8');
 
-  assert.match(shell, /id: 'navigator', group: 'Flight', name: 'Navigator'/, 'Navigator is the map app');
+  assert.match(shell, /id: 'navigator', name: 'Map'/, 'the moving map is an app');
   assert.match(shell, /module: '\.\/efb\/navigator\.js'/, 'and loads its own module');
   assert.equal(fs.existsSync(new URL('app/js/efb/live.js', root)), false, 'the old Live module is gone');
   assert.doesNotMatch(shell, /name: 'Live'/, 'no app is still called Live');
-  assert.match(shell, /const LEGACY_ROUTES = \{ live: 'navigator', map: 'navigator' \}/, 'old links land on Navigator');
-  assert.match(shell, /const DOCK = \['navigator'/, 'the dock opens on it');
-  assert.match(html, /href="#\/navigator"/, 'the deck widget opens Navigator');
+  assert.match(shell, /live: 'navigator', map: 'navigator'/, 'old links land on it');
+  assert.match(shell, /const DOCK = \[[^\]]*'navigator'/, 'and it is in the dock');
   const manifest = JSON.parse(fs.readFileSync(new URL('app/manifest-efb.webmanifest', root), 'utf8'));
   assert.ok(manifest.shortcuts.some(shortcut => shortcut.url.endsWith('#/navigator')), 'the install shortcut too');
 
@@ -311,8 +309,8 @@ test('Navigator replaced Live: one map app, planned route, chart conventions', a
   // The map is its own view: the content region is the chart, edge to edge.
   assert.match(html, /<body class="efb"/, 'the page is the bag shell');
   const css = fs.readFileSync(new URL('app/efb.css', root), 'utf8');
-  assert.match(css, /body\.view-map \.efb-body \{ padding: 0/, 'the map view removes the page padding');
-  assert.match(css, /^\.nav-deck-frame \{/m, 'the embedded map fills the content region');
+  assert.match(css, /body\.efb\.view-map \.efb-body \{[^}]*padding: 0/, 'the map view removes the page padding');
+  assert.match(css, /\.map-frame \{[^}]*height: 100%/, 'the embedded map fills the content region');
 });
 
 test('the map engine draws route points as chart symbols without label pile-ups', async () => {
@@ -431,6 +429,17 @@ test('the SimBrief plan carries the airline, the codesign and the point types', 
   assert.equal(fixKind({ ident: 'ABCD', type: '' }, ofp), 'fix', 'an untagged enroute point is not promoted');
 });
 
+test('the Scratchpad keeps one drawing per paper', async () => {
+  const { drawingPages } = await import('../app/js/efb/notepad.js');
+  const stroke = { c: '#f4f7f9', w: 2, e: false, pts: [[0.1, 0.1], [0.2, 0.2]] };
+  const blank = { plain: [], clearance: [], atis: [] };
+  assert.deepEqual(drawingPages('{}', 'plain'), blank);
+  const saved = { ...blank, atis: [stroke] };
+  assert.deepEqual(drawingPages(JSON.stringify(saved), 'plain'), saved, 'the ATIS drawing stays on the ATIS page');
+  assert.deepEqual(drawingPages(JSON.stringify([stroke]), 'clearance'), { ...blank, clearance: [stroke] }, 'a drawing from an older version is kept');
+  assert.deepEqual(drawingPages('{broken', 'plain'), blank);
+});
+
 test('the Notepad types and draws, and keeps neither secret nor synced', async () => {
   const fs = await import('node:fs');
   const root = new URL('../', import.meta.url);
@@ -441,12 +450,6 @@ test('the Notepad types and draws, and keeps neither secret nor synced', async (
 
   assert.match(shell, /id: 'notepad'/, 'the notepad is an app on the deck');
   assert.match(shell, /module: '\.\/efb\/notepad\.js'/, 'with its own module');
-  const css = fs.readFileSync(new URL('app/efb.css', root), 'utf8');
-  assert.doesNotMatch(shell, /TILE_TINT/, 'the deck tints tiles in CSS, not in the shell');
-  assert.match(css, /\.hi-tile \{[^}]*border-radius: 10px/, 'every app tile is the same flat tile');
-  assert.ok(!/\.hi-notepad \.hi-tile \{ background/.test(css), 'no per-app colour on the home screen');
-  assert.doesNotMatch(css, /var\(--tile-a/, 'the tints stay in the stylesheet, not in a shell token');
-  assert.match(shell, /notepad: '<path/, 'and its own icon');
   assert.ok(fs.existsSync(new URL('app/js/efb/notepad.js', root)));
 
   assert.match(module, /localStorage\.getItem\(key\)/, 'notes are read from this device');
@@ -454,31 +457,50 @@ test('the Notepad types and draws, and keeps neither secret nor synced', async (
   assert.match(module, /stratos\.efb\.notepad\.strokes/, 'and the drawing its own');
   assert.match(module, /addEventListener\('pointerdown'/, 'drawing starts with a pointer, pen or finger');
   assert.match(module, /canvas\.setPointerCapture\(event\.pointerId\)/, 'a stroke keeps tracking outside the canvas');
+  assert.match(module, /const ERASERS = \[\[2, 'Thin'\], \[5, 'Medium'\], \[10, 'Thick'\]\]/, 'the eraser has three sizes');
+  assert.match(module, /canvas\.addEventListener\('touchstart', event => event\.preventDefault\(\), \{ passive: false \}\)/, 'a quick stroke does not swallow the next tap');
   assert.match(module, /point\[0\] \* w/, 'strokes are stored in normalised coordinates');
   assert.match(module, /destination-out/, 'the eraser rubs out rather than painting black');
   assert.match(module, /data-undo/, 'undo is offered');
-  assert.match(module, /window\.confirm\(\'Clear the drawing on this device\?'\)/, 'clearing a drawing asks first');
-  assert.match(module, /Nothing on this pad is uploaded, synced or shared/, 'the page says where the note lives');
+  assert.match(module, /window\.confirm\(`Clear the drawing on the \$\{paper\[1\]\} page\?`\)/, 'clearing a drawing asks first');
+  assert.match(module, /It stays on this device\./, 'the page says where the note lives');
   assert.doesNotMatch(module, /fetch\(|bridgeHealth|syncLogbook/, 'the pad never leaves the device');
 });
 
-test('the deck widget reports the real flight and only shows numbers it has', async () => {
+test('every app has its own icon and its own module, and old links still open something', async () => {
   const fs = await import('node:fs');
   const root = new URL('../', import.meta.url);
-  // Line endings normalised: a checkout on Windows may hand us CRLF where the
-  // repository holds LF, and these tests match the source line by line.
+  const shell = fs.readFileSync(new URL('app/js/efb.js', root), 'utf8').replace(/\r\n/g, '\n');
+  const { ICON_IDS, appIcon } = await import('../app/js/efb/icons.js');
+  const { needsPro } = await import('../app/js/pro.js');
+  const apps = [...shell.match(/export const APPS = \[([\s\S]*?)\n\];/)[1].matchAll(/id: '([a-z]+)'.*module: '\.\/([^']+)'/g)];
+  const ids = apps.map(match => match[1]);
+  assert.equal(ids.length, 17);
+  assert.deepEqual([...ICON_IDS].sort(), [...ids].sort(), 'one icon per app, and nothing else');
+  for (const [, id, module] of apps) {
+    assert.match(appIcon(id), /<svg/, `${id} is drawn, not a picture file`);
+    assert.ok(fs.existsSync(new URL(`app/js/${module}`, root)), `${id} has a module`);
+  }
+  const legacy = [...shell.match(/const LEGACY_ROUTES = \{([\s\S]*?)\};/)[1].matchAll(/: '([a-z]+)/g)].map(match => match[1]);
+  for (const id of legacy) assert.ok(ids.includes(id), `an old link opens ${id}`);
+  // What the App Store apps cost before is what the apps that replaced them cost.
+  assert.deepEqual(ids.filter(id => needsPro({ id })).sort(), ['cabin', 'fuel', 'online', 'performance', 'routes', 'tools', 'weightbalance']);
+});
+
+test('the flight card reports the real flight and only shows numbers it has', async () => {
+  const fs = await import('node:fs');
+  const root = new URL('../', import.meta.url);
   const shell = fs.readFileSync(new URL('app/js/efb.js', root), 'utf8').replace(/\r\n/g, '\n');
   const page = fs.readFileSync(new URL('app/efb.html', root), 'utf8');
-
-  assert.match(page, /id="home-widget"/, 'the widget is on the deck');
-  assert.match(page, /id="hw-route"/, 'with a route line');
-  assert.match(page, /id="hw-tele"/, 'and a telemetry area');
-
+  const widgets = fs.readFileSync(new URL('app/js/efb/widgets.js', root), 'utf8');
+  const { DEFAULT_HOME } = await import('../app/js/efb/homewidgets.js');
+  assert.match(page, /id="home-left"/, 'widgets have a place on the home screen');
+  assert.equal(DEFAULT_HOME.left[0].id, 'flight', 'and the flight is the first one');
+  assert.match(page, /id="tb-flight"/, 'and in the bar of every app');
   // Telemetry is read from the bridge snapshot, never from stored state.
-  assert.match(shell, /status\.status === 'live' \? status\.snapshot : null/, 'numbers come from a live snapshot only');
-  assert.match(shell, /fmtFl\(t\.alt\)/, 'altitude is the reported altitude');
-  assert.match(shell, /fmtKt\(t\.gs\)/, 'ground speed is the reported ground speed');
-  assert.match(shell, /The simulator is offline/, 'offline says so instead of leaving a position on screen');
+  assert.match(shell, /state\.live\.status === 'live' \? state\.live\.snapshot : null/, 'numbers come from a live snapshot only');
+  assert.match(widgets, /fmtFl\(d\.t\.alt\)/, 'altitude is the reported altitude');
+  assert.match(widgets, /fmtKt\(d?\.?t\.gs\)/, 'ground speed is the reported ground speed');
 });
 
 test('the airline dresses the whole bag, with a preview and a manual override', async () => {
@@ -488,31 +510,14 @@ test('the airline dresses the whole bag, with a preview and a manual override', 
   // repository holds LF, and these tests match the source line by line.
   const shell = fs.readFileSync(new URL('app/js/efb.js', root), 'utf8').replace(/\r\n/g, '\n');
   const settings = fs.readFileSync(new URL('app/js/efb/settings.js', root), 'utf8');
-  const page = fs.readFileSync(new URL('app/efb.html', root), 'utf8');
   const css = fs.readFileSync(new URL('app/efb.css', root), 'utf8');
 
   // The shell resolves the airline once and writes the tokens every section reads.
   assert.match(shell, /function applyAirlineState\(\)/, 'one place resolves the airline');
   assert.match(shell, /resolveAirline\(state\.prefs, state\.plan, state\.liveCallsign\)/, 'from preference, plan and live callsign');
-  assert.match(shell, /applyAirline\(resolved\.airline\)/, 'which writes the accent tokens');
+  assert.match(shell, /applyAirline\(state\.airline\.airline\)/, 'which writes the accent tokens');
   assert.match(shell, /applyAirlineState\(\);\n\}/, 'applying preferences reapplies the airline');
-  assert.match(shell, /applyAirlineState\(\);\n  \}\);/, 'a new plan or callsign re-resolves it');
-  assert.ok(/id="et-airline"/.test(page), 'the header carries the airline mark');
-  assert.ok(/id="home-airline"/.test(page), 'and the deck carries the wordmark');
-  assert.ok(/class="home-logo"/.test(page), 'with the house mark, without its wordmark, under the deck');
-  assert.doesNotMatch(page, /home-brand/, 'and no airline wordmark in the bottom-right corner');
-  assert.match(css, /\.home-logo \{[^}]*place-items: center/, 'the mark is centred on the deck');
-  assert.match(css, /\.home-mark \{[^}]*background: var\(--efb-accent\)[^}]*mask: url\(images\/stratos-wing\.png\)/, 'the Stratos wing, drawn in the house accent');
-  assert.match(css, /body\[data-airline=""\] \.home-logo/, 'and only while no airline is loaded');
-  assert.ok(/id="home-airline-logo"/.test(page), 'with the airline mark on the wallpaper');
-  assert.match(shell, /function renderAirlineWallpaper/, 'drawn from the resolved airline');
-  assert.match(css, /\.hb-symbol \{[^}]*mask: var\(--brand-logo\)/, 'the symbol alone, masked into the airline tone');
-  assert.match(css, /\.hb-wordmark \{[^}]*mask: var\(--brand-logo\)/, 'a wordmark where no symbol stands alone');
-  assert.match(css, /\.hb-name \{[^}]*font-size/, 'or the plain name when no artwork is bundled');
-  assert.match(css, /body\[data-airline\]:not\(\[data-airline=""\]\) \.home-airline-logo/, 'shown once an airline is resolved');
-  assert.doesNotMatch(shell, /hb-code/, 'never a designator code on the wallpaper');
-  assert.match(css, /body\[data-airline\]:not\(\[data-airline=""\]\) \.home-wall::after/, 'the wallpaper picks up the airline glow');
-  assert.match(css, /\.et-airline b \{[^}]*background: var\(--efb-accent\)/, 'the header pill is drawn in the accent');
+  assert.match(css, /var\(--efb-accent\)/, 'and the accent marks the interface');
 
   const { AIRLINES: profiles } = await import('../app/js/lib/airlines.js');
   for (const airline of profiles.filter(entry => entry.logo)) {
@@ -522,16 +527,10 @@ test('the airline dresses the whole bag, with a preview and a manual override', 
   assert.ok(fs.existsSync(new URL('app/images/airlines/ATTRIBUTION.md', root)), 'every bundled mark has its source recorded');
   assert.equal(profiles.find(entry => entry.icao === 'UAL').logo, null, 'an unlicensed mark is not bundled or imitated');
 
-  // Settings: search, preview before applying, automatic or manual, and a reset.
-  assert.match(settings, /function airlineCard\(\)/, 'the airline card is part of the settings page');
-  assert.match(settings, /searchAirlines\(airlineQuery\)/, 'the selector searches the table');
-  assert.match(settings, /class="air-preview"/, 'a preview is shown before applying');
-  assert.match(settings, /data-air-apply/, 'applying is an explicit action');
-  assert.match(settings, /data-air-mode="auto"/, 'automatic detection is offered');
-  assert.match(settings, /data-air-mode="manual"/, 'a manual override is offered');
-  assert.match(settings, /data-air-reset/, 'and the house appearance can be restored');
-  assert.match(settings, /ctx\.setPrefs\(\{ airlineMode: 'manual', airline: pick \}\)/, 'manual writes both mode and airline');
-  assert.match(settings, /No SimBrief plan is stored/, 'a missing plan is explained, not guessed around');
+  // Settings: a search, one tap to choose, and a way back to the flight plan.
+  assert.match(settings, /searchAirlines\(query\)/, 'the selector searches the table');
+  assert.match(settings, /airlineMode: 'manual', airline: dataset\.air/, 'a choice writes both mode and airline');
+  assert.match(settings, /airlineMode: 'auto', airline: ''/, 'and automatic detection can be restored');
 });
 
 test('EFB weather: statute-mile visibility is not shown as 0 m', async () => {
@@ -552,7 +551,7 @@ test('the Airport page reads procedures under the keys the navigation data uses'
   const keys = Object.keys(sample.procedures).sort();
   assert.deepEqual(keys, ['approach', 'sid', 'star']);
   const page = readFileSync(new URL('app/js/efb/airport.js', root), 'utf8');
-  assert.ok(page.includes(`const groups = ['sid', 'star', 'approach'];`), 'airport.js looks procedures up by the same keys');
+  for (const key of keys) assert.ok(page.includes(`['${key}', `), `airport.js looks ${key} up by the same key`);
 });
 
 test('opening the same app with a different query remounts it', () => {
@@ -566,28 +565,30 @@ test('the bag opens on a lock screen over its own wallpaper, and never between S
   const fs = await import('node:fs');
   const root = new URL('../', import.meta.url);
   const html = fs.readFileSync(new URL('app/efb.html', root), 'utf8');
-  // Line endings normalised: the repository may hold CRLF where these match LF.
   const shell = fs.readFileSync(new URL('app/js/efb.js', root), 'utf8').replace(/\r\n/g, '\n');
-  const css = fs.readFileSync(new URL('app/efb.css', root), 'utf8').replace(/\r\n/g, '\n');
+  const { WALLPAPER_AIRLINES } = await import('../app/js/efb/homewidgets.js');
   assert.match(html, /<div class="efb-lock" id="efb-lock" hidden role="dialog"/, 'the lock screen is part of the page');
   assert.match(html, /id="lk-time"/, 'with the time');
   assert.match(html, /id="lk-flight"/, 'and the flight');
-  assert.match(css, /body\.efb-locked \.efb-home\[hidden\] \{ display: flex; \}/, 'the deck wallpaper (and the airline mark) stays behind it');
-  assert.match(css, /body\.efb-locked \.home-stage/, 'while the apps are hidden');
-  assert.match(shell, /setupLock\(\);\n\s*setupHomeIndicator\(\);\n\s*setupHomeEdit\(\);\n\s*route\(\);/, 'it is set up before the first route');
+  assert.match(html, /<button[^>]*id="lk-open"/, 'a real button opens it, so a keyboard can too');
+  assert.match(shell, /setupLock\(\);[\s\S]*\n\s*route\(\);/, 'it is set up before the first route');
   assert.ok(shell.includes('from.origin === location.origin && /\\/(app|phone)(\\/|$)/.test(from.pathname)'), 'moving between Stratos pages skips it');
-  assert.match(shell, /end\(rise > height\(\) \* 0\.15 \|\| \(rise > 12 && speed > 0\.45\) \|\| Math\.abs\(rise\) < 8\);/, 'a swipe past 15%, a flick or a tap completes it');
-  assert.match(shell, /const drag = swipeUp\(lock, \{/, 'the lock follows the finger');
-  assert.match(css, /--ios-ease: cubic-bezier\(\.32, \.72, 0, 1\)/, 'and settles on the iOS curve');
-  assert.doesNotMatch(html, /Swipe up or tap to open/, 'no hint text under the home bar');
+  const files = fs.readdirSync(new URL('app/images/wallpapers/', root)).filter(name => name.endsWith('.webp'));
+  assert.deepEqual(files.sort(), [...WALLPAPER_AIRLINES, 'STRATOS'].map(name => `${name}.webp`).sort(), 'every airline offered has its picture, and no picture is left over');
+  assert.ok(fs.existsSync(new URL('app/images/wallpapers/logo/skin.webp', root)), 'the logo wallpapers have their aircraft skin');
+  assert.match(fs.readFileSync(new URL('app/sw.js', root), 'utf8'), /wallpapers\/logo\/skin\.webp/, 'which also works offline');
 });
 
-test('the deck has a home bar that swipes back to the Flight Deck', async () => {
+test('the home screen leads back to the Flight Deck', async () => {
   const fs = await import('node:fs');
-  const root = new URL('../', import.meta.url);
-  const html = fs.readFileSync(new URL('app/efb.html', root), 'utf8');
-  const shell = fs.readFileSync(new URL('app/js/efb.js', root), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(html, /<button class="home-indicator" id="home-indicator"/, 'the deck shows a home bar');
-  assert.match(shell, /setTimeout\(\(\) => \{ location\.href = 'index\.html'; \}, 400\);/, 'swiping it up returns to the Flight Deck');
-  assert.match(shell, /setupHomeIndicator\(\);\n\s*setupHomeEdit\(\);\n\s*route\(\);/, 'it is wired up at start');
+  const html = fs.readFileSync(new URL('../app/efb.html', import.meta.url), 'utf8');
+  assert.match(html, /href="index\.html"/);
+});
+
+test('a bundled runway length stays with its own runway', async () => {
+  const { airportRunways } = await import('../app/js/efb/common.js');
+  const { findAirport } = await import('../app/js/data/airports.js');
+  const rows = airportRunways(findAirport('KJFK')).map(row => [row.id, row.lengthFt]);
+  // 14,511 ft is 13R/31L; it was once shown against 04/22.
+  assert.deepEqual(rows, [['04/22', 12079], ['13/31', 14511]]);
 });

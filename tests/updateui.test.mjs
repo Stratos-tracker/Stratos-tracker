@@ -139,7 +139,7 @@ test('the update centre reports installed, published and checked state with real
   assert.match(text, /Update centre|Installed/);
   assert.match(text, /v2\.1\.14/);
   assert.match(text, /v2\.1\.15/);
-  assert.match(text, /from the last saved answer/);
+  assert.match(text, /Saved answer/);
   assert.equal(root.querySelectorAll('.su-release').length, 2, 'every published release can be inspected');
   assert.ok([...root.querySelectorAll('.su-release')].some(row => /Latest/.test(row.textContent)));
 

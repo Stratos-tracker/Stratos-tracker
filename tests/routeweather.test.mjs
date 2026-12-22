@@ -20,6 +20,11 @@ test('route weather: visibility tokens decode to statute miles', () => {
   assert.equal(parseVisibility(''), null);
 });
 
+test('route weather: CAVOK is 10 km or more in metres, like the stations that send it', () => {
+  assert.equal(parseMetar('EGLL 191750Z 27010KT CAVOK 18/09 Q1015').visibilityM, 9999);
+  assert.equal(parseMetar(VRB).visibilityM, null, 'a report in miles stays in miles');
+});
+
 test('route weather: flight category follows reported visibility and ceiling', () => {
   assert.equal(flightCategory({ visibilitySm: 10, ceilingFt: 25000 }), 'VFR');
   assert.equal(flightCategory({ visibilitySm: 5, ceilingFt: null }), 'MVFR');

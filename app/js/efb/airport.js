@@ -1,379 +1,213 @@
-/* EFB · Airport Information.
+/* EFB · Airports.
  *
- * Elevation, runways, frequencies, published procedures and ILS/localizer
- * facilities for one airport, from the bridge's OurAirports directory and the
- * simulator navigation data.
- * NOTAMs are the one thing Stratos cannot fetch from a verified free source, so
- * the card says exactly that and links to the official services instead of
- * inventing a notice.
+ * One airport's runways, frequencies, localizers and procedures beside its
+ * ground chart. Data comes from the bridge's OurAirports directory and the
+ * simulator's navigation data. NOTAMs have no free verified source, so the page
+ * links to the official services and says so.
  */
 
 import {
-  airportByCode, airportFrequencies, airportRunways, esc, fmtFt, searchAirports,
-  currentPlan, loadRoute, onLive,
+  airportByCode, airportFrequencies, airportRunways, esc, fmtNum, loadRoute, onLive,
 } from './common.js';
 import { defaultBridgeBase, isHostedPage } from '../bridge.js';
 import { GroundChart } from './groundchart.js';
+import { airportPicker, degrees, planAirports, readout, tabs } from './ui.js';
 
-function runwaySurface(row) {
-  if (!row.surface) return '—';
-  return row.surface;
-}
+const TABS = [['runways', 'Runways'], ['radio', 'Frequencies'], ['ils', 'ILS'], ['procedures', 'Procedures'], ['notams', 'NOTAMs']];
+const loading = text => `<div class="e-loading"><i></i>${text}</div>`;
 
 export async function mount(root, ctx) {
-  const plan = currentPlan();
-  const ofp = plan && plan.ofp;
-  const route = loadRoute();
-  const shortcuts = [
-    { role: 'Departure', code: ofp && ofp.origin && ofp.origin.icao },
-    { role: 'Destination', code: ofp && ofp.destination && ofp.destination.icao },
-    { role: 'Alternate', code: ofp && ofp.alternate && ofp.alternate.icao },
-  ].filter(item => item.code);
-
-  let icao = String(ctx.params.get('icao') || shortcuts[0]?.code || (route[0] && route[0].id) || '').toUpperCase();
+  const ofp = ctx.plan()?.ofp || null;
+  let icao = String(ctx.params.get('icao') || planAirports(ofp)[0]?.[1] || loadRoute()[0]?.id || '').toUpperCase();
+  let tab = 'runways';
   let airport = null;
-  let loading = false;
+  let busy = false;
   let error = '';
   let procedures = null;
   let proceduresError = '';
-  let proceduresBusy = false;
   let ils = null;
   let ilsError = '';
   let destroyed = false;
   let ground = null;
   let groundCode = '';
-  let lastTelemetry = null;
+  let telemetry = null;
 
-  root.innerHTML = `
-    <div class="e-row" style="margin-bottom:10px">
-      <div class="e-search" style="max-width:380px">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="5.6"/><path d="m15 15 4.4 4.4"/></svg>
-        <input class="e-input" id="apt-icao" placeholder="Airport ICAO or name" value="${esc(icao)}" autocomplete="off" spellcheck="false" aria-label="Search airports">
-        <div class="e-results" id="apt-results" hidden></div>
-      </div>
-      <button class="e-btn" type="button" data-load>Show airport</button>
-      <span class="e-spacer"></span>
-      <button class="e-btn small" type="button" data-charts>Charts ↗</button>
-    </div>
-    <div class="e-row" style="margin-bottom:12px" id="apt-shortcuts"></div>
-    <!-- Outside #apt-body so a procedures refresh never tears down the chart. -->
-    <div class="e-card" id="apt-ground-host" hidden></div>
-    <div id="apt-body"><div class="e-loading"><i></i>Loading the airport…</div></div>`;
+  // The chart sits outside the panel that is redrawn, so a tab never reloads it.
+  root.innerHTML = `<div id="ap-find"></div><div id="ap-head"></div>
+    <div class="ap-split"><section class="e-card ap-ground av" id="ap-ground" hidden></section><section class="e-card ap-data" id="ap-data"></section></div>`;
+  const head = root.querySelector('#ap-head');
+  const data = root.querySelector('#ap-data');
+  const host = root.querySelector('#ap-ground');
+  airportPicker(root.querySelector('#ap-find'), {
+    value: icao, ofp, onPick: code => { icao = code; load(); },
+    extra: '<button class="e-btn small" type="button" data-go="charts">Charts</button><button class="e-btn small" type="button" data-go="weather">Weather</button>',
+  });
 
-  const body = root.querySelector('#apt-body');
-  const shortcutsHost = root.querySelector('#apt-shortcuts');
+  const plannedRunway = () => (ofp?.origin?.icao === airport?.id ? ofp.origin.rwy : ofp?.destination?.icao === airport?.id ? ofp.destination.rwy : '') || '';
 
-  function renderShortcuts() {
-    const items = shortcuts.length ? shortcuts : airport ? [{ role: 'Selected', code: airport.id }] : [];
-    shortcutsHost.innerHTML = items.map(item => `<button class="e-btn small ${String(item.code).toUpperCase() === icao ? 'primary' : 'ghost'}" type="button" data-quick="${esc(item.code)}">${esc(item.role)} · ${esc(item.code)}</button>`).join('');
-    shortcutsHost.querySelectorAll('[data-quick]').forEach(button => {
-      button.addEventListener('click', () => {
-        icao = button.dataset.quick.toUpperCase();
-        root.querySelector('#apt-icao').value = icao;
-        load();
-      });
-    });
-  }
-
-  function planContext(code) {
-    if (!ofp) return '';
-    const isOrigin = ofp.origin && ofp.origin.icao === code;
-    const isDestination = ofp.destination && ofp.destination.icao === code;
-    const isAlternate = ofp.alternate && ofp.alternate.icao === code;
-    if (!isOrigin && !isDestination && !isAlternate) return '';
-    const bits = [];
-    if (isOrigin) {
-      bits.push(`Departure${ofp.origin.rwy ? ` · runway ${ofp.origin.rwy}` : ''}${ofp.origin.sid ? ` · SID ${ofp.origin.sid}` : ''}`);
-    }
-    if (isDestination) {
-      bits.push(`Destination${ofp.destination.rwy ? ` · runway ${ofp.destination.rwy}` : ''}${ofp.destination.star ? ` · STAR ${ofp.destination.star}` : ''}${ofp.destination.approach ? ` · ${ofp.destination.approach}` : ''}`);
-    }
-    if (isAlternate) bits.push('Alternate');
-    return `<div class="e-notice" style="margin-bottom:12px"><div><b>In your flight plan</b><br>${esc(bits.join(' · '))}</div></div>`;
-  }
-
-  function runwaysCard() {
+  function runwaysTab() {
     const runways = airportRunways(airport);
-    if (!runways.length) {
-      return `<div class="e-card"><h3>Runways</h3><div class="e-small e-muted">The airport directory has no runway dimensions for ${esc(icao)}. They are not estimated from the airport coordinate.</div></div>`;
-    }
-    return `<div class="e-card"><h3>Runways <em>${runways.some(r => r.verified) ? 'threshold data' : 'designators only'}</em></h3>
-      <table class="e-table">
-        <thead><tr><th>Runway</th><th class="num">Length</th><th class="num">Width</th><th class="num">Heading</th><th>Surface</th></tr></thead>
-        <tbody>${runways.map(row => `<tr>
-          <td>${esc(row.id)}</td>
-          <td class="num">${row.lengthFt ? `${row.lengthFt.toLocaleString('en-US')} ft` : '—'}</td>
-          <td class="num">${row.widthFt ? `${row.widthFt} ft` : '—'}</td>
-          <td class="num">${String(Math.round(row.heading) % 360 || 360).padStart(3, '0')}°</td>
-          <td>${esc(runwaySurface(row))}</td>
-        </tr>`).join('')}</tbody>
-      </table>
-      <div class="e-small e-faint" style="margin-top:8px">${runways.some(r => r.verified) ? 'OurAirports' : 'Headings from designators · OurAirports'}</div>
-    </div>`;
+    if (!runways.length) return `<p class="e-muted">The directory has no runways for ${esc(airport.id)}.</p>`;
+    const planned = plannedRunway();
+    return `<div class="scroll flush"><table class="e-table"><thead><tr><th>Runway</th><th class="num">Length</th><th class="num">Width</th><th class="num">Heading</th><th>Surface</th></tr></thead>
+      <tbody>${runways.map(row => `<tr class="${planned && String(row.id).split('/').includes(planned) ? 'is-active' : ''}">
+        <td><b>${esc(row.id)}</b></td>
+        <td class="num">${row.lengthFt ? `${fmtNum(row.lengthFt)} ft<br><span class="e-muted">${fmtNum(row.lengthFt * 0.3048)} m</span>` : '—'}</td>
+        <td class="num">${row.widthFt ? `${fmtNum(row.widthFt)} ft` : '—'}</td>
+        <td class="num">${row.heading != null ? degrees(row.heading) : '—'}</td><td>${esc(row.surface || '—')}</td></tr>`).join('')}</tbody></table></div>
+      <p class="e-hint gap">OurAirports. ${planned ? `Your plan uses runway ${esc(planned)}. ` : ''}Headings are from the runway numbers.</p>`;
   }
 
-  function frequenciesCard() {
-    const frequencies = airportFrequencies(airport);
-    return `<div class="e-card"><h3>Frequencies</h3>
-      ${frequencies.length
-        ? `<dl class="e-kv">${frequencies.map(item => `<dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd>`).join('')}</dl>
-           <div class="e-small e-faint" style="margin-top:8px">From the bridge airport database. Always confirm against the current AIP.</div>`
-        : `<div class="e-small e-muted">No frequencies listed for this airport.</div>`}
-    </div>`;
+  function radioTab() {
+    const list = airportFrequencies(airport);
+    return list.length
+      ? `<dl class="e-kv ap-radio">${list.map(item => `<dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd>`).join('')}</dl><p class="e-hint gap">OurAirports. Check against the chart.</p>`
+      : `<p class="e-muted">The directory has no frequencies for ${esc(airport.id)}.</p>`;
   }
 
-  function proceduresCard() {
-    // The bridge and the bundled dataset key procedures in lower case.
-    const groups = ['sid', 'star', 'approach'];
-    return `<div class="e-card"><h3>Published procedures <span class="e-spacer"></span>${procedures && procedures.cycle ? `<span class="e-badge">${esc(procedures.cycle)}</span>` : ''}</h3>
-      ${proceduresBusy ? '<div class="e-loading"><i></i>Reading the navigation data…</div>' : ''}
-      ${!proceduresBusy && proceduresError ? `<div class="e-notice warn">${esc(proceduresError)}</div>` : ''}
-      ${procedures && procedures.ok ? groups.map(kind => {
-        const list = (procedures.procedures && procedures.procedures[kind]) || [];
-        if (!list.length) return '';
-        return `<div style="margin-bottom:10px"><div class="e-label">${kind.toUpperCase()}</div>
-          <div class="e-row" style="margin-top:5px">${list.slice(0, 28).map(row => `<span class="e-badge">${esc(row.id)}</span>`).join('')}${list.length > 28 ? `<span class="e-badge">+${list.length - 28}</span>` : ''}</div></div>`;
-      }).join('') || '<div class="e-small e-muted">The navigation data holds no procedures for this airport.</div>' : ''}
-      <div class="e-small e-faint">${procedures && procedures.source ? `Source: ${esc(procedures.source)}${procedures.cycle ? ` · cycle ${esc(procedures.cycle)}` : ''}` : 'Published procedures load from the simulator navigation data when the bridge is running on this PC.'}</div>
-    </div>`;
+  function ilsTab() {
+    if (ilsError) return `<p class="e-muted">${esc(ilsError)}</p>`;
+    if (!ils) return loading('Reading the localizers…');
+    const rows = Array.isArray(ils.ils) ? ils.ils : [];
+    if (!ils.simulatorNavData) return '<p class="e-muted">ILS data is read from X-Plane 11 or 12 on this PC, and none was found.</p>';
+    if (!rows.length) return `<p class="e-muted">The simulator has no ILS or localizer at ${esc(airport.id)}.</p>`;
+    const planned = plannedRunway().toUpperCase();
+    return `<div class="scroll flush"><table class="e-table"><thead><tr><th>Runway</th><th>Type</th><th>Ident</th><th class="num">Frequency</th><th class="num">Course</th><th class="num">Glide</th><th>DME</th></tr></thead>
+      <tbody>${rows.map(row => `<tr class="${row.runway === planned ? 'is-active' : ''}"><td><b>${esc(row.runway)}</b></td><td>${esc(String(row.type).replace(/^ILS CAT /, 'CAT '))}</td><td><b>${esc(row.ident)}</b></td>
+        <td class="num">${esc(Number(row.freqMHz).toFixed(2))}</td><td class="num">${row.courseMag != null ? `${degrees(row.courseMag)}M` : `${degrees(row.courseTrue)}T`}</td>
+        <td class="num">${row.glideSlopeDeg != null ? `${Number(row.glideSlopeDeg).toFixed(2)}°` : 'None'}</td><td>${row.dme ? 'Yes' : ''}</td></tr>`).join('')}</tbody></table></div>
+      <p class="e-hint gap">${esc(ils.source || 'Simulator navigation data')}${ils.cycle ? `, cycle ${esc(ils.cycle)}` : ''}</p>`;
   }
 
-  function ilsCard() {
-    const planned = String(planRunway() || '').toUpperCase();
-    const rows = ils && Array.isArray(ils.ils) ? ils.ils : [];
-    let content;
-    if (ilsError) content = `<div class="e-notice warn"><div>${esc(ilsError)}</div></div>`;
-    else if (!ils) content = '<div class="e-loading"><i></i>Reading the localizers…</div>';
-    else if (!ils.simulatorNavData) content = '<div class="e-small e-muted">No X-Plane nav data on this PC · ILS needs X-Plane 11 or 12</div>';
-    else if (!rows.length) content = `<div class="e-small e-muted">The navigation data lists no ILS or localizer at ${esc(icao)}.</div>`;
-    else content = `<table class="e-table"><thead><tr><th>Rwy</th><th>Type</th><th>Ident</th><th>Freq</th><th>Course</th><th>GS</th><th>DME</th></tr></thead><tbody>
-        ${rows.map(row => `<tr${row.runway === planned ? ' style="background:rgba(229,138,224,.10)"' : ''}>
-          <td><b>${esc(row.runway)}</b>${row.runway === planned ? ' <span class="e-badge accent">plan</span>' : ''}</td>
-          <td>${esc(String(row.type).replace(/^ILS CAT /, 'CAT '))}</td><td><b>${esc(row.ident)}</b></td>
-          <td>${esc(Number(row.freqMHz).toFixed(2))}</td>
-          <td>${row.courseMag != null ? `${esc(String(row.courseMag).padStart(3, '0'))}°M <span class="e-faint">${esc(String(Math.round(row.courseTrue) % 360 || 360).padStart(3, '0'))}°T</span>` : `${esc(String(Math.round(row.courseTrue) % 360 || 360).padStart(3, '0'))}°T`}</td>
-          <td>${row.glideSlopeDeg != null ? `${esc(Number(row.glideSlopeDeg).toFixed(2))}°` : '<span class="e-faint">none</span>'}</td>
-          <td>${row.dme ? 'Yes' : '—'}</td></tr>`).join('')}
-      </tbody></table>`;
-    return `<div class="e-card"><h3>ILS and localizers <span class="e-spacer"></span>${ils && ils.cycle ? `<span class="e-badge">${esc(ils.cycle)}</span>` : ''}</h3>
-      ${content}
-      <div class="e-small e-faint" style="margin-top:8px">${ils && ils.source ? `Source: ${esc(ils.source)}${ils.cycle ? ` · cycle ${esc(ils.cycle)}` : ''}. ` : ''}Confirm against the approach chart</div>
-    </div>`;
+  function proceduresTab() {
+    if (proceduresError) return `<p class="e-muted">${esc(proceduresError)}</p>`;
+    if (!procedures) return loading('Reading the navigation data…');
+    const lists = [['sid', 'Departures (SID)'], ['star', 'Arrivals (STAR)'], ['approach', 'Approaches']]
+      .map(([kind, name]) => [name, procedures.procedures?.[kind] || []]).filter(([, list]) => list.length);
+    if (!lists.length) return `<p class="e-muted">The navigation data has no procedures for ${esc(airport.id)}.</p>`;
+    return `${lists.map(([name, list]) => `<h4 class="ap-h">${name} <span class="e-muted">${list.length}</span></h4><div class="ap-procs">${list.map(row => `<span>${esc(row.id)}</span>`).join('')}</div>`).join('')}
+      <p class="e-hint gap">${esc(procedures.source || 'Navigation data')}${procedures.cycle ? `, cycle ${esc(procedures.cycle)}` : ''}</p>`;
   }
 
-  function notamCard() {
-    return `<div class="e-card"><h3>NOTAMs</h3>
-      <div class="e-notice warn"><div><b>NOTAMs not available</b><br>Check the official AIS before flight.</div></div>
-      <div class="e-row" style="margin-top:10px">
-        <a class="e-btn small" href="https://www.faa.gov/air_traffic/flight_info/aeronav/notams/" target="_blank" rel="noopener">FAA NOTAM search ↗</a>
-        <a class="e-btn small" href="https://www.eurocontrol.int/" target="_blank" rel="noopener">Eurocontrol AIS ↗</a>
-        <a class="e-btn small" href="https://aim-suisse.ch/" target="_blank" rel="noopener">AIS providers ↗</a>
-      </div>
-      <div class="e-small e-faint" style="margin-top:8px">Use the official AIS for your departure, destination and alternate. Aviation weather is in the Weather app.</div>
-    </div>`;
-  }
-
-  function planRunway() {
-    if (!ofp || !airport) return '';
-    if (ofp.origin && ofp.origin.icao === airport.id) return ofp.origin.rwy || '';
-    if (ofp.destination && ofp.destination.icao === airport.id) return ofp.destination.rwy || '';
-    return '';
-  }
-
-  function ensureGround() {
-    const host = root.querySelector('#apt-ground-host');
-    if (!host) return;
-    if (!airport) {
-      host.hidden = true;
-      if (ground) { ground.destroy(); ground = null; groundCode = ''; }
-      return;
-    }
-    host.hidden = false;
-    if (ground && groundCode === airport.id) return;
-    if (ground) { ground.destroy(); ground = null; }
-    groundCode = airport.id;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--efb-accent').trim() || '#e58ae0';
-    ground = new GroundChart(host, { airport, runway: planRunway(), accent });
-    if (lastTelemetry) ground.setPosition(lastTelemetry);
-  }
+  const notamsTab = () => `<div class="e-notice warn"><div><b>Stratos has no NOTAMs.</b> There is no free verified source, so read them at the official service.</div></div>
+    <div class="e-row gap"><a class="e-btn small" href="https://notams.aim.faa.gov/notamSearch/" target="_blank" rel="noopener">FAA NOTAM Search</a><a class="e-btn small" href="https://www.ead.eurocontrol.int/" target="_blank" rel="noopener">Eurocontrol EAD</a></div>`;
 
   function render() {
     if (destroyed) return;
-    if (loading) {
-      const host = root.querySelector('#apt-ground-host');
-      if (host) host.hidden = true;
-      if (ground) { ground.destroy(); ground = null; groundCode = ''; }
-      body.innerHTML = '<div class="e-loading"><i></i>Loading the airport…</div>';
-      return;
-    }
-    if (error) {
-      body.innerHTML = `<div class="e-notice bad"><div><b>${esc(icao)}</b><br>${esc(error)}</div></div>
-        <div class="e-row" style="margin-top:10px"><button class="e-btn" type="button" data-retry>Retry</button></div>`;
-      body.querySelector('[data-retry]')?.addEventListener('click', () => load());
-      ensureGround();
-      return;
-    }
+    data.hidden = false;
+    if (busy) { head.innerHTML = ''; data.innerHTML = loading('Loading the airport…'); showGround(); return; }
     if (!airport) {
-      ensureGround();
-      body.innerHTML = `<div class="e-empty"><b>Search for an airport</b><p>Open Stratos on your PC to search every airport.</p></div>`;
+      head.innerHTML = '';
+      data.innerHTML = error ? `<div class="e-notice bad"><div>${esc(error)}</div></div>` : '<div class="e-empty"><b>Choose an airport</b><p>Type its ICAO code or name above.</p></div>';
+      showGround();
       return;
     }
     ctx.setSubtitle(airport.name || airport.id);
-    const elevation = Number(airport.elev);
-    body.innerHTML = `
-      ${planContext(airport.id)}
-      <div class="e-card" style="margin-bottom:12px">
-        <div class="e-row" style="align-items:flex-start">
-          <div>
-            <div class="e-hero"><b>${esc(airport.id)}</b><span>${esc(airport.name || '')}</span></div>
-            <div class="e-small e-muted" style="margin-top:3px">${Number.isFinite(Number(airport.lat)) ? `${Number(airport.lat).toFixed(4)}, ${Number(airport.lon).toFixed(4)}` : 'Position unknown'}${airport.source ? ` · ${esc(airport.source === 'bridge' ? 'bridge airport database' : airport.source)}` : ''}</div>
-          </div>
-          <span class="e-spacer"></span>
-          <div style="text-align:right">
-            <div class="e-label">Elevation</div>
-            <div class="e-big">${Number.isFinite(elevation) ? `${elevation.toLocaleString('en-US')}<small class="e-small e-faint"> ft</small>` : '—'}</div>
-          </div>
-        </div>
-      </div>
-      <div class="e-grid two" style="margin-bottom:12px">${runwaysCard()}${frequenciesCard()}</div>
-      <div style="margin-bottom:12px">${proceduresCard()}</div>
-      <div style="margin-bottom:12px">${ilsCard()}</div>
-      ${notamCard()}
-      <div class="e-small e-faint" style="margin:14px 2px 0">OurAirports · simulator CIFP · not for real-world navigation</div>`;
-    // The chart host lives outside this markup, so it survives a re-render.
-    ensureGround();
+    const longest = Math.max(0, ...airportRunways(airport).map(row => row.lengthFt || 0));
+    const role = planAirports(ofp).find(([, code]) => code === airport.id)?.[0];
+    const plan = role === 'Dep' ? ['Departure', [ofp.origin.rwy && `Runway ${ofp.origin.rwy}`, ofp.origin.sid].filter(Boolean).join(', ')] : role === 'Arr' ? ['Arrival', [ofp.destination.rwy && `Runway ${ofp.destination.rwy}`, ofp.destination.star].filter(Boolean).join(', ')] : role ? ['Alternate', ''] : null;
+    head.innerHTML = `<div class="ro ap-strip">
+      <div><span>${esc(airport.name || '')}</span><b>${esc(airport.id)}</b></div>
+      ${readout('Elevation', Number.isFinite(Number(airport.elev)) ? `${fmtNum(airport.elev)} <small>ft</small>` : '—')}
+      ${readout('Longest runway', longest ? `${fmtNum(longest)} <small>ft</small>` : '—')}
+      ${readout('Position', Number.isFinite(Number(airport.lat)) ? `${Math.abs(airport.lat).toFixed(3)}${airport.lat < 0 ? 'S' : 'N'} ${Math.abs(airport.lon).toFixed(3)}${airport.lon < 0 ? 'W' : 'E'}` : '—')}
+      ${plan ? readout(plan[0], esc(plan[1] || 'In your plan')) : ''}</div>`;
+    const pages = { runways: runwaysTab, radio: radioTab, ils: ilsTab, procedures: proceduresTab, notams: notamsTab };
+    data.innerHTML = `${tabs(TABS, tab, `${airport.id} data`)}${pages[tab]()}`;
+    showGround();
+  }
+
+  function showGround() {
+    const wanted = !busy && airport ? airport.id : '';
+    host.hidden = !wanted;
+    if (groundCode === wanted) return;
+    ground?.destroy();
+    groundCode = wanted;
+    ground = wanted ? new GroundChart(host, { airport, runway: plannedRunway(), accent: '#ee86e6' }) : null;
+    if (ground && telemetry) ground.setPosition(telemetry);
   }
 
   async function loadProcedures(code) {
     procedures = null;
     proceduresError = '';
-    proceduresBusy = true;
-    render();
-    // The simulator's own data through the bridge first; without the bridge (or
-    // with no simulator data on it), the FAA CIFP dataset Stratos ships (US airports).
+    let answer = null;
+    let problem = '';
+    // The simulator's own data through the bridge first; without it, the FAA
+    // dataset Stratos ships (US airports).
     let fallback = isHostedPage();
     if (!fallback) {
       try {
         const response = await fetch(`${defaultBridgeBase().replace(/\/+$/, '')}/procedures.json?airport=${encodeURIComponent(code)}`, { credentials: 'include', cache: 'no-store' });
         const payload = await response.json().catch(() => ({}));
-        if (response.ok) procedures = payload;
+        if (response.ok) answer = payload;
         else if (response.status === 503) fallback = true;
-        else proceduresError = payload.error || `The navigation data answered ${response.status}.`;
-      } catch (_) {
-        fallback = true;
-      }
+        else problem = payload.error || `The navigation data answered ${response.status}.`;
+      } catch (_) { fallback = true; }
     }
     if (fallback) {
       try {
         const response = await fetch(`/api/procedures?airport=${encodeURIComponent(code)}`, { cache: 'no-store' });
         const payload = await response.json().catch(() => ({}));
-        if (response.ok && payload.ok) procedures = payload;
-        else proceduresError = `Bridge offline · ${payload.error || 'no bundled procedures for this airport'}`.trim();
-      } catch (_) {
-        proceduresError = 'Bridge offline · procedures unavailable';
-      }
+        if (response.ok && payload.ok) answer = payload;
+        else problem = 'Start Stratos on your PC to read procedures from the simulator. Without it, only airports in the United States are covered.';
+      } catch (_) { problem = 'Procedures need Stratos running on your PC, or an internet connection.'; }
     }
-    if (destroyed || code !== (airport && airport.id)) return;
-    proceduresBusy = false;
+    if (destroyed || code !== airport?.id) return;
+    procedures = answer;
+    proceduresError = problem;
     render();
   }
 
   async function loadIls(code) {
     ils = null;
     ilsError = '';
-    if (isHostedPage()) {
-      ilsError = 'ILS facilities are read from the simulator navigation data, through the bridge on the PC running the simulator.';
-      render();
-      return;
-    }
+    const needsPc = 'ILS data is read from the simulator. Start Stratos on the PC that runs it.';
+    if (isHostedPage()) { ilsError = needsPc; return; }
     try {
       const response = await fetch(`${defaultBridgeBase().replace(/\/+$/, '')}/navdata/ils?icao=${encodeURIComponent(code)}`, { credentials: 'include', cache: 'no-store' });
       const payload = await response.json().catch(() => ({}));
-      if (destroyed || code !== (airport && airport.id)) return;
-      if (!response.ok) ilsError = payload.error || `The navigation data answered ${response.status}.`;
-      else ils = payload;
-    } catch (_) {
-      if (destroyed) return;
-      ilsError = 'Bridge offline · start the Stratos bridge for ILS data';
-    }
-    render();
+      if (destroyed || code !== airport?.id) return;
+      if (response.ok) ils = payload; else ilsError = payload.error || `The navigation data answered ${response.status}.`;
+    } catch (_) { ilsError = needsPc; }
+    if (code === airport?.id) render();
   }
 
   async function load() {
-    icao = String(icao || '').trim().toUpperCase();
-    if (!icao) { error = 'Enter an airport ICAO code.'; render(); return; }
-    loading = true;
+    if (!icao) { render(); return; }
+    const wanted = icao;
+    busy = true;
     error = '';
     airport = null;
     render();
-    try {
-      airport = await airportByCode(icao);
-    } catch (lookupError) {
-      airport = null;
-      error = lookupError.message;
-    }
-    if (destroyed) return;
-    loading = false;
-    if (!airport) {
-      error = `No airport matches “${icao}”. Check the code, or search by name.`;
-      render();
-      return;
-    }
+    const found = await airportByCode(wanted).catch(problem => { error = problem.message; return null; });
+    if (destroyed || wanted !== icao) return;
+    busy = false;
+    airport = found;
+    if (!found && !error) error = `No airport matches ${wanted}. Check the code, or search by name.`;
+    if (found) { loadProcedures(found.id); loadIls(found.id); }
     render();
-    loadProcedures(airport.id);
-    loadIls(airport.id);
   }
 
-  /* search */
-  const input = root.querySelector('#apt-icao');
-  const results = root.querySelector('#apt-results');
-  let timer = null;
-  let rows = [];
-  input.addEventListener('input', () => {
-    const term = input.value.trim();
-    clearTimeout(timer);
-    if (!term) { results.hidden = true; return; }
-    timer = setTimeout(async () => {
-      rows = await searchAirports(term, 8);
-      if (destroyed) return;
-      results.hidden = false;
-      results.innerHTML = rows.length
-        ? rows.map(row => `<button type="button" data-pick="${esc(row.id)}"><b>${esc(row.id)}</b><span>${esc(row.name || '')}</span></button>`).join('')
-        : '<div class="e-empty-small">No airports match.</div>';
-      results.querySelectorAll('[data-pick]').forEach(button => {
-        button.addEventListener('click', () => {
-          input.value = button.dataset.pick;
-          icao = button.dataset.pick;
-          results.hidden = true;
-          load();
-        });
-      });
-    }, 180);
-  });
-  input.addEventListener('keydown', event => {
-    if (event.key === 'Enter') { results.hidden = true; icao = input.value.trim().toUpperCase(); load(); }
-    if (event.key === 'Escape') results.hidden = true;
-  });
-  input.addEventListener('blur', () => setTimeout(() => { results.hidden = true; }, 160));
-  root.querySelector('[data-load]').addEventListener('click', () => { icao = input.value.trim().toUpperCase(); load(); });
-  root.querySelector('[data-charts]').addEventListener('click', () => ctx.go('charts', { icao }));
-
-  const offLive = onLive(next => {
-    const telemetry = next && next.telemetry;
-    if (!telemetry) return;
-    lastTelemetry = telemetry;
+  function onClick(event) {
+    const key = event.target.closest('[data-tab], [data-go]');
+    if (!key) return;
+    if (key.dataset.go) ctx.go(key.dataset.go, { icao });
+    else { tab = key.dataset.tab; render(); }
+  }
+  root.addEventListener('click', onClick);
+  const offLive = onLive(({ snapshot }) => {
+    if (!snapshot?.telemetry) return;
+    telemetry = snapshot.telemetry;
     ground?.setPosition(telemetry);
   });
-
-  renderShortcuts();
-  if (icao) load();
-  else render();
+  load();
 
   return {
     destroy() {
       destroyed = true;
+      root.removeEventListener('click', onClick);
       offLive();
-      if (ground) { ground.destroy(); ground = null; }
+      ground?.destroy();
     },
   };
 }

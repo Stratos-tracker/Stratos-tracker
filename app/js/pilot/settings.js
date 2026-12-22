@@ -6,12 +6,56 @@ import {
   relayDevices, revokeRelayDevice, defaultBridgeBase, isHostedPage,
   newPairing, pairingStatus, revokePairing, forgetPairedPhone,
 } from '../bridge.js';
-import { esc, fmtDateTime, relTime, toast, pickFile, currentTheme, setTheme, tag } from '../ui.js';
+import { esc, fmtDateTime, relTime, toast, pickFile, currentTheme, setTheme } from '../ui.js';
 import { APP_VERSION } from '../lib/version.js';
 import { mountUpdateCenter } from '../update-ui.js';
 import { loadSimbriefId, saveSimbriefId, clearSimbriefId, validateSimbriefId } from '../lib/simbrief.js';
 import { DEFAULT_MAP_SETTINGS, readMapSettings, writeMapSettings } from '../lib/mapsettings.js';
 import { savedToken, savedUser, logout } from '../account/api.js';
+import { PLANE } from '../efb/icons.js';
+
+/* The sections in list order; `gap` starts a new group. */
+const SECTIONS = [
+  { id: 'account', label: 'Account', icon: '<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/>' },
+  { id: 'appearance', label: 'Appearance', gap: true, icon: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 8h6.500M12 12h8.500M12 16h6.500"/>' },
+  { id: 'map', label: 'Map', icon: '<path d="m9 4-6 2.200v14L9 18l6 2.500 6-2.200V4l-6 2.500z"/><path d="M9 4v14M15 6.500v14"/>' },
+  { id: 'simulator', label: 'Simulator', gap: true, icon: '<path d="M3 4.500h18v11.500H3zM8.500 20h7M12 16v4"/>' },
+  { id: 'phone', label: 'Phone access', icon: '<rect x="7" y="2.500" width="10" height="19" rx="2.200"/><path d="M10.500 18.500h3"/>' },
+  { id: 'planning', label: 'Flight planning', icon: '<circle cx="5.500" cy="18.500" r="2.500"/><circle cx="18.500" cy="5.500" r="2.500"/><path d="M8 18.500h7a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h7"/>' },
+  { id: 'data', label: 'Data', gap: true, icon: '<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>' },
+  { id: 'updates', label: 'Updates', icon: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v4h-4"/>' },
+  { id: 'about', label: 'About', icon: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.2"/>' },
+];
+
+const lineIcon = paths => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+/** One setting: what it is on the left, its control on the right. `target` ties the label to the control. */
+const row = (title, help = '', control = '', target = '', kind = '') => `<div class="set-row ${kind}"><div class="set-text">${target ? `<label for="${target}">${title}</label>` : `<b>${title}</b>`}${help ? `<span>${help}</span>` : ''}</div>${control ? `<div class="set-ctl">${control}</div>` : ''}</div>`;
+
+const facts = pairs => `<dl class="set-facts">${pairs.filter(Boolean).map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+
+/** A small piece of the map in one theme, with that theme's colours from tokens.css. */
+const themePicture = theme => {
+  const [sea, land, coast, panel, text] = theme === 'day' ? ['#e7ecf2', '#f2f5f8', '#a9b8c7', '#f7f9fb', '#16222e'] : ['#0c141c', '#131d27', '#33444f', '#1b2833', '#eef2f5'];
+  return `<svg viewBox="0 0 160 96" aria-hidden="true"><path fill="${sea}" d="M0 0h160v96H0z"/><path fill="${land}" stroke="${coast}" d="M70-2c-8 14 6 22 0 34s-22 10-20 26 14 18 12 42h100V-2z"/>
+    <path fill="none" stroke="#c04cc0" stroke-width="2" d="M56 74 104 50l64-18"/><path fill="#e040fb" d="M0-6 4.500 5 0 2.500-4.500 5z" transform="translate(58 73) rotate(63)"/>
+    <path fill="${panel}" stroke="${coast}" stroke-width=".6" d="M8 10h36v52H8z"/><path stroke="${text}" stroke-width="2.500" d="M13 18h18"/><path stroke="${text}" stroke-opacity=".4" stroke-width="2" d="M13 27h26M13 34h22M13 41h26"/></svg>`;
+};
+
+/** Your aircraft as the Flight Deck draws it: the same sizes, edge and trail colours. */
+const mapPicture = ({ color, size, halo, trail, trailWidth, icon }) => {
+  const flown = 'M-20 192C90 176 150 147 270 118';
+  const s = 11 * size;
+  const symbol = icon === 'aircraft'
+    ? `<path d="${PLANE}" transform="scale(${(42 * size / 44).toFixed(3)})" stroke-width="${(3 / (42 * size / 44)).toFixed(2)}"/>`
+    : `<path d="M0 ${-1.25 * s}L${0.95 * s} ${s}L0 ${0.5 * s}L${-0.95 * s} ${s}Z" stroke-width="3"/>`;
+  return `<path class="land" d="M-10-10h250c-14 26 22 44 6 70s-60 20-74 48-60 30-84 26-60 10-98 2zM420 210c4-30 40-34 52-58s50-22 66-46 60-34 112-30v140z"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      ${trail ? `<path stroke="#1b0a2a" stroke-width="${7 * trailWidth}" d="${flown}"/><path stroke="#6d28d9" stroke-width="${4 * trailWidth}" d="${flown}"/>` : ''}
+      <path stroke="#c04cc0" stroke-width="3" d="M270 118 410 84"/><path stroke="#f59e0b" stroke-width="3" d="m410 84 92 14"/><path stroke="#f472b6" stroke-width="3" d="m502 98 58 34"/></g>
+    <circle class="point" cx="410" cy="84" r="4.500"/><circle class="point" cx="502" cy="98" r="4.500"/><path class="runway" d="m560 132 24 14"/>
+    <g transform="translate(270 118) rotate(76.400)" fill="${color}" stroke="#1b0a2a" stroke-linejoin="round" paint-order="stroke">${symbol}${halo ? `<circle r="${19 + 6 * size}" fill="none" stroke="${color}" stroke-width="1.500" opacity=".32"/>` : ''}</g>`;
+};
 
 export async function mount(root, ctx) {
   let mode = (await getSetting('resourceMode', detectResourceMode()).catch(() => detectResourceMode())) || 'normal';
@@ -22,7 +66,8 @@ export async function mount(root, ctx) {
   let busy = false;
   let relayUrl = 'https://';
   let account = { token: savedToken(), user: savedUser() };
-  let message = '';
+  let note = null;   // { at: section, text, bad }: the last answer to something pressed there
+  let open = ctx.params?.get('panel') || '';
   let desktopStatus = null;
   let diagnostics = null;
   let pairing = null;
@@ -40,16 +85,14 @@ export async function mount(root, ctx) {
   let simbriefMessage = null;
   let mapSettings = readMapSettings(localStorage);
 
-  async function refreshBridge() {
+  async function refreshBridge({ quiet = false } = {}) {
     busy = true;
     render();
     try {
       health = await bridgeHealth(defaultBridgeBase(), 3500);
-      message = 'Bridge status refreshed.';
     } catch (error) {
-      message = error.name === 'BridgeAuthError'
-        ? 'The bridge is running but this browser is not unlocked. Open the bridge URL and enter its access token.'
-        : `Bridge not reachable: ${error.message}`;
+      if (error.name === 'BridgeAuthError') note = { at: 'simulator', bad: true, text: 'The bridge is running but this browser is not unlocked. Open the unlock page and enter the access token.' };
+      else if (!quiet) note = { at: 'simulator', bad: true, text: `Stratos on this PC did not answer: ${error.message}` };
       if (desktop) {
         try { desktopStatus = await desktop.getStatus(); } catch (_) { desktopStatus = null; }
       }
@@ -141,7 +184,8 @@ export async function mount(root, ctx) {
   }
 
   async function startPairing() {
-    if (!health) { message = 'Start the bridge before pairing a phone.'; render(); return; }
+    if (!health) { note = { at: 'phone', bad: true, text: 'Start Stratos on the PC before pairing a phone.' }; render(); return; }
+    note = null;
     try {
       pairing = await newPairing(defaultBridgeBase());
       pairingExpiresAt = Date.now() + (Number(pairing.ttlSeconds) || 120) * 1000;
@@ -150,264 +194,282 @@ export async function mount(root, ctx) {
       paintPairing();
       startPairTimers();
     } catch (error) {
-      message = error.name === 'BridgeAuthError'
-        ? 'The pairing action must be started from the PC, through the desktop app or the bridge address.'
-        : `Could not create a pairing code: ${error.message}`;
+      note = { at: 'phone', bad: true, text: error.name === 'BridgeAuthError'
+        ? 'Start pairing on the PC, in the desktop app or at the bridge address.'
+        : `Could not create a pairing code: ${error.message}` };
       render();
     }
   }
 
   async function doPair() {
-    if (isHostedPage()) { message = 'Relay pairing must be started from the Stratos desktop app on your PC. Open this page from the desktop app or the bridge address.'; render(); return; }
+    if (isHostedPage()) { note = { at: 'phone', bad: true, text: 'Start relay pairing in the Stratos desktop app on your PC.' }; render(); return; }
     if (!relayUrl || !/^https?:\/\//.test(relayUrl)) { toast('Enter the relay URL, for example https://your-relay.onrender.com', 'bad'); return; }
     busy = true;
     render();
     try {
       const result = await pairRelay(relayUrl.replace(/\/+$/, ''), 'Stratos desktop');
-      message = `Pairing code ${result.code} — valid until ${new Date(result.expiresAt).toLocaleTimeString()}. Enter it in the phone dashboard.`;
+      note = { at: 'phone', text: `Pairing code ${result.code}. Enter it on the phone before ${new Date(result.expiresAt).toLocaleTimeString()}.` };
       toast('Pairing code generated.', 'good');
     } catch (error) {
-      message = `Pairing failed: ${error.message}`;
-      toast(message, 'bad');
+      note = { at: 'phone', bad: true, text: `Pairing failed: ${error.message}` };
+      toast(note.text, 'bad');
     }
     busy = false;
     await refreshRelay();
   }
 
-  function render() {
-    const sim = health && health.simulator;
-    const bridgeOk = !!health;
-    const modeInfo = RESOURCE_MODES[mode];
-    root.innerHTML = `
-      <div class="page-head">
-        <div><h1>Settings</h1><p>Everything here is stored on this device unless stated otherwise. An account is optional.</p></div>
-      </div>
+  /* ── The page ────────────────────────────────────────────────── */
+  const noteHtml = where => note?.at === where ? `<div class="notice ${note.bad ? 'bad' : ''}" role="status">${esc(note.text)}</div>` : '';
 
-      <div class="section-title"><h2>Stratos account</h2><span class="hint">Optional · keeps your logbook in step across devices</span></div>
-      <div class="grid grid-2">
-        <div class="card" style="grid-column:1/-1">
-          <div class="card-head"><h2>${account.user?.username ? esc(account.user.username) : 'Not signed in'}</h2><span class="spacer"></span>${account.user?.username ? tag('signed in', 'good') : tag('this device only', 'muted')}</div>
-          <p class="help">${account.user?.username
-            ? `Signed in${account.user.email ? ` as <b>${esc(account.user.email)}</b>` : ''}. Your logbook, aircraft and live flight follow you to every device you use.`
-            : 'Stratos works without an account: your logbook stays on this PC and the map, EFB and bridge are unchanged. Sign in to keep your logbook in step with your phone and tablet, and to watch your flight on them automatically.'}</p>
-          <div class="btn-row" style="margin-top:10px">
-            ${account.user?.username
-              ? '<a class="btn small" href="account.html">Manage account</a><button class="btn small ghost" id="account-signout">Sign out</button>'
-              : '<a class="btn primary small" href="auth.html?next=pilot.html%23settings">Sign in or create an account</a>'}
-          </div>
-        </div>
-      </div>
+  const panels = {
+    account() {
+      const user = account.user?.username ? account.user : null;
+      return `<p class="set-intro">Optional. Without an account, your logbook stays on this device.</p>
+        <div class="set-group">
+          ${user
+            ? row(esc(user.username), `${user.email ? `${esc(user.email)}. ` : ''}Your logbook, aircraft and live flight follow you to every device you sign in on.`, '<a class="btn" href="account.html">Manage account</a>')
+              + row('Sign out', 'This device keeps its logbook.', '<button class="btn" id="account-signout" type="button">Sign out</button>')
+            : row('Not signed in', 'Sign in to keep your logbook the same on your PC, phone and tablet, and to follow your flight on them.', '<a class="btn primary" href="auth.html?next=pilot.html%23settings">Sign in or create an account</a>')}
+        </div>`;
+    },
 
-      <div class="section-title"><h2>Appearance and performance</h2></div>
-      <div class="grid grid-2">
-        <div class="card">
-          <div class="card-head"><h2>Theme</h2></div>
-          <div class="segmented" role="group" aria-label="Theme">
-            <button data-theme="night" aria-pressed="${currentTheme() === 'night'}">Night</button>
-            <button data-theme="day" aria-pressed="${currentTheme() === 'day'}">Day</button>
+    appearance() {
+      return `<div class="set-group">
+          <h3 id="set-theme-h">Theme</h3>
+          <div class="set-themes" role="group" aria-labelledby="set-theme-h">
+            ${[['night', 'Night'], ['day', 'Day']].map(([key, name]) => `<button type="button" data-theme="${key}" aria-pressed="${currentTheme() === key}">${themePicture(key)}<span>${name}</span></button>`).join('')}
           </div>
-          <p class="help" style="margin-top:10px">The map, logbook and pilot pages share the theme stored in this browser.</p>
+          <p class="set-foot">Used by the map, the logbook and these pages. The EFB has its own.</p>
         </div>
-        <div class="card">
-          <div class="card-head"><h2>Resource profile</h2><span class="spacer"></span>${tag(modeInfo.name, 'accent')}</div>
-          <p class="small muted" style="margin-bottom:10px">Recording and logging are never reduced. Only display and polling rates change.</p>
-          <div class="stack">
-            ${Object.values(RESOURCE_MODES).map(profile => `<label class="row" style="align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid ${profile.key === mode ? 'var(--acc)' : 'var(--coast)'};border-radius:10px;cursor:pointer">
-              <input type="radio" name="resource-mode" value="${profile.key}" ${profile.key === mode ? 'checked' : ''} style="margin-top:4px">
-              <span><strong>${esc(profile.name)}</strong><br><span class="muted small">${esc(profile.description)}</span></span>
-            </label>`).join('')}
+        <div class="set-group">
+          <h3 id="set-mode-h">Resource profile</h3>
+          <div role="radiogroup" aria-labelledby="set-mode-h">
+            ${Object.values(RESOURCE_MODES).map(profile => `<label class="set-row is-tight"><span class="set-text"><b>${esc(profile.name)}</b><span>${esc(profile.description)}</span></span>
+              <input type="radio" name="resource-mode" value="${profile.key}" ${profile.key === mode ? 'checked' : ''}></label>`).join('')}
           </div>
-        </div>
-        <div class="card" style="grid-column:1/-1">
-          <div class="card-head"><h2>Own aircraft &amp; trail</h2><span class="spacer"></span><span class="tag" id="map-pref-tag">${mapSettings.halo ? 'halo on' : 'clean symbol'}</span></div>
-          <p class="help">These choices apply to the aircraft you are flying on the Flight Deck. Traffic keeps its own colours so it stays distinguishable.</p>
-          <div class="grid grid-2" style="gap:16px">
-            <div>
-              <div class="field"><label for="map-own-icon">Symbol</label>
-                <select id="map-own-icon" class="input"><option value="triangle"${mapSettings.icon === 'triangle' ? ' selected' : ''}>Triangle (EFB style)</option><option value="aircraft"${mapSettings.icon === 'aircraft' ? ' selected' : ''}>Aircraft icon</option></select>
-              </div>
-              <div class="field" style="margin-top:12px"><label for="map-own-color">Symbol colour</label>
-                <div class="row" style="gap:10px"><input type="color" id="map-own-color" value="${mapSettings.color}" style="width:48px;height:36px;padding:3px;background:var(--surface);border:1px solid var(--coast);border-radius:8px"><span class="mono small" id="map-own-color-value">${mapSettings.color.toUpperCase()}</span></div>
-              </div>
-              <div class="field" style="margin-top:12px"><label for="map-own-size">Symbol size <span class="mono" id="map-own-size-value">${mapSettings.size.toFixed(2)}×</span></label>
-                <input type="range" id="map-own-size" min="0.7" max="2" step="0.05" value="${mapSettings.size}" style="width:100%;accent-color:var(--acc)">
-              </div>
-            </div>
-            <div>
-              <label class="row" style="align-items:flex-start;gap:8px;padding:8px 0"><input type="checkbox" id="map-own-halo" ${mapSettings.halo ? 'checked' : ''} style="margin-top:3px"><span><strong>Range ring</strong><br><span class="muted small">Off by default. The aircraft symbol itself is already larger than traffic.</span></span></label>
-              <label class="row" style="align-items:flex-start;gap:8px;padding:8px 0"><input type="checkbox" id="map-own-trail" ${mapSettings.trail ? 'checked' : ''} style="margin-top:3px"><span><strong>Show own trail</strong><br><span class="muted small">The flown path stays on the map while the route ahead starts at the aircraft.</span></span></label>
-              <div class="field" style="margin-top:6px"><label for="map-own-trail-width">Trail width <span class="mono" id="map-own-trail-width-value">${mapSettings.trailWidth.toFixed(2)}×</span></label>
-                <input type="range" id="map-own-trail-width" min="0.5" max="2" step="0.05" value="${mapSettings.trailWidth}" style="width:100%;accent-color:var(--acc)">
-              </div>
-            </div>
-          </div>
-          <div class="btn-row" style="margin-top:8px"><button class="btn small ghost" id="map-own-reset">Reset aircraft map style</button></div>
-        </div>
-        <div class="card colour-board" style="grid-column:1/-1">
-          <div class="card-head"><h2>Map colours</h2></div>
-          <div class="swatches">
-            <div class="swatch"><i class="chip" style="background:#c04cc0"></i>Your route</div>
-            <div class="swatch"><i class="chip" style="background:#c084fc"></i>Departure (SID)</div>
-            <div class="swatch"><i class="chip" style="background:#f59e0b"></i>Arrival (STAR)</div>
-            <div class="swatch"><i class="chip" style="background:#f472b6"></i>Approach</div>
-            <div class="swatch"><i class="chip" style="background:#a78bfa"></i>Selected waypoint</div>
-          </div>
-        </div>
-      </div>
+          <p class="set-foot">Lower profiles only draw and refresh less often. Recording and your logbook are never reduced.</p>
+        </div>`;
+    },
 
-      <div class="section-title"><h2>Simulator</h2></div>
-      <div class="grid grid-main">
-        <div class="card">
-          <div class="card-head">
-            <h2>Connection</h2><span class="spacer"></span>
-            ${bridgeOk ? `<span class="status-inline"><i class="dot ${sim?.connected ? 'dot-connected' : 'dot-waiting'}"></i>${sim?.connected ? esc(sim.source || 'Simulator') : 'Waiting for simulator'}</span>` : '<span class="status-inline"><i class="dot dot-disconnected"></i>Not connected</span>'}
-          </div>
-          ${bridgeOk ? `<dl class="kv">
-            <dt>Bridge version</dt><dd>${esc(health.version)} · up ${Math.round(health.uptimeSeconds / 60)} min</dd>
-            <dt>Telemetry</dt><dd>${sim?.connected ? `${esc(sim.source)} · ${sim.ageSeconds != null ? `${sim.ageSeconds.toFixed(1)} s old` : 'live'}` : 'No simulator data yet'}</dd>
-            <dt>X-Plane UDP</dt><dd>${health.xplane?.ready ? `listening on ${health.ports.udp}` : esc(health.xplane?.error || 'not listening')}</dd>
-            <dt>SimConnect (MSFS, P3D, FSX)</dt><dd>${health.msfs?.available ? (health.msfs.connected ? `connected${health.msfs.sim ? ` to ${esc(health.msfs.sim)}` : ''}` : 'installed, waiting for a flight') : 'not installed (optional)'}</dd>
-            <dt>Airports</dt><dd>${health.airports ? `${health.airports.toLocaleString()} loaded` : 'still loading'}</dd>
-            <dt>FAA charts</dt><dd>${health.faaCharts ? `${health.faaCharts.toLocaleString()} airports` : 'not loaded'}</dd>
-            <dt>Bridge logbook</dt><dd>${health.logbook?.flights || 0} flights · ${health.logbook?.hours || 0} h</dd>
-            <dt>Data folder</dt><dd class="mono">${esc(health.dataDir)}</dd>
-            ${desktop ? `<dt>Desktop app</dt><dd>${esc(desktopStatus ? `${desktopStatus.state}${desktopStatus.owned ? ' · started by Stratos' : ''}` : 'available')}</dd>` : ''}
-          </dl>` : ''}
-          <div class="btn-row" style="margin-top:12px">
-            <button class="btn" id="refresh-bridge" ${busy ? 'disabled' : ''}>Refresh status</button>
-            <button class="btn" id="sync-logbook">Import bridge flights</button>
-            ${desktop ? '<button class="btn ghost" id="restart-bridge">Restart bridge</button><button class="btn ghost" id="bridge-diagnostics">Diagnostics</button>' : ''}
-            <a class="btn ghost" href="${esc(defaultBridgeBase())}" target="_blank" rel="noopener">Open bridge</a>
-          </div>
-          ${desktop && desktopStatus ? `<div class="notice ${desktopStatus.state === 'error' ? 'bad' : ''}" style="margin-top:10px"><div><strong>Desktop app:</strong> ${esc(desktopStatus.detail || desktopStatus.state)}</div></div>` : ''}
-          ${diagnostics ? `<details open style="margin-top:10px"><summary>Bridge diagnostics</summary><pre class="mono" style="max-height:260px;overflow:auto;white-space:pre-wrap;font-size:11px">${esc(diagnostics)}</pre></details>` : ''}
-          <p class="help" style="margin-top:12px">Open Stratos on the PC you fly on and start a flight. There is nothing to set up in the simulator.</p>
-          ${message ? `<div class="notice" style="margin-top:10px">${esc(message)}</div>` : ''}
+    map() {
+      const s = mapSettings;
+      return `<p class="set-intro">How your own aircraft looks on the Flight Deck. Other traffic keeps its own colours.</p>
+        <svg class="set-map" id="set-map-preview" viewBox="0 0 640 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Preview of your aircraft and trail on the map">${mapPicture(s)}</svg>
+        <div class="set-group">
+          <h3>Your aircraft</h3>
+          ${row('Symbol', '', `<select id="map-own-icon" class="input"><option value="triangle"${s.icon === 'triangle' ? ' selected' : ''}>Triangle</option><option value="aircraft"${s.icon === 'aircraft' ? ' selected' : ''}>Aircraft</option></select>`, 'map-own-icon')}
+          ${row('Colour', '', `<span class="set-num" id="map-own-color-value">${s.color.toUpperCase()}</span><input type="color" class="set-colour" id="map-own-color" value="${s.color}">`, 'map-own-color', 'is-tight')}
+          ${row('Size', '', `<input type="range" id="map-own-size" min="0.7" max="2" step="0.05" value="${s.size}"><span class="set-num" id="map-own-size-value">${s.size.toFixed(2)}×</span>`, 'map-own-size')}
+          ${row('Range ring', 'A thin circle around your aircraft.', `<input type="checkbox" role="switch" id="map-own-halo" ${s.halo ? 'checked' : ''}>`, 'map-own-halo', 'is-tight')}
         </div>
-
-        <div class="stack">
-          <div class="card">
-            <div class="card-head"><h2>Access token</h2></div>
-            <p class="help">Requests from this PC are trusted. Other devices on your network must enter the bridge token once. The token is stored in <code>${esc(health?.dataDir || 'the bridge data folder')}/bridge_token.txt</code> and printed when the bridge starts.</p>
-            <div class="btn-row" style="margin-top:10px"><a class="btn small" href="${esc(defaultBridgeBase())}" target="_blank" rel="noopener">Open unlock page</a></div>
-          </div>
+        <div class="set-group">
+          <h3>Trail</h3>
+          ${row('Show my trail', 'The path you have flown stays on the map.', `<input type="checkbox" role="switch" id="map-own-trail" ${s.trail ? 'checked' : ''}>`, 'map-own-trail', 'is-tight')}
+          ${row('Width', '', `<input type="range" id="map-own-trail-width" min="0.5" max="2" step="0.05" value="${s.trailWidth}"><span class="set-num" id="map-own-trail-width-value">${s.trailWidth.toFixed(2)}×</span>`, 'map-own-trail-width')}
+          ${row('Reset aircraft and trail', '', '<button class="btn" id="map-own-reset" type="button">Reset</button>', '', 'is-tight')}
         </div>
-      </div>
+        <div class="set-group">
+          <h3>Map colours</h3>
+          <ul class="set-key">${[['#c04cc0', 'Your route'], ['#c084fc', 'Departure (SID)'], ['#f59e0b', 'Arrival (STAR)'], ['#f472b6', 'Approach'], ['#a78bfa', 'Selected waypoint']].map(([colour, name]) => `<li><i style="background:${colour}"></i>${name}</li>`).join('')}</ul>
+        </div>`;
+    },
 
-      <div class="section-title"><h2>Phone access</h2></div>
-      <div class="grid grid-2">
-        <div class="card" id="phone-pairing" style="grid-column:1/-1">
-          <div class="card-head"><h2>Connect a phone on this network</h2><span class="spacer"></span>
-            ${pairedPhones().length
-              ? tag(`${pairedPhones().length} phone${pairedPhones().length === 1 ? '' : 's'}`, 'good', `Last paired ${new Date(pairingInfo.claimedAt || Math.max(...pairedPhones().map(phone => phone.pairedAt || 0))).toLocaleTimeString()}`)
-              : pairingInfo?.claimedAt ? tag(`last paired ${new Date(pairingInfo.claimedAt).toLocaleTimeString()}`, 'muted') : tag('not paired', 'muted')}</div>
-          <p class="help" style="margin-bottom:8px"><b>Nothing to scan.</b> Open Stratos on the phone and tap <b>Connect to Simulator</b>. The phone finds this PC at <code class="mono">${esc(pairingInfo?.hostName ? `http://${pairingInfo.hostName}:${health?.ports?.http || 8765}` : 'http://stratos.local:8765')}</code> and pairs itself.</p>
-          <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
-            ${pairingInfo?.autoPair ? tag('one-tap pairing on', 'good', 'A phone on this network can enroll itself') : tag('one-tap pairing off', 'muted')}
-            ${pairingInfo?.discovery?.running ? tag('discovery running', 'good', `Answering ${pairingInfo.discovery.name || 'stratos.local'}`) : tag('discovery unavailable', 'muted', pairingInfo?.discovery?.error || 'The LAN address still works')}
-            ${pairingInfo?.lanIp ? tag(`LAN ${pairingInfo.lanIp}`, 'muted') : ''}
-          </div>
-          <p class="help" style="margin-bottom:10px">If that does not work, use a six-digit code. It lasts two minutes, and the phone stays paired afterwards.</p>
+    simulator() {
+      const sim = health?.simulator;
+      const desktopText = desktopStatus ? `${desktopStatus.state}${desktopStatus.owned ? ', started by Stratos' : ''}` : 'available';
+      const status = !health
+        ? ['disconnected', 'Not connected', 'Open Stratos on the PC you fly on and start a flight.']
+        : sim?.connected
+          ? ['connected', `Connected to ${esc(sim.source || 'the simulator')}`, sim.ageSeconds != null ? `Last data ${sim.ageSeconds.toFixed(1)} s ago.` : 'Receiving live data.']
+          : ['waiting', 'Waiting for a simulator', 'Start a flight. There is nothing to set up in the simulator.'];
+      return `${noteHtml('simulator')}
+        <div class="set-group">
+          ${row(`<i class="dot dot-${status[0]}"></i>${status[1]}`, status[2], `<button class="btn" id="refresh-bridge" type="button" ${busy ? 'disabled' : ''}>${busy ? 'Checking…' : 'Check again'}</button>`)}
+          ${desktop && desktopStatus?.state === 'error' ? `<div class="notice bad">${esc(desktopStatus.detail || 'The desktop app reported an error.')}</div>` : ''}
+        </div>
+        ${health ? `<div class="set-group"><h3>Details</h3>${facts([
+          ['Bridge version', esc(health.version)],
+          ['Running for', `${Math.round(health.uptimeSeconds / 60)} min`],
+          ['X-Plane', health.xplane?.ready ? `Listening on UDP port ${health.ports.udp}` : esc(health.xplane?.error || 'Not listening')],
+          ['MSFS, P3D and FSX', health.msfs?.available ? (health.msfs.connected ? `Connected${health.msfs.sim ? ` to ${esc(health.msfs.sim)}` : ''}` : 'Ready, waiting for a flight') : 'SimConnect is not installed (optional)'],
+          ['Airports', health.airports ? `${health.airports.toLocaleString()} loaded` : 'Still loading'],
+          ['FAA charts', health.faaCharts ? `${health.faaCharts.toLocaleString()} airports` : 'Not loaded'],
+          ['Recorded here', `${health.logbook?.flights || 0} flights, ${health.logbook?.hours || 0} h`],
+          ['Data folder', `<span class="mono">${esc(health.dataDir)}</span>`],
+          desktop && ['Desktop app', esc(desktopText)],
+        ])}</div>` : ''}
+        ${health || desktop || note?.at === 'simulator' ? `<div class="set-group">
+          <h3>Maintenance</h3>
+          ${health ? row('Import recorded flights', 'Adds flights the bridge recorded to this logbook.', '<button class="btn" id="sync-logbook" type="button">Import</button>') : ''}
+          ${desktop ? row('Restart the bridge', 'If the simulator is running but nothing arrives.', '<button class="btn" id="restart-bridge" type="button">Restart</button>')
+            + row('Diagnostics', 'The technical report for when you ask for help. If it shows your access token, remove that before you send it.', '<button class="btn" id="bridge-diagnostics" type="button">Show</button>') : ''}
+          ${diagnostics ? `<pre class="set-log" tabindex="0" aria-label="Bridge diagnostics">${esc(diagnostics)}</pre>` : ''}
+          ${row('Unlock another device', `The PC itself is trusted. Any other device on your network enters the access token once. It is in <code>bridge_token.txt</code>, in the ${health ? 'data folder above' : 'bridge data folder on that PC'}.`, `<a class="btn" href="${esc(defaultBridgeBase())}" target="_blank" rel="noopener">Open unlock page</a>`)}
+        </div>` : ''}`;
+    },
+
+    phone() {
+      const phones = pairedPhones();
+      const address = pairingInfo?.hostName ? `http://${pairingInfo.hostName}:${health?.ports?.http || 8765}` : 'http://stratos.local:8765';
+      return `<p class="set-intro">Follow your flight on a phone or tablet on the same Wi-Fi as your PC.</p>
+        ${noteHtml('phone')}
+        <div class="set-group" id="phone-pairing">
+          <h3>Connect a phone</h3>
+          <ol class="set-steps">
+            <li>Open Stratos on the phone and go to <b>Live</b>.</li>
+            <li>Tap <b>Connect to Simulator</b>. The phone finds your PC and pairs by itself.</li>
+          </ol>
           ${pairing ? `<div class="pair-grid">
             <div class="pair-qr" id="pair-qr"></div>
             <div class="pair-detail">
               <div class="pair-code">${esc(pairing.code)}</div>
-              <p class="help">Or open <b class="mono">${esc(pairing.url)}</b> on the phone and enter this six-digit code.</p>
-              <p class="help" id="pair-countdown">Waiting for the phone…</p>
-              <div class="btn-row"><button class="btn small" id="pair-new">New code</button>
-                <button class="btn small ghost" id="pair-stop">Hide</button></div>
+              <p>Scan the picture, or open <b class="mono">${esc(pairing.url)}</b> on the phone and enter this code.</p>
+              <p id="pair-countdown" role="timer">Waiting for the phone…</p>
+              <div class="btn-row"><button class="btn" id="pair-new" type="button">New code</button><button class="btn ghost" id="pair-stop" type="button">Hide</button></div>
             </div>
-          </div>` : `<div class="btn-row"><button class="btn primary" id="pair-phone" ${health ? '' : 'disabled'}>Show pairing code</button>
-            ${pairedPhones().length || pairingInfo?.claimedAt ? `<button class="btn small ghost" id="pair-revoke">Forget all paired phones</button>` : ''}</div>`}
-          ${pairedPhones().length ? `<div class="list" style="margin-top:12px">${pairedPhones().map(phone => `<div class="list-item">
-            <div class="main"><div class="title">${esc(phone.label || 'Phone')}</div>
-              <div class="sub">paired ${esc(relTime(phone.pairedAt))} · this network</div></div>
-            <button class="btn small danger" data-forget-phone="${esc(phone.id)}">Forget</button>
-          </div>`).join('')}</div>` : '<p class="help" style="margin-top:10px">No phone is paired over this network yet. A paired phone reconnects on its own after a Wi-Fi change or a bridge restart.</p>'}
-          ${pairing && !pairing.lanEnabled ? `<div class="notice warn" style="margin-top:10px"><div><strong>The bridge is bound to this PC only.</strong><br>Start it with <code>STRATOS_HOST=0.0.0.0</code> (the desktop app does this by default) so the phone can reach it.</div></div>` : ''}
-          <p class="help" style="margin-top:8px">Only phones on your own network can pair. Never forward port 8765 on your router.</p>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>Your own relay (advanced)</h2><span class="spacer"></span>${relay?.configured ? tag('paired', 'good') : tag('not paired', 'muted')}</div>
-          <p class="help" style="margin-bottom:10px">For people who host their own relay server. Most pilots do not need this: signing in on both devices is enough.</p>
-          ${relay?.configured ? `<dl class="kv">
-            <dt>Relay</dt><dd class="mono">${esc(relay.url)}</dd>
-            <dt>Current code</dt><dd class="mono" style="font-size:16px;letter-spacing:.12em">${esc(relay.code || '—')}</dd>
-            <dt>Code expires</dt><dd>${relay.expiresAt ? esc(new Date(relay.expiresAt).toLocaleTimeString()) : '—'}</dd>
-            <dt>Last push</dt><dd>${relay.lastPushAt ? esc(relTime(relay.lastPushAt)) : 'not yet'}</dd>
-            <dt>Phones</dt><dd>${devices.length}</dd>
-          </dl>
-          ${relay.lastError ? `<div class="notice bad" style="margin-top:10px">${esc(relay.lastError)}</div>` : ''}
-          <div class="btn-row" style="margin-top:10px">
-            <button class="btn small" id="refresh-relay">Refresh</button>
-            <button class="btn small danger" id="unpair-relay">Disconnect relay</button>
-            <a class="btn small primary" href="live.html?relay=${encodeURIComponent(relay.url)}&code=${encodeURIComponent(relay.code || '')}">Open phone dashboard</a>
-          </div>` : `
-          <div class="field"><label for="relay-url">Relay URL</label>
-            <input class="input" id="relay-url" value="${esc(relayUrl)}" placeholder="https://your-relay.example.com"></div>
-          <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="pair-relay" ${bridgeOk ? '' : 'disabled'}>Generate pairing code</button>
-            <button class="btn small ghost" id="refresh-relay">Check status</button></div>
-          <p class="help" style="margin-top:8px">Deploy the small relay from <code>relay/server.mjs</code> (free tiers on Render/Fly work) and enter its HTTPS URL. Pairing codes expire after 5 minutes.</p>`}
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>Relay phones</h2><span class="spacer"></span><span class="tag">${devices.length}</span></div>
-          ${devices.length ? `<div class="list">${devices.map(device => `<div class="list-item">
-            <div class="main"><div class="title">${esc(device.label || 'Phone')}</div>
-              <div class="sub">paired ${esc(relTime(device.createdAt))} · expires ${esc(fmtDateTime(device.expiresAt))}</div></div>
-            <button class="btn small danger" data-revoke="${esc(device.id)}">Disconnect</button>
-          </div>`).join('')}</div>` : '<p class="muted small">No phone is paired through the relay.</p>'}
-          <p class="help" style="margin-top:10px">Relay phones use a separate read token issued by the relay. Disconnecting one revokes it immediately; “Disconnect relay” removes the whole relay session. Phones on the same Wi-Fi are listed under Phone access and never need the relay.</p>
-        </div>
-      </div>
-
-      <div class="section-title"><h2>Flight planning</h2><span class="hint">Saved on this device</span></div>
-      <div class="card" id="simbrief-card">
-        <div class="card-head"><h2>SimBrief Pilot ID</h2><span class="spacer"></span>${simbriefId ? tag('configured', 'good') : tag('not set', 'muted')}</div>
-        <p class="help" style="margin-bottom:10px">Enter your SimBrief Pilot ID or username once. Stratos uses it to fetch your latest plan.</p>
-        ${simbriefId ? `<dl class="kv"><dt>Pilot ID</dt><dd class="mono">${esc(simbriefId)}</dd></dl>
-        <div class="btn-row" style="margin-top:10px"><button class="btn small" id="simbrief-edit">Edit</button><button class="btn small danger" id="simbrief-disconnect">Disconnect</button></div>` : `<div class="field"><label for="simbrief-id">Pilot ID or username</label>
-          <input class="input" id="simbrief-id" autocomplete="off" placeholder="e.g. 123456"></div>
-        <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="simbrief-save">Save</button></div>`}
-        ${simbriefMessage ? `<div class="notice ${simbriefMessage.bad ? 'bad' : ''}" style="margin-top:10px">${esc(simbriefMessage.text)}</div>` : ''}
-      </div>
-
-      <div class="section-title"><h2>Data</h2></div>
-      <div class="grid grid-2">
-        <div class="card">
-          <div class="card-head"><h2>Backup and restore</h2></div>
-          <p class="help">Exports flights, saved routes, dashboard settings and profile from this browser as JSON. Nothing is uploaded.</p>
-          <div class="btn-row" style="margin-top:10px">
-            <button class="btn" id="export-backup">Export backup</button>
-            <button class="btn ghost" id="import-backup">Import backup</button>
-            <button class="btn ghost" id="import-flights">Import Volanta / ELEVATEX…</button>
           </div>
-          <p class="help">Reads a Volanta CSV or JSON export, or the flights.csv from an ELEVATEX export. Flights are matched by route and departure time, so importing the same file twice does not duplicate them. Only what the file states is imported: landing rate, altitude and track stay empty.</p>
+          ${pairing.lanEnabled ? '' : '<div class="notice warn"><div><strong>Only this PC can reach the bridge.</strong><br>Start it with <code>STRATOS_HOST=0.0.0.0</code> so the phone can reach it. The desktop app does this by itself.</div></div>'}`
+            : row('Pair with a code', health ? 'If the phone does not find this PC. A code lasts two minutes.' : 'Available on the PC, while Stratos is running there.', `<button class="btn primary" id="pair-phone" type="button" ${health ? '' : 'disabled'}>Show pairing code</button>`)}
         </div>
-        <div class="card">
-          <div class="card-head"><h2>iPhone installation</h2></div>
-          <ol class="help" style="padding-left:18px;line-height:1.7">
+        <div class="set-group">
+          <h3>Paired phones</h3>
+          ${phones.map(phone => row(esc(phone.label || 'Phone'), `Paired ${esc(relTime(phone.pairedAt))}.`, `<button class="btn danger" type="button" data-forget-phone="${esc(phone.id)}" data-name="${esc(phone.label || 'this phone')}">Forget</button>`, '', 'is-tight')).join('')
+            || '<p class="set-empty">None yet. A paired phone reconnects by itself after a Wi-Fi change or a restart.</p>'}
+          ${phones.length || pairingInfo?.claimedAt ? row('Forget all phones', 'Each one has to pair again.', '<button class="btn danger" id="pair-revoke" type="button">Forget all</button>', '', 'is-tight') : ''}
+        </div>
+        ${pairingInfo ? `<div class="set-group"><h3>Network</h3>${facts([
+          ['Address', `<span class="mono">${esc(address)}</span>`],
+          pairingInfo.lanIp && ['LAN address', `<span class="mono">${esc(pairingInfo.lanIp)}</span>`],
+          ['Pairing without a code', pairingInfo.autoPair ? 'On' : 'Off'],
+          ['Finding this PC by name', pairingInfo.discovery?.running ? 'On' : `Unavailable. ${esc(pairingInfo.discovery?.error || 'The LAN address still works.')}`],
+        ])}<p class="set-foot">Only phones on your own network can pair. Never forward port 8765 on your router.</p></div>` : ''}
+        <div class="set-group">
+          <h3>Install on an iPhone or iPad</h3>
+          <ol class="set-steps">
             <li>Open the Stratos site in <b>Safari</b>.</li>
-            <li>Tap Share → <b>Add to Home Screen</b>.</li>
-            <li>Open the installed app and go to <b>Live</b>, then enter your pairing code.</li>
+            <li>Tap Share, then <b>Add to Home Screen</b>.</li>
+            <li>Open it from the Home Screen and go to <b>Live</b>.</li>
           </ol>
-          <p class="help" style="margin-top:8px">iOS may suspend the web app when it is in the background; live data resumes when you return. Notifications are not guaranteed by iOS for web apps.</p>
-          <div class="btn-row" style="margin-top:10px"><a class="btn small" href="live.html">Open phone dashboard</a></div>
+          <p class="set-foot">iOS can pause it in the background. Live data continues when you return.</p>
         </div>
-      </div>
+        <details class="set-group set-more" id="set-relay">
+          <summary>Your own relay server (advanced)</summary>
+          <p class="set-foot">Most pilots do not need this. Signing in on both devices does the same.</p>
+          ${relay?.configured ? `${facts([
+            ['Relay', `<span class="mono">${esc(relay.url)}</span>`],
+            ['Current code', `<span class="mono">${esc(relay.code || 'None')}</span>`],
+            relay.expiresAt && ['Code expires', esc(new Date(relay.expiresAt).toLocaleTimeString())],
+            ['Last sent', relay.lastPushAt ? esc(relTime(relay.lastPushAt)) : 'Not yet'],
+          ])}
+          ${relay.lastError ? `<div class="notice bad">${esc(relay.lastError)}</div>` : ''}
+          ${devices.map(device => row(esc(device.label || 'Phone'), `Paired ${esc(relTime(device.createdAt))}. Access ends ${esc(fmtDateTime(device.expiresAt))}.`, `<button class="btn danger" type="button" data-revoke="${esc(device.id)}" data-name="${esc(device.label || 'this phone')}">Disconnect</button>`, '', 'is-tight')).join('') || '<p class="set-empty">No phone uses the relay.</p>'}
+          <div class="btn-row"><a class="btn" href="live.html?relay=${encodeURIComponent(relay.url)}&code=${encodeURIComponent(relay.code || '')}">Open phone dashboard</a><button class="btn" id="refresh-relay" type="button">Check again</button><button class="btn danger" id="unpair-relay" type="button">Disconnect relay</button></div>`
+          : `<div class="set-field"><label for="relay-url">Relay address</label><input class="input" id="relay-url" type="url" inputmode="url" value="${esc(relayUrl)}" placeholder="https://your-relay.example.com">
+            <p>Run <code>relay/server.mjs</code> on a server and enter its HTTPS address. A code lasts five minutes.</p></div>
+          <div class="btn-row"><button class="btn" id="pair-relay" type="button" ${health ? '' : 'disabled'}>Create pairing code</button><button class="btn ghost" id="refresh-relay" type="button">Check again</button></div>`}
+        </details>`;
+    },
 
-      <div class="section-title"><h2>Updates</h2></div>
-      <div class="card" id="updates-card">
-        <div class="card-head"><h2>Update centre</h2><span class="spacer"></span><span class="tag">Stratos ${esc(APP_VERSION)}</span></div>
-        <div id="updates-slot"></div>
-      </div>
+    planning() {
+      return `<p class="set-intro">Stratos fetches your latest flight plan from SimBrief.</p>
+        <div class="set-group">
+          ${simbriefId
+            ? row('SimBrief', `Pilot ID or username: <b class="mono">${esc(simbriefId)}</b>`, '<button class="btn" id="simbrief-edit" type="button">Change</button><button class="btn danger" id="simbrief-disconnect" type="button">Remove</button>')
+            : `<div class="set-field"><label for="simbrief-id">SimBrief Pilot ID or username</label>
+              <div class="set-inline"><input class="input" id="simbrief-id" autocomplete="off" placeholder="123456" aria-describedby="simbrief-help"${simbriefMessage?.bad ? ' aria-invalid="true"' : ''}><button class="btn primary" id="simbrief-save" type="button">Save</button></div>
+              <p id="simbrief-help">Saved on this device only.</p></div>`}
+          ${simbriefMessage ? `<div class="notice ${simbriefMessage.bad ? 'bad' : ''}" role="status">${esc(simbriefMessage.text)}</div>` : ''}
+        </div>`;
+    },
 
-      <div class="section-title"><h2>About</h2></div>
-      <div class="card">
-        <div class="row"><strong>Stratos</strong><span class="tag">v${esc(APP_VERSION)}</span></div>
-        <p class="help" style="margin-top:8px">Independent flight-simulation companion. Map data © OpenStreetMap contributors. Airports: OurAirports (CC0). Weather: NOAA Aviation Weather Center (public domain). Charts: FAA Digital Terminal Procedures (U.S. Government work, public domain).</p>
-        <p class="help" style="margin-top:6px">Not for real-world navigation. <a href="privacy.html">Privacy</a></p>
+    data() {
+      return `<p class="set-intro">Your flights and settings are kept on this device. ${account.user?.username ? 'Your logbook also syncs with your account.' : 'Nothing is uploaded unless you sign in.'}</p>
+        <div class="set-group">
+          <h3>Backup</h3>
+          ${row('Export a backup', 'One file with your flights, saved routes, settings and profile.', '<button class="btn" id="export-backup" type="button">Export</button>')}
+          ${row('Import a backup', 'Reads a file made with Export.', '<button class="btn" id="import-backup" type="button">Choose file</button>')}
+        </div>
+        <div class="set-group">
+          <h3>From another tracker</h3>
+          ${row('Volanta or ELEVATEX', 'A Volanta CSV or JSON export, or flights.csv from ELEVATEX. Importing the same file twice adds nothing twice.', '<button class="btn" id="import-flights" type="button">Choose file</button>')}
+          <p class="set-foot">Only what the file states is imported, so landing rate, altitude and track stay empty.</p>
+        </div>`;
+    },
+
+    updates: () => '<div class="set-group" id="updates-card"><div id="updates-slot"></div></div>',
+
+    about() {
+      return `<p class="set-intro">An independent companion for flight simulation. Not for real-world navigation.</p>
+        <div class="set-group">${facts([
+          ['Version', esc(APP_VERSION)],
+          ['Map', '© OpenStreetMap contributors'],
+          ['Airports', 'OurAirports (CC0)'],
+          ['Weather', 'NOAA Aviation Weather Center (public domain)'],
+          ['US charts', 'FAA Digital Terminal Procedures (public domain)'],
+        ])}</div>
+        <div class="set-group">${row('Privacy', 'What Stratos stores and where.', '<a class="btn" href="privacy.html">Read</a>', '', 'is-tight')}</div>`;
+    },
+  };
+
+  /** The short answer the phone's list shows beside a section. */
+  const values = {
+    account: () => account.user?.username || 'Not signed in',
+    appearance: () => currentTheme() === 'day' ? 'Day' : 'Night',
+    simulator: () => !health ? 'Not connected' : health.simulator?.connected ? 'Connected' : 'Waiting',
+    phone: () => pairedPhones().length ? `${pairedPhones().length} paired` : '',
+    planning: () => simbriefId ? 'SimBrief' : 'Not set',
+    updates: () => APP_VERSION,
+  };
+
+  /* One section is open at a time; the address says which, so Back and links
+     such as #settings?panel=phone work. Without one, a wide screen shows the
+     first section and a phone shows the list. */
+  function show(id, { entering = false } = {}) {
+    const from = open;
+    open = SECTIONS.some(section => section.id === id) ? id : '';
+    const shown = open || SECTIONS[0].id;
+    root.querySelector('.set').classList.toggle('is-list', !open);
+    root.querySelectorAll('.set-panel').forEach(panel => {
+      panel.hidden = panel.dataset.panel !== shown;
+      panel.classList.toggle('is-entering', entering && !panel.hidden);
+    });
+    root.querySelectorAll('.set-nav a').forEach(link => {
+      if (link.dataset.panel === shown) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    if (!entering) return;
+    window.scrollTo(0, 0);
+    // On a phone the tapped row is gone, so the keyboard and screen reader follow.
+    const list = root.querySelector('.set-side');
+    if (open && !list.offsetParent) root.querySelector(`.set-panel[data-panel="${open}"] h2`).focus({ preventScroll: true });
+    else if (!open && from) root.querySelector(`.set-nav a[data-panel="${from}"]`)?.focus({ preventScroll: true });
+  }
+
+  function render() {
+    // A bridge or relay answer redraws the page: keep the focus, anything typed
+    // and the opened details as they were.
+    const active = document.activeElement;
+    const focused = !active || !root.contains(active) ? ''
+      : active.id ? `#${active.id}`
+        : active.dataset.theme ? `button[data-theme="${active.dataset.theme}"]`
+          : active.name === 'resource-mode' ? `input[value="${active.value}"]` : '';
+    const typed = root.querySelector('#simbrief-id')?.value;
+    const relayOpen = root.querySelector('#set-relay')?.open;
+
+    root.innerHTML = `<div class="set">
+      <div class="set-side">
+        <h1>Settings</h1>
+        <nav class="set-nav" aria-label="Settings sections">${SECTIONS.map(({ id, label, icon, gap }) => `<a href="#settings?panel=${id}" data-panel="${id}"${gap ? ' class="gap"' : ''}>${lineIcon(icon)}<span>${label}</span><small>${esc(values[id]?.() || '')}</small>${lineIcon('<path d="m9.500 5 6.500 7-6.500 7"/>')}</a>`).join('')}</nav>
       </div>
-    `;
+      <div class="set-panels">${SECTIONS.map(({ id, label }) => `<section class="set-panel" data-panel="${id}" aria-label="${label}">
+        <a class="set-back" href="#settings">${lineIcon('<path d="M14.500 5 8 12l6.500 7"/>')}Settings</a>
+        <h2 tabindex="-1">${label}</h2>${panels[id]()}</section>`).join('')}</div>
+    </div>`;
+    show(open);
+
+    if (typed && root.querySelector('#simbrief-id')) root.querySelector('#simbrief-id').value = typed;
+    if (relayOpen) root.querySelector('#set-relay').open = true;
+    if (focused) root.querySelector(focused)?.focus({ preventScroll: true });
 
     const updateSlot = document.getElementById('updates-slot');
     if (updateSlot) {
@@ -435,8 +497,7 @@ export async function mount(root, ctx) {
     }));
     const saveMapSettings = patch => {
       mapSettings = writeMapSettings(localStorage, { ...mapSettings, ...patch });
-      const label = document.getElementById('map-pref-tag');
-      if (label) label.textContent = mapSettings.halo ? 'halo on' : 'clean symbol';
+      document.getElementById('set-map-preview').innerHTML = mapPicture(mapSettings);
     };
     document.getElementById('map-own-color')?.addEventListener('input', event => {
       saveMapSettings({ color: event.target.value });
@@ -453,7 +514,6 @@ export async function mount(root, ctx) {
     });
     document.getElementById('map-own-halo')?.addEventListener('change', event => {
       saveMapSettings({ halo: event.target.checked });
-      render();
     });
     document.getElementById('map-own-trail')?.addEventListener('change', event => {
       saveMapSettings({ trail: event.target.checked });
@@ -468,15 +528,15 @@ export async function mount(root, ctx) {
       toast('Own aircraft map style reset.', 'good');
       render();
     });
-    document.getElementById('refresh-bridge')?.addEventListener('click', refreshBridge);
+    document.getElementById('refresh-bridge')?.addEventListener('click', () => { note = null; refreshBridge(); });
     document.getElementById('restart-bridge')?.addEventListener('click', async () => {
       try {
         const result = await window.stratosDesktop.restartBridge();
-        message = result?.message || 'Bridge restart requested.';
-      } catch (error) { message = `Restart failed: ${error.message}`; }
+        note = { at: 'simulator', text: result?.message || 'The bridge is restarting.' };
+      } catch (error) { note = { at: 'simulator', bad: true, text: `Restart failed: ${error.message}` }; }
       diagnostics = null;
       await new Promise(resolve => setTimeout(resolve, 800));
-      await refreshBridge();
+      await refreshBridge({ quiet: true });
     });
     document.getElementById('bridge-diagnostics')?.addEventListener('click', async () => {
       try {
@@ -484,10 +544,10 @@ export async function mount(root, ctx) {
         desktopStatus = info;
         diagnostics = [
           `State: ${info.state} (${info.detail || 'no detail'})`,
-          `Owned by Stratos: ${info.owned} · PID: ${info.pid || '—'} · port ${info.port}`,
-          `Version: ${info.version || '—'} · packaged: ${info.packaged} · Electron ${info.electron}`,
+          `Owned by Stratos: ${info.owned}, PID: ${info.pid || 'none'}, port ${info.port}`,
+          `Version: ${info.version || 'unknown'}, packaged: ${info.packaged}, Electron ${info.electron}`,
           `Bridge directory: ${info.bridgeDir}`,
-          `Data directory: ${info.dataDir || '—'}`,
+          `Data directory: ${info.dataDir || 'unknown'}`,
           '',
           ...(info.log || []),
         ].join('\n');
@@ -501,13 +561,13 @@ export async function mount(root, ctx) {
       render();
       try {
         const result = await syncLogbook(defaultBridgeBase());
-        message = `Imported ${result.added} new flight${result.added === 1 ? '' : 's'}; ${result.total} records in the local logbook.`;
+        note = { at: 'simulator', text: `${result.added} new flight${result.added === 1 ? '' : 's'} imported. The logbook has ${result.total}.` };
         await ctx.reload();
       } catch (error) {
-        message = `Import failed: ${error.message}`;
+        note = { at: 'simulator', bad: true, text: `Import failed: ${error.message}` };
       }
       busy = false;
-      await refreshBridge();
+      await refreshBridge({ quiet: true });
     });
     document.getElementById('account-signout')?.addEventListener('click', async () => {
       try { await logout(); } catch (_) { /* the token is cleared regardless */ }
@@ -533,6 +593,7 @@ export async function mount(root, ctx) {
       render();
     });
     document.querySelectorAll('[data-forget-phone]').forEach(button => button.addEventListener('click', async () => {
+      if (!confirm(`Forget ${button.dataset.name}? It has to pair again.`)) return;
       try {
         await forgetPairedPhone(button.dataset.forgetPhone, defaultBridgeBase());
         await refreshPairingInfo();
@@ -549,11 +610,15 @@ export async function mount(root, ctx) {
       simbriefMessage = { text: 'SimBrief Pilot ID saved. Imports will use it automatically.' };
       render();
     });
+    document.getElementById('simbrief-id')?.addEventListener('keydown', event => { if (event.key === 'Enter') document.getElementById('simbrief-save').click(); });
     document.getElementById('simbrief-edit')?.addEventListener('click', () => {
+      const input = () => document.getElementById('simbrief-id');
+      const before = simbriefId;
       simbriefId = '';
       simbriefMessage = null;
       render();
-      document.getElementById('simbrief-id')?.focus();
+      input().value = before;
+      input().focus();
     });
     document.getElementById('simbrief-disconnect')?.addEventListener('click', () => {
       if (!confirm('Remove the saved SimBrief Pilot ID? You will be asked for it again on the next import.')) return;
@@ -576,6 +641,7 @@ export async function mount(root, ctx) {
       render();
     });
     document.querySelectorAll('[data-revoke]').forEach(button => button.addEventListener('click', async () => {
+      if (!confirm(`Disconnect ${button.dataset.name}? It has to pair again.`)) return;
       try {
         await revokeRelayDevice(button.dataset.revoke, defaultBridgeBase());
         devices = devices.filter(device => device.id !== button.dataset.revoke);
@@ -619,12 +685,11 @@ export async function mount(root, ctx) {
 
   await refreshPairingInfo();
   render();
-  if (ctx.params && ctx.params.get('panel') === 'phone') {
-    document.getElementById('phone-pairing')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
-  if (!health) refreshBridge();
+  if (!health) refreshBridge({ quiet: true });
   refreshRelay();
   return {
+    /** The address changed to another section of this page: no reload needed. */
+    onParams(params) { show(params.get('panel') || '', { entering: true }); },
     destroy() {
       stopPairTimers();
       root.innerHTML = '';

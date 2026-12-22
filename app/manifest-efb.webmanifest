@@ -1,14 +1,14 @@
 {
  "name": "Stratos EFB",
  "short_name": "Stratos EFB",
- "description": "Electronic flight bag for flight simulation: briefing, charts, weather, performance, weight and balance, fuel, checklists, airports, live progress and logbook.",
+ "description": "Electronic flight bag for flight simulation: briefing, charts, weather, performance, loadsheet, fuel, checklists, airports and logbook.",
  "start_url": "./efb.html#/home",
  "scope": "./",
  "display": "standalone",
  "display_override": ["standalone", "minimal-ui"],
  "orientation": "any",
- "background_color": "#0c141c",
- "theme_color": "#0c141c",
+ "background_color": "#ffffff",
+ "theme_color": "#f1f2f5",
  "id": "./efb.html",
  "icons": [
   {
@@ -38,8 +38,8 @@
  ],
  "shortcuts": [
   {
-   "name": "Flight Briefing",
-   "short_name": "Briefing",
+   "name": "Flight",
+   "short_name": "Flight",
    "url": "./efb.html#/briefing"
   },
   {
@@ -48,8 +48,8 @@
    "url": "./efb.html#/charts"
   },
   {
-   "name": "Navigator",
-   "short_name": "Navigator",
+   "name": "Map",
+   "short_name": "Map",
    "url": "./efb.html#/navigator"
   }
  ],

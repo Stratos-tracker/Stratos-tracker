@@ -1,43 +1,8 @@
-/* EFB home widgets: the pure parts, so the page and the tests read them the same
- * way. The deck draws them; nothing here touches the DOM.
+/* The EFB home screen's pure parts, so the page and the tests read them the
+ * same way. Nothing here touches the DOM.
  */
 
-export const HOME_LAYOUT_KEY = 'stratos.efb.home';
-
-/* Every widget the deck can show, in gallery order. `wide` widgets span the
-   column; the airport clocks sit side by side. */
-export const WIDGETS = [
-  { id: 'flight', name: 'Flight tracking', wide: true },
-  { id: 'dep', name: 'Departure airport time' },
-  { id: 'arr', name: 'Arrival airport time' },
-  { id: 'navigator', name: 'Navigator', wide: true },
-  { id: 'clock', name: 'UTC and local clock', wide: true },
-];
-export const DEFAULT_WIDGETS = ['flight', 'dep', 'arr'];
-/* A fresh deck: the flight widget top left, the two airport clocks under it. */
-export const DEFAULT_POS = { 'w:flight': [0, 0], 'w:dep': [0, 5], 'w:arr': [2, 5] };
-
-/** The saved layout, with unknown ids dropped and missing apps appended. An
- *  app in the dock is not on the home screen as well, as on an iPad. */
-export function readLayout(raw, appIds, dockIds = []) {
-  let saved = {};
-  try { saved = raw ? JSON.parse(raw) : {}; } catch (_) { saved = {}; }
-  const known = new Set(WIDGETS.map(w => w.id));
-  const widgets = Array.isArray(saved.widgets)
-    ? [...new Set(saved.widgets.filter(id => known.has(id)))]
-    : DEFAULT_WIDGETS.slice();
-  const order = Array.isArray(saved.apps) ? saved.apps.filter(id => appIds.includes(id)) : [];
-  const apps = [...new Set(order), ...appIds.filter(id => !order.includes(id))];
-  const dock = [...new Set((Array.isArray(saved.dock) ? saved.dock : dockIds).filter(id => appIds.includes(id)))];
-  // Saved cells: [column, row] per item, whole numbers only.
-  const pos = saved.pos && typeof saved.pos === 'object' ? {} : { ...DEFAULT_POS };
-  if (saved.pos && typeof saved.pos === 'object') {
-    for (const [key, spot] of Object.entries(saved.pos)) {
-      if (Array.isArray(spot) && spot.length === 2 && spot.every(n => Number.isInteger(n) && n >= 0)) pos[key] = spot;
-    }
-  }
-  return { widgets, apps, dock, pos };
-}
+import { airlineByIcao } from '../lib/airlines.js';
 
 /** SimBrief's airport UTC offset in hours as a clock label: +1, -9, +5:30. */
 export function offsetLabel(hours) {
@@ -65,51 +30,7 @@ export function flightProgress(totalNm, remainingNm) {
   return { total, left, flown: total - left, fraction: (total - left) / total };
 }
 
-/* ── the home grid: every app and widget sits on cells, anywhere, gaps allowed ── */
-
-/** Cells an item covers: an app is one cell, the clocks two by two. */
-export const SIZES = { flight: [3, 5], dep: [2, 2], arr: [2, 2], navigator: [3, 2], clock: [3, 2] };
-export const sizeOf = key => (key.startsWith('w:') ? SIZES[key.slice(2)] || [2, 2] : [1, 1]);
-
-/** True when a w×h block at column c, row r is inside the grid and free. */
-export function fits(placed, c, r, w, h, cols, ignore = '') {
-  if (c < 0 || r < 0 || c + w > cols) return false;
-  for (const [key, p] of Object.entries(placed)) {
-    if (key === ignore) continue;
-    if (c < p.c + p.w && p.c < c + w && r < p.r + p.h && p.r < r + h) return false;
-  }
-  return true;
-}
-
-/** The first free spot for a w×h item, reading left to right, top to bottom. */
-export function firstFit(placed, w, h, cols) {
-  for (let r = 0; r < 400; r += 1) {
-    for (let c = 0; c + w <= cols; c += 1) if (fits(placed, c, r, w, h, cols)) return { c, r };
-  }
-  return { c: 0, r: 400 };
-}
-
-/** Where everything goes: saved spots that still fit are kept, the rest
- *  (new items, or ones that no longer fit this many columns) take the first
- *  free spot. Widgets are placed before apps so they keep their blocks. */
-export function placeAll(keys, saved, cols) {
-  const placed = {};
-  const put = key => {
-    const [w, h] = sizeOf(key);
-    const spot = saved && saved[key];
-    placed[key] = Array.isArray(spot) && fits(placed, spot[0], spot[1], w, h, cols)
-      ? { c: spot[0], r: spot[1], w, h }
-      : { ...firstFit(placed, w, h, cols), w, h };
-  };
-  // Widgets first (saved spots, then new ones), then apps the same way.
-  for (const group of [keys.filter(k => k.startsWith('w:')), keys.filter(k => !k.startsWith('w:'))]) {
-    const fixed = group.filter(k => Array.isArray(saved && saved[k]));
-    for (const key of [...fixed, ...group.filter(k => !fixed.includes(k))]) put(key);
-  }
-  return placed;
-}
-
-/** Where the flight widget looks for the aircraft, in order. A `reg` step is a
+/** Where the flight card looks for the aircraft, in order. A `reg` step is a
  *  registration to try; a `find` step is a live lookup (the aircraft flying
  *  this callsign, or a similar aircraft of the same airline and type). */
 export function photoSteps({ title = '', sim = '', ofp = '', own = '' } = {}) {
@@ -122,4 +43,123 @@ export function photoSteps({ title = '', sim = '', ofp = '', own = '' } = {}) {
     { find: 'similar' },
     { find: 'type' },
   ].filter(Boolean);
+}
+
+/* ── wallpaper ──────────────────────────────────────────────────────── */
+
+/** Airlines with their own aircraft picture in images/wallpapers/<ICAO>.webp. */
+export const WALLPAPER_AIRLINES = new Set(('ACA AAL BAW DAL DLH EZY KLM QFA RYR UAL AFR SWR AUA IBE AEA TAP SAS FIN NAX WZZ VLG EIN LOT AEE THY UAE ETD QTR SVA '
+  + 'SIA CPA JAL ANA KAL CCA CES CSN THA MAS GIA EVA AIC ETH TAM AVA AMX JBU SWA ASA WJA FDX UPS TOM').split(' '));
+
+/** What the home screen can show. The two airline choices show the airline of the flight, or `wallAirline`. */
+export const WALLPAPERS = [
+  { key: 'auto', label: 'Airline of your flight' },
+  { key: 'STRATOS', label: 'Stratos' },
+  { key: 'plain', label: 'Plain' },
+  { key: 'stratos-logo', label: 'Stratos logo only' },
+  { key: 'airline-logo', label: 'Airline logo only' },
+];
+
+/** What to draw for these preferences: the kind, and the airline it is for. */
+export function wallpaperFor(prefs, flightAirline = '') {
+  const choice = WALLPAPERS.some(wall => wall.key === prefs.wallpaper) ? prefs.wallpaper : 'auto';
+  if (choice === 'plain') return { kind: 'plain', code: '' };
+  const airline = choice === 'STRATOS' || choice === 'stratos-logo' ? '' : prefs.wallAirline || flightAirline;
+  if (choice.endsWith('logo')) return { kind: 'logo', code: airlineByIcao(airline) ? airline : 'STRATOS' };
+  return { kind: 'picture', code: WALLPAPER_AIRLINES.has(airline) ? airline : 'STRATOS' };
+}
+
+/** The colour of the plain wallpaper, or '' for the airline's own. */
+export const plainColour = prefs => (/^#[0-9a-f]{6}$/i.test(prefs.wallColor || '') ? prefs.wallColor : '');
+
+/** True when dark text reads better on this colour than white does. */
+export function isLight(hex) {
+  const [r, g, b] = [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19;
+}
+
+/** The pictures a wallpaper is made of. */
+export function wallpaperImages({ kind, code }) {
+  if (kind === 'picture') return [`images/wallpapers/${code}.webp`];
+  if (kind === 'logo') return ['images/wallpapers/logo/skin.webp', code === 'STRATOS' ? 'images/stratos-wing.png' : airlineByIcao(code).logo].filter(Boolean);
+  return [];
+}
+
+/** One wallpaper as markup, for the screen and for its small preview in Settings. A logo
+ *  is white paint on an aircraft skin in the airline's colour: skin.webp is only light. */
+export function wallpaperHtml(wall, prefs) {
+  if (wall.kind === 'plain') return `<i style="background:${plainColour(prefs) || 'var(--efb-ink)'}"></i>`;
+  const [first, logo] = wallpaperImages(wall);
+  if (wall.kind === 'picture') return `<i style="background-image:url(${first})"></i>`;
+  const airline = airlineByIcao(wall.code);
+  return `<i class="is-logo" style="background-color:${airline?.ink || '#1b2a3a'}">${logo ? `<img src="${logo}" alt="">` : `<b>${airline.name}</b>`}</i>`;
+}
+
+/* ── the widgets on the home screen ─────────────────────────────────── */
+
+/* Small is one cell, medium two side by side, large two by two. A widget is on
+   the home screen once: `left` sits above the apps, `right` over the picture. */
+export const WIDGETS = [
+  { id: 'flight', name: 'Flight', about: 'Times, aircraft and level. Large adds the weather.', sizes: ['medium', 'large'] },
+  { id: 'weather', name: 'Weather', about: 'Your departure, then your arrival once airborne.', sizes: ['small', 'medium'] },
+  { id: 'todo', name: 'Before you go', about: 'What is done and what is still open.', sizes: ['medium', 'large', 'small'] },
+  { id: 'map', name: 'Map', about: 'Your route and your aircraft.', sizes: ['large', 'medium'] },
+  { id: 'live', name: 'Flight data', about: 'Speed, altitude, wind and the next waypoint.', sizes: ['medium', 'small'] },
+  { id: 'profile', name: 'Vertical profile', about: 'Planned altitude and when to descend.', sizes: ['medium'] },
+  { id: 'flights', name: 'Your flights', about: 'This flight and the last ones you flew.', sizes: ['large', 'medium'] },
+  { id: 'charts', name: 'Flight charts', about: 'The charts for each part of this flight.', sizes: ['medium'] },
+  { id: 'status', name: 'Status', about: 'Chart cycle, flight plan and simulator.', sizes: ['small', 'medium'] },
+  { id: 'clocks', name: 'Clocks', about: 'UTC and the time at both airports.', sizes: ['medium', 'small'] },
+  { id: 'aircraft', name: 'Aircraft', about: 'A photo of the aircraft you are flying.', sizes: ['medium', 'large'] },
+];
+
+export const DEFAULT_HOME = { left: [{ id: 'flight', size: 'medium' }, { id: 'weather', size: 'small' }], right: [] };
+
+const kindOf = id => WIDGETS.find(widget => widget.id === id);
+const copy = home => ({ left: [...home.left], right: [...home.right] });
+
+/** A stored layout made safe: known widgets only, each once, in a size it has. */
+export function normaliseHome(raw) {
+  if (!raw || !Array.isArray(raw.left) || !Array.isArray(raw.right)) return copy(DEFAULT_HOME);
+  const seen = new Set();
+  const clean = list => list.filter(item => item && kindOf(item.id) && !seen.has(item.id) && seen.add(item.id))
+    .map(({ id, size }) => ({ id, size: kindOf(id).sizes.includes(size) ? size : kindOf(id).sizes[0] }));
+  return { left: clean(raw.left), right: clean(raw.right) };
+}
+
+export function removeWidget(home, id) {
+  const keep = item => item.id !== id;
+  return { left: home.left.filter(keep), right: home.right.filter(keep) };
+}
+
+/** Put a widget on one side at a position; it leaves the place it had. */
+export function placeWidget(home, { id, size }, side = 'right', index = Infinity) {
+  const next = removeWidget(home, id);
+  next[side].splice(index, 0, { id, size });
+  return next;
+}
+
+/** The next size the widget has, going round. */
+export function resizeWidget(home, id) {
+  const { sizes } = kindOf(id);
+  const turn = item => (item.id === id ? { id, size: sizes[(sizes.indexOf(item.size) + 1) % sizes.length] } : item);
+  return { left: home.left.map(turn), right: home.right.map(turn) };
+}
+
+/** One place earlier (-1) or later (+1), crossing from one side to the other. */
+export function moveWidget(home, id, step) {
+  const side = home.left.some(item => item.id === id) ? 'left' : 'right';
+  const at = home[side].findIndex(item => item.id === id);
+  const to = at + step;
+  if (at < 0) return home;
+  if (to >= 0 && to < home[side].length) return placeWidget(home, home[side][at], side, to);
+  if (side === 'left' && step > 0) return placeWidget(home, home.left[at], 'right', 0);
+  if (side === 'right' && step < 0) return placeWidget(home, home.right[at], 'left');
+  return home;
+}
+
+/** A saved result counts for this departure only: same airport, last 12 hours. */
+export function currentFor(record, icao, now = Date.now()) {
+  if (!record || !(now - Number(record.at) < 12 * 3600000)) return false;
+  return !record.icao || !icao || record.icao === icao;
 }

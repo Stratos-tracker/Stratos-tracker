@@ -1,227 +1,134 @@
-/* EFB · Checklists.
+/* EFB · Checklists. Laid out like an aircraft's electronic checklist: the
+ * sections down the side, one of them open, each line white until it is checked
+ * and green after. The profiles are community simulator aids and say so.
  *
- * Interactive normal, supplementary and emergency checklists from the same
- * community profiles the tracker ships, with the same disclaimer attached: these
- * are simulator aids derived from public procedures, not manufacturer manuals.
- *
- * Checked items and bookmarks stay on this device. There is no document library
- * here — a checklist is a procedure, and nothing on this page is presented as an
- * approved aircraft manual.
+ * Checked items and saved lines stay on this device.
  */
 
 import { esc, currentPlan } from './common.js';
 import {
-  CHECKLIST_PROFILES, GENERIC_PROFILE, detectAircraft, itemKey, phaseLabel,
-  progressOf, sectionsOf,
+  CHECKLIST_PROFILES, GENERIC_PROFILE, detectAircraft, itemKey, nextIncompleteSection, progressOf, sectionsOf,
 } from '../lib/checklists.js';
+import { glyph } from './icons.js';
+import { tabs } from './ui.js';
 
 const CHECK_KEY = 'stratos.efb.checklist.';
-// The storage key keeps its original name so bookmarks saved before this app was
-// renamed are still the pilot's bookmarks.
+// Named before this app was renamed; kept so saved lines are still there.
 const BOOKMARKS_KEY = 'stratos.efb.documents.bookmarks';
+const PROFILES = [...CHECKLIST_PROFILES, GENERIC_PROFILE];
+const KINDS = [['normal', 'Normal'], ['supplementary', 'Supplementary'], ['emergency', 'Emergency'], ['saved', 'Saved lines']];
 
 function loadJson(key, fallback) {
-  try {
-    const raw = JSON.parse(localStorage.getItem(key) || 'null');
-    return raw == null ? fallback : raw;
-  } catch (_) { return fallback; }
+  try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch (_) { return fallback; }
 }
-
 function saveJson(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* private mode */ }
 }
-
-function profileName(profile) { return profile.label || profile.key; }
+const nameOf = profile => profile.label || profile.key;
 
 export async function mount(root, ctx) {
-  const plan = currentPlan();
-  const ofp = plan && plan.ofp;
-  const reported = ofp && ofp.aircraft ? ofp.aircraft.icao : '';
-  const matched = detectAircraft({ aircraft: reported });
-  let profileKey = matched.profileKey || GENERIC_PROFILE.key;
-  let profile = CHECKLIST_PROFILES.find(item => item.key === profileKey) || GENERIC_PROFILE;
+  const reported = currentPlan()?.ofp?.aircraft?.icao || '';
+  const matched = detectAircraft({ aircraft: reported }).profileKey;
+  let profile = PROFILES.find(item => item.key === matched) || GENERIC_PROFILE;
+  let checks = loadJson(CHECK_KEY + profile.key, {});
+  let saved = loadJson(BOOKMARKS_KEY, []);
   let kind = 'normal';
-  let checks = loadJson(CHECK_KEY + profile.key, {}) || {};
-  let bookmarks = loadJson(BOOKMARKS_KEY, []) || [];
+  let open = nextIncompleteSection(profile, checks)?.section.key || null;
   let query = '';
-  let destroyed = false;
 
-  root.innerHTML = `
-    <div class="e-row" style="margin-bottom:10px">
-      <div class="e-field" style="min-width:280px">
-        <label for="doc-profile">Aircraft profile</label>
-        <select class="e-select" id="doc-profile">
-          ${[...CHECKLIST_PROFILES, GENERIC_PROFILE].map(item => `<option value="${esc(item.key)}" ${item.key === profile.key ? 'selected' : ''}>${esc(profileName(item))}</option>`).join('')}
-        </select>
-      </div>
-      <span class="e-spacer"></span>
-      <div class="e-seg" id="doc-kind" role="group" aria-label="Procedure type">
-        <button type="button" data-kind="normal" aria-pressed="true">Normal</button>
-        <button type="button" data-kind="supplementary" aria-pressed="false">Supplementary</button>
-        <button type="button" data-kind="emergency" aria-pressed="false">Emergency</button>
-        <button type="button" data-kind="bookmarks" aria-pressed="false">Bookmarks</button>
-      </div>
-    </div>
-    <div class="e-row" style="margin-bottom:10px">
-      <input class="e-input small" id="doc-search" placeholder="Search this checklist" style="max-width:280px" aria-label="Search checklist items">
-      <span class="e-spacer"></span>
-      <span class="e-small e-faint" id="doc-progress-label"></span>
-      <button class="e-btn small ghost" type="button" data-reset-checklist>Reset progress</button>
-    </div>
-    <div id="doc-disclaimer"></div>
-    <div id="doc-progress"></div>
-    <div id="doc-sections" class="e-grid" style="gap:10px;margin-top:10px"></div>
+  const countDone = section => section.items.filter((_, index) => checks[itemKey(section.key, index)]).length;
 
-    <div class="e-small e-faint" style="margin:18px 2px 0">Simulator aid · not a manufacturer checklist</div>`;
-
-  const sectionsEl = root.querySelector('#doc-sections');
-  const progressEl = root.querySelector('#doc-progress');
-  const labelEl = root.querySelector('#doc-progress-label');
-  const disclaimerEl = root.querySelector('#doc-disclaimer');
-  const searchInput = root.querySelector('#doc-search');
-
-  function saveChecks() { saveJson(CHECK_KEY + profile.key, checks); }
-
-  function renderDisclaimer() {
-    const text = profile.disclaimer || GENERIC_PROFILE.disclaimer;
-    disclaimerEl.innerHTML = `<div class="e-notice warn"><div><b>${esc(profileName(profile))}</b> · ${esc(profile.verification || 'community')}<br>${esc(text)}</div></div>`;
-    ctx.setSubtitle(profile.variant || profile.family || '');
-  }
-
-  function renderProgress() {
-    const progress = progressOf(profile, checks);
-    labelEl.textContent = `${progress.done} / ${progress.total} normal items · ${progress.percent}%`;
-    progressEl.innerHTML = `<div class="e-bar" data-state="${progress.complete ? 'good' : progress.percent > 0 ? 'warn' : ''}"><b style="width:${progress.percent}%"></b></div>
-      <div class="e-small e-faint" style="margin-top:5px">${progress.complete ? 'Every normal item is checked.' : `${progress.remaining} item${progress.remaining === 1 ? '' : 's'} remaining.`} Emergency and supplementary items are counted separately.</div>`;
-  }
-
-  function bookmarkKey(sectionKey, index) { return `${profile.key}:${sectionKey}.${index}`; }
-
-  function itemRow(section, item, index) {
+  /* A line: the item, a dotted leader, and the answer expected. */
+  function line(section, item, index, owner = profile) {
     const key = itemKey(section.key, index);
-    const done = Boolean(checks[key]);
-    const marked = bookmarks.includes(bookmarkKey(section.key, index));
-    const hay = `${item.action} ${item.expect} ${item.note || ''} ${section.title}`.toLowerCase();
-    if (query && !hay.includes(query.toLowerCase())) return '';
-    return `<div class="check-item ${done ? 'done' : ''}" data-item="${esc(key)}">
-      <input type="checkbox" id="chk-${esc(key)}" data-check="${esc(key)}" ${done ? 'checked' : ''}>
-      <label class="ci-main" for="chk-${esc(key)}">
-        <b>${esc(item.action)}</b>
-        ${item.expect ? `<span>${esc(item.expect)}</span>` : ''}
-        ${item.note ? `<em>${esc(item.note)}</em>` : ''}
-      </label>
-      <button class="e-btn small ghost" type="button" data-bookmark="${esc(section.key)}:${index}" aria-pressed="${marked}" title="${marked ? 'Remove bookmark' : 'Bookmark this item'}">${marked ? '★' : '☆'}</button>
-    </div>`;
+    const ref = `${owner.key}:${section.key}.${index}`;
+    const box = kind === 'saved' ? '' : `<input type="checkbox" data-check="${esc(key)}" ${checks[key] ? 'checked' : ''}>`;
+    return `<div class="ck-line"><label>${box}<span>${esc(item.action)}</span><i></i><b>${esc(item.expect || '')}</b>${item.note ? `<em>${esc(item.note)}</em>` : ''}</label>
+      <button type="button" data-save="${esc(ref)}" aria-pressed="${saved.includes(ref)}" aria-label="${saved.includes(ref) ? 'Remove from saved lines' : 'Save this line'}">${glyph('star')}</button></div>`;
   }
 
-  function renderSections() {
-    if (kind === 'bookmarks') {
-      const rows = bookmarks
-        .map(entry => {
-          const [profileKey2, itemRef] = entry.split(':');
-          const dot = itemRef.lastIndexOf('.');
-          const sectionKey = itemRef.slice(0, dot);
-          const index = Number(itemRef.slice(dot + 1));
-          const source = [...CHECKLIST_PROFILES, GENERIC_PROFILE].find(item => item.key === profileKey2);
-          const section = source && (source.sections || []).find(item => item.key === sectionKey);
-          const item = section && section.items[index];
-          if (!item) return '';
-          return `<div class="e-list-item"><div class="li-main"><b>${esc(item.action)}</b><span>${esc(source.label)} · ${esc(section.title)}</span></div>
-            <button class="e-btn small ghost" type="button" data-bookmark-full="${esc(entry)}" title="Remove bookmark">★</button></div>`;
-        })
-        .filter(Boolean);
-      sectionsEl.innerHTML = rows.length
-        ? rows.join('')
-        : `<div class="e-empty"><b>No bookmarks</b><p>Use the star beside an item to keep it here.</p></div>`;
-      sectionsEl.querySelectorAll('[data-bookmark-full]').forEach(button => {
-        button.addEventListener('click', () => {
-          bookmarks = bookmarks.filter(entry => entry !== button.dataset.bookmarkFull);
-          saveJson(BOOKMARKS_KEY, bookmarks);
-          renderSections();
-        });
-      });
-      return;
+  function savedLines() {
+    const groups = new Map();
+    for (const ref of saved) {
+      const [profileKey, itemRef = ''] = ref.split(':');
+      const dot = itemRef.lastIndexOf('.');
+      const owner = PROFILES.find(item => item.key === profileKey);
+      const section = (owner?.sections || []).find(item => item.key === itemRef.slice(0, dot));
+      const index = Number(itemRef.slice(dot + 1));
+      if (!section?.items[index]) continue;
+      const title = `${nameOf(owner)}, ${section.title}`;
+      groups.set(title, (groups.get(title) || '') + line(section, section.items[index], index, owner));
     }
-    const sections = sectionsOf(profile, kind);
-    if (!sections.length) {
-      sectionsEl.innerHTML = `<div class="e-empty"><b>No ${esc(kind)} procedures</b><p>This profile does not publish ${esc(kind)} sections.</p></div>`;
-      return;
-    }
-    const html = sections.map(section => {
-      const done = section.items.filter((_, index) => checks[itemKey(section.key, index)]).length;
-      const rows = section.items.map((item, index) => itemRow(section, item, index)).filter(Boolean).join('');
-      if (!rows) return '';
-      return `<div class="check-section">
-        <header><b>${esc(section.title)}</b><span class="e-badge">${esc(phaseLabel(section.phase))}</span><span class="e-spacer"></span><span class="e-small e-faint">${done} / ${section.items.length}</span></header>
-        ${rows}
-      </div>`;
-    }).filter(Boolean).join('');
-    sectionsEl.innerHTML = html || `<div class="e-empty"><b>Nothing matches</b><p>No item in this checklist matches “${esc(query)}”.</p></div>`;
-
-    sectionsEl.querySelectorAll('[data-check]').forEach(input => {
-      input.addEventListener('change', () => {
-        checks[input.dataset.check] = input.checked;
-        saveChecks();
-        const row = input.closest('.check-item');
-        if (row) row.classList.toggle('done', input.checked);
-        renderProgress();
-      });
-    });
-    wireBookmarks(sectionsEl);
+    if (!groups.size) return '<div class="e-empty"><b>No saved lines</b><p>Press the star beside a line to keep it here.</p></div>';
+    return [...groups].map(([title, lines]) => `<section class="e-card ck-page"><h3>${esc(title)}</h3>${lines}</section>`).join('');
   }
 
-  function wireBookmarks(host) {
-    host.querySelectorAll('[data-bookmark]').forEach(button => {
-      button.addEventListener('click', () => {
-        const localKey = `${profile.key}:${button.dataset.bookmark}`;
-        const at = bookmarks.indexOf(localKey);
-        if (at === -1) bookmarks.push(localKey);
-        else bookmarks.splice(at, 1);
-        bookmarks = bookmarks.slice(0, 200);
-        saveJson(BOOKMARKS_KEY, bookmarks);
-        renderSections();
-      });
-    });
+  function page(section) {
+    const done = countDone(section);
+    const complete = done === section.items.length;
+    const all = sectionsOf(profile, kind);
+    const next = all[all.indexOf(section) + 1];
+    return `<section class="e-card ck-page"><h3>${esc(section.title)}<span class="e-spacer"></span><em>${done} of ${section.items.length}</em></h3>
+      ${section.items.map((item, index) => line(section, item, index)).join('')}
+      <footer>${complete ? `<b>${esc(section.title)} complete</b>` : `<span>${section.items.length - done} left</span>`}<span class="e-spacer"></span>
+        ${next ? `<button type="button" class="e-btn ${complete ? 'primary' : ''}" data-open="${esc(next.key)}">${esc(next.title)}</button>` : ''}</footer></section>`;
   }
 
   function render() {
-    renderDisclaimer();
-    renderProgress();
-    renderSections();
+    const progress = progressOf(profile, checks);
+    const sections = kind === 'saved' ? [] : sectionsOf(profile, kind);
+    const current = sections.find(section => section.key === open) || sections[0];
+    const wanted = query.trim().toLowerCase();
+    let body;
+    if (wanted && kind !== 'saved') {
+      const hits = sections.map(section => [section, section.items.map((item, index) => (`${item.action} ${item.expect} ${item.note || ''}`.toLowerCase().includes(wanted) ? line(section, item, index) : '')).join('')]).filter(([, lines]) => lines);
+      body = hits.map(([section, lines]) => `<section class="e-card ck-page"><h3>${esc(section.title)}</h3>${lines}</section>`).join('')
+        || `<div class="e-empty"><b>Nothing matches</b><p>No line in this list contains “${esc(query)}”.</p></div>`;
+    } else if (kind === 'saved') body = savedLines();
+    else body = current ? page(current) : `<div class="e-empty"><b>Nothing here</b><p>The ${esc(nameOf(profile))} profile has no ${esc(kind)} checklists.</p></div>`;
+
+    root.innerHTML = `${tabs(KINDS, kind, 'Checklists')}
+      <div class="find"><select class="e-select ck-type" aria-label="Aircraft">${PROFILES.map(item => `<option value="${esc(item.key)}" ${item === profile ? 'selected' : ''}>${esc(nameOf(item))}</option>`).join('')}</select>
+        <div class="e-search">${glyph('search')}<input class="e-input" value="${esc(query)}" placeholder="Find a line" aria-label="Find a line"></div><span class="e-spacer"></span>
+        <span class="ck-total ${progress.complete ? 'is-ok' : ''}">${progress.done} of ${progress.total} normal items</span><button class="e-btn" type="button" data-reset ${Object.values(checks).some(Boolean) ? '' : 'disabled'}>Reset</button></div>
+      <div class="ck">${sections.length ? `<nav class="e-card" aria-label="Sections">${sections.map(section => {
+        const done = countDone(section);
+        return `<button type="button" data-open="${esc(section.key)}" ${section === current && !wanted ? 'aria-current="true"' : ''} class="${done === section.items.length ? 'done' : ''}"><span>${esc(section.title)}</span><i>${done === section.items.length ? glyph('check') : `${done}/${section.items.length}`}</i></button>`;
+      }).join('')}</nav>` : ''}<div class="stack">${body}</div></div>
+      <p class="e-hint gap">${esc(nameOf(profile))}: ${esc(profile.disclaimer || GENERIC_PROFILE.disclaimer)}</p>`;
+    ctx.setSubtitle(nameOf(profile));
   }
 
-  root.querySelector('#doc-profile').addEventListener('change', event => {
-    profileKey = event.target.value;
-    profile = CHECKLIST_PROFILES.find(item => item.key === profileKey) || GENERIC_PROFILE;
-    checks = loadJson(CHECK_KEY + profile.key, {}) || {};
+  root.addEventListener('click', event => {
+    const key = event.target.closest('button');
+    if (!key || !root.contains(key)) return;
+    if (key.dataset.tab) { kind = key.dataset.tab; open = null; query = ''; } else if (key.dataset.open) { open = key.dataset.open; query = ''; } else if (key.dataset.save) {
+      saved = saved.includes(key.dataset.save) ? saved.filter(ref => ref !== key.dataset.save) : [...saved, key.dataset.save].slice(-200);
+      saveJson(BOOKMARKS_KEY, saved);
+    } else if ('reset' in key.dataset) { checks = {}; saveJson(CHECK_KEY + profile.key, checks); open = null; } else return;
     render();
   });
-
-  root.querySelectorAll('[data-kind]').forEach(button => {
-    button.addEventListener('click', () => {
-      kind = button.dataset.kind;
-      root.querySelectorAll('[data-kind]').forEach(other => other.setAttribute('aria-pressed', other === button ? 'true' : 'false'));
-      renderSections();
-    });
+  root.addEventListener('change', event => {
+    if (event.target.dataset.check) {
+      const key = event.target.dataset.check;
+      checks[key] = event.target.checked;
+      saveJson(CHECK_KEY + profile.key, checks);
+      render();
+      root.querySelector(`[data-check="${CSS.escape(key)}"]`)?.focus();
+    } else if (event.target.matches('.ck-type')) {
+      profile = PROFILES.find(item => item.key === event.target.value) || GENERIC_PROFILE;
+      checks = loadJson(CHECK_KEY + profile.key, {});
+      open = nextIncompleteSection(profile, checks)?.section.key || null;
+      render();
+    }
   });
-
-  searchInput.addEventListener('input', event => {
+  root.addEventListener('input', event => {
+    if (!event.target.closest('.e-search')) return;
     query = event.target.value;
-    renderSections();
-  });
-
-  root.querySelector('[data-reset-checklist]').addEventListener('click', () => {
-    if (!Object.keys(checks).length) return;
-    checks = {};
-    saveChecks();
     render();
+    const input = root.querySelector('.e-search input');
+    input.focus();
+    input.setSelectionRange(query.length, query.length);
   });
-
   render();
-
-  return {
-    destroy() {
-      destroyed = true;
-    },
-  };
 }

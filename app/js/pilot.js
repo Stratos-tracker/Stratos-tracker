@@ -38,6 +38,7 @@ const state = {
 let cleanup = null;
 let telemetryClient = null;
 let healthTimer = null;
+let mounted = null;   // what the open section's mount() returned
 
 initTheme();
 bindThemeToggle($('#theme-toggle'));
@@ -180,14 +181,17 @@ async function boot() {
     telemetryClient?.connect();
   });
   window.addEventListener('hashchange', () => {
+    const before = state.route;
     state.route = parseHash().route;
     state.params = parseHash().params;
+    if (state.route === before && mounted?.onParams) { mounted.onParams(state.params); return; }
     renderNav();
     route();
   });
 }
 
 function showSkeleton() {
+  if (state.route === 'settings') { document.getElementById('view').innerHTML = '<p class="muted small">Loading settings…</p>'; return; }
   document.getElementById('view').innerHTML = `
     <div class="grid grid-4" aria-hidden="true">
       ${Array.from({ length: 4 }, () => '<div class="stat"><span class="stat-label">Loading</span><b class="stat-value">—</b></div>').join('')}
@@ -199,6 +203,7 @@ async function route() {
   const view = document.getElementById('view');
   const section = SECTIONS[state.route] || SECTIONS.career;
   if (cleanup) { try { cleanup(); } catch (_) {} cleanup = null; }
+  mounted = null;
   const heading = document.getElementById('page-route');
   if (heading) heading.textContent = section.label;
   view.innerHTML = `<div class="card"><div class="muted small">Loading ${esc(section.label)}…</div></div>`;
@@ -208,6 +213,7 @@ async function route() {
     const ctx = buildContext();
     const result = await module.mount(view, ctx);
     cleanup = result && typeof result.destroy === 'function' ? result.destroy : null;
+    mounted = result || null;
     document.title = `${section.label} · Stratos`;
   } catch (error) {
     console.error(error);

@@ -1,31 +1,24 @@
-/* EFB · Cabin Experience.
- *
- * The tablet is the control head: every press here becomes one command to the
- * bridge, which plays the announcement on the PC's audio device. Nothing is
- * played in this page, so a tablet's own speakers are never mistaken for the
- * cabin.
- *
- * The page is honest about its two hard limits, in the interface rather than in
- * documentation: audio goes to the PC's output, not through X-Plane's sound bus
- * (that needs a plugin Stratos does not ship), and a sentence is only spoken
- * when a recorded pack or a configured neural voice exists for it.
+/* EFB · Cabin announcements. Every press becomes one command to the bridge, which
+ * plays it on the PC, or on this device when a phase is set to. A sentence is only
+ * spoken when a recorded pack or a configured neural voice has it. Sound goes to
+ * the PC's own output, not through X-Plane, which would need a plugin.
  */
 
 import { connectionText, esc, onLive, currentPlan, liveSnapshot } from './common.js';
 import { BridgeAuthError, cabinAudio, cabinControl, cabinPlay, cabinState } from '../bridge.js';
 import {
-  AIRLINE_PROFILES, ANNOUNCEMENTS, CABIN_GLYPHS, CABIN_PHASES, DEFAULT_CABIN_SETTINGS,
+  AIRLINE_PROFILES, ANNOUNCEMENTS, CABIN_PHASES, DEFAULT_CABIN_SETTINGS,
   VOICE_SLOTS, announcementById, cabinContext, cabinEvents, fillAnnouncement,
   loadCabinSettings, newCabinState, outputForPhase, profileName, saveCabinSettings,
 } from '../lib/cabin.js';
+import { resolveAirline } from '../lib/airlines.js';
+import { glyph } from './icons.js';
+import { tabs } from './ui.js';
 
 const POLL_PLAYING_MS = 700;
 const POLL_IDLE_MS = 2000;
 
-function glyph(name, size = 18) {
-  const body = CABIN_GLYPHS[name] || CABIN_GLYPHS.welcome;
-  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-}
+const PLAY = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg>';
 
 function clock(seconds) {
   const n = Math.max(0, Number(seconds) || 0);
@@ -33,8 +26,8 @@ function clock(seconds) {
 }
 
 function messageOf(error) {
-  if (error instanceof BridgeAuthError) return 'This tablet is not paired with the PC. Pair it in Stratos Settings, then reopen Cabin.';
-  return (error && error.message) || 'The bridge did not answer.';
+  if (error instanceof BridgeAuthError) return 'This tablet is not paired with the PC. Pair it in Settings, then open Cabin again.';
+  return !error || !error.message || /fetch/i.test(error.message) ? 'The PC is not answering. Start Stratos on the PC, then come back.' : error.message;
 }
 
 export async function mount(root, ctx) {
@@ -49,17 +42,18 @@ export async function mount(root, ctx) {
   let lastSignature = '';
   let link = 'offline';
   let triggerState = newCabinState();
+  let phaseTab = CABIN_PHASES[0].id;
 
   const plan = currentPlan();
   const snapshot = liveSnapshot();
   let context = cabinContext({
     ofp: plan && plan.ofp,
     live: snapshot && snapshot.telemetry,
-    airlineName: profileName(settings),
+    airlineName: profileName(settings) || resolveAirline({}, plan).airline?.name || '',
   });
 
   const save = patch => { settings = saveCabinSettings(patch); };
-  const airlineName = () => profileName(settings);
+  const airlineName = () => profileName(settings) || resolveAirline({}, currentPlan()).airline?.name || '';
   const slotFor = kind => (kind === 'captain' ? settings.voices.captain : settings.voices.crew);
   const voiceInfo = id => (bridge && Array.isArray(bridge.voices) ? bridge.voices.find(v => v.slot === id) : null);
   const voiceAvailable = id => {
@@ -168,12 +162,12 @@ export async function mount(root, ctx) {
         ? (bridgeError || 'The bridge on the PC is not answering.')
         : (bridge.output && !bridge.output.available && outputOf(item) !== 'efb'
           ? 'This PC reports no audio output device.'
-          : 'No voice source is configured on the PC. See Cabin setup below.');
+          : 'No voice source is configured on the PC. See Voices.');
       paintNotice();
       return;
     }
     if (!speaks(item)) {
-      playError = `There is no recording for “${item.title}” in that voice. Choose another voice or install its recording.`;
+      playError = `No recording of “${item.title}” in that voice. Choose another voice or install its recording.`;
       paintNotice();
       return;
     }
@@ -276,140 +270,72 @@ export async function mount(root, ctx) {
     return outputOf(item) === 'efb' ? 'Play on this tablet' : 'Play on the PC';
   }
 
-  function tile(item) {
+  const option = (value, text, current) => `<option value="${esc(value)}" ${value === current ? 'selected' : ''}>${esc(text)}</option>`;
+  const voiceName = slot => (VOICE_SLOTS.find(entry => entry.id === slot)?.label || slot).replace(' · ', ', ');
+
+  function row(item) {
     const said = filled(item);
     const available = audioReady(item) && speaks(item) && said.ready && !busy;
-    const badge = said.ready ? '' : '<span class="cab-needs">Needs plan</span>';
-    const auto = item.auto
-      ? `<label class="cab-auto" title="Play automatically when ${item.auto} is detected"><input type="checkbox" data-auto="${esc(item.id)}" ${settings.autoOn[item.id] === false ? '' : 'checked'}><span>Auto</span></label>`
-      : `<span class="cab-manual" title="${esc(item.autoWhy || 'This announcement is manual.')}">Manual</span>`;
-    return `<div class="cab-item">
-      <button class="cab-tile${available ? '' : ' is-off'}" type="button" data-play="${esc(item.id)}"
-        ${available ? '' : 'disabled'} title="${esc(reasonFor(item))}">
-        <span class="cab-glyph">${glyph(item.icon)}</span>
-        <span class="cab-tile-text"><b>${esc(item.title)}</b><span>${esc(item.note)}</span></span>
-        <span class="cab-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5.4 19 12 8 18.6z"/></svg></span>
-      </button>
-      <div class="cab-item-foot">${badge}${auto}</div>
+    const why = reasonFor(item);
+    return `<div class="cab-row">
+      <button class="cab-play" type="button" data-play="${esc(item.id)}" aria-label="Play ${esc(item.title)}" title="${esc(why)}" ${available ? '' : 'disabled'}>${PLAY}</button>
+      <div><b>${esc(item.title)}</b><span>${esc(said.ready ? said.text : `Needs the ${said.missing.map(entry => entry.label).join(', ')}`)}</span></div>
+      <i>${item.kind === 'captain' ? 'Captain' : 'Cabin crew'}</i>
+      ${item.auto ? `<label title="Plays by itself when Stratos detects: ${esc(item.auto)}"><input type="checkbox" class="e-switch" data-auto="${esc(item.id)}" ${settings.autoOn[item.id] === false ? '' : 'checked'}><span>Automatic</span></label>` : `<span class="cab-manual" title="${esc(item.autoWhy || '')}">By hand</span>`}
     </div>`;
   }
 
-  function phaseBlock(phase) {
-    const items = ANNOUNCEMENTS.filter(item => item.phase === phase.id);
+  function phaseCard() {
+    const phase = CABIN_PHASES.find(item => item.id === phaseTab);
     const out = outputForPhase(settings, phase.id);
-    return `<section class="cab-phase" aria-label="${esc(phase.name)}">
-      <header class="cab-phase-head">
-        <h3>${esc(phase.name)}</h3>
-        <span class="e-small e-faint">${esc(phase.hint)}</span>
-        <span class="e-spacer"></span>
-        <select class="e-select small" data-phase-output="${esc(phase.id)}" aria-label="Play ${esc(phase.name)} announcements through" title="${out === 'efb' ? 'This tablet plays these; keep this page open with sound on.' : 'The PC plays these on X-Plane\'s sound bus.'}">
-          <option value="xplane" ${out !== 'efb' ? 'selected' : ''}>X-Plane</option>
-          <option value="efb" ${out === 'efb' ? 'selected' : ''}>This tablet</option>
-        </select>
-        <span class="e-badge">${items.length}</span>
-      </header>
-      <div class="cab-tiles">${items.map(tile).join('')}</div>
-    </section>`;
+    return `<section class="e-card"><h3>${esc(phase.name.replace('&', 'and'))}<em>${esc(phase.hint)}</em></h3>
+      <div class="flush cab-list">${ANNOUNCEMENTS.filter(item => item.phase === phase.id).map(row).join('')}</div>
+      <div class="cab-out"><span id="cab-out-label">Play these through</span><div class="e-seg" role="group" aria-labelledby="cab-out-label">${[['xplane', 'The PC'], ['efb', 'This device']].map(([id, text]) => `<button type="button" data-phase-output="${id}" aria-pressed="${(out === 'efb') === (id === 'efb')}">${text}</button>`).join('')}</div></div></section>`;
   }
 
   function sourceText() {
-    if (!bridge) return bridgeError || 'Bridge not answering';
-    if (bridge.pack && bridge.pack.name && bridge.voices.some(v => v.recorded > 0)) {
-      return `Recorded pack · ${bridge.pack.name}`;
-    }
+    if (!bridge) return 'Not known yet';
+    if (bridge.pack && bridge.pack.name && bridge.voices.some(v => v.recorded > 0)) return `Recordings, ${bridge.pack.name}`;
     if (bridge.provider && bridge.provider.configured) return `${bridge.provider.name} neural voice`;
     return 'None on the PC';
   }
 
   function setupCard() {
-    const airline = AIRLINE_PROFILES.find(item => item.id === settings.airline);
-    const captainVoices = VOICE_SLOTS.filter(v => v.role === 'captain');
-    const crewVoices = VOICE_SLOTS.filter(v => v.role === 'crew');
-    const option = voice => {
+    const voices = role => VOICE_SLOTS.filter(v => v.role === role).map(voice => {
       const info = voiceInfo(voice.id);
       const missing = bridge && !(bridge.provider && bridge.provider.configured) && info && info.recorded === 0;
-      return `<option value="${esc(voice.id)}" ${settings.voices[voice.role] === voice.id ? 'selected' : ''}>${esc(voice.label)}${missing ? ' — no recording' : ''}</option>`;
-    };
-    return `<div class="e-card cab-setup">
-      <h3>Cabin setup <span class="e-spacer"></span><span class="e-badge ${audioReady() ? 'good' : 'warn'}">${esc(audioReady() ? 'Ready' : 'Not ready')}</span></h3>
-      <div class="e-grid three" style="gap:10px">
-        <div class="e-field">
-          <label for="cab-airline">Airline</label>
-          <select class="e-select" id="cab-airline">
-            <option value="">House · no airline</option>
-            ${AIRLINE_PROFILES.map(item => `<option value="${esc(item.id)}" ${settings.airline === item.id ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}
-          </select>
-          <span class="e-hint">Scripts are Stratos's own generic wording${airline ? `, introduced as ${esc(airline.name)}` : ''}. No airline recording is reproduced.</span>
-        </div>
-        <div class="e-field">
-          <label for="cab-captain-voice">Captain voice</label>
-          <select class="e-select" id="cab-captain-voice">${captainVoices.map(option).join('')}</select>
-        </div>
-        <div class="e-field">
-          <label for="cab-crew-voice">Cabin crew voice</label>
-          <select class="e-select" id="cab-crew-voice">${crewVoices.map(option).join('')}</select>
-        </div>
+      return option(voice.id, `${voiceName(voice.id)}${missing ? ' (no recording)' : ''}`, settings.voices[role]);
+    }).join('');
+    return `<section class="e-card"><h3>Voices<span class="e-spacer"></span><span class="e-badge ${audioReady() ? 'good' : 'warn'}">${audioReady() ? 'Ready' : 'Not ready'}</span></h3>
+      <div class="e-grid">
+        <div class="e-field"><label for="cab-airline">Airline name in the scripts</label><select class="e-select" id="cab-airline"><option value="">From the flight plan</option>${AIRLINE_PROFILES.map(item => option(item.id, item.name, settings.airline)).join('')}</select></div>
+        ${settings.airline === 'custom' ? `<div class="e-field"><label for="cab-custom">Name to say</label><input class="e-input" id="cab-custom" value="${esc(settings.customName || '')}" placeholder="Your airline"></div>` : ''}
+        <div class="e-field"><label for="cab-captain-voice">Captain</label><select class="e-select" id="cab-captain-voice">${voices('captain')}</select></div>
+        <div class="e-field"><label for="cab-crew-voice">Cabin crew</label><select class="e-select" id="cab-crew-voice">${voices('crew')}</select></div>
+        <label class="cab-switch"><input type="checkbox" class="e-switch" id="cab-auto" ${settings.auto ? 'checked' : ''}><span>Announce by itself during the flight</span></label>
       </div>
-      <span class="e-hint" style="display:block;margin-top:10px">Choose where each group of announcements plays, below in its section.</span>
-      ${settings.airline === 'custom' ? `<div class="e-field" style="margin-top:10px">
-        <label for="cab-custom">Custom airline name</label>
-        <input class="e-input small" id="cab-custom" value="${esc(settings.customName || '')}" placeholder="Operator name spoken in the scripts">
-        <span class="e-hint">Used in the scripts only. It does not claim that airline's recordings.</span>
-      </div>` : ''}
-      <div class="e-row" style="margin-top:12px">
-        <label class="cab-switch"><input type="checkbox" id="cab-auto" ${settings.auto ? 'checked' : ''}> Automatic announcements</label>
-        <span class="e-spacer"></span>
-        <button class="e-btn small ghost" type="button" id="cab-defaults">Restore defaults</button>
-      </div>
-      <dl class="e-kv" style="margin-top:12px">
-        <dt>Bridge</dt><dd>${esc(bridgeError || (bridge ? 'Connected' : 'Waiting'))}</dd>
-        <dt>Voice source</dt><dd>${esc(sourceText())}</dd>
-        <dt>Audio output</dt><dd>${esc(bridge && bridge.output ? bridge.output.bus : 'The PC plays the announcement unless a phase is set to this tablet.')}</dd>
-        <dt>Automatic</dt><dd>${settings.auto ? 'On for the events the simulator reports' : 'Off — announcements are manual only'}</dd>
-      </dl>
-      <div class="e-notice" style="margin-top:10px">
-        ${bridge && bridge.ready
-          ? 'Announcements that need a flight number, destination or arrival time wait until you import a plan.'
-          : 'To enable audio, put a licensed voice pack in <code>cabin/voices</code> on the PC, or set <code>STRATOS_TTS_KEY</code> and <code>STRATOS_TTS_REGION</code> before starting Stratos. No voice is generated by default.'}
-      </div>
-    </div>`;
+      <dl class="e-kv gap"><dt>Voice source</dt><dd class="text">${esc(sourceText())}</dd><dt>Sound</dt><dd class="text">${esc(bridge?.output?.bus || 'Not known yet')}</dd></dl>
+      ${bridge && !bridge.ready ? '<p class="e-hint gap">To get voices, put a licensed voice pack in <code>cabin/voices</code> on the PC, or set <code>STRATOS_TTS_KEY</code> and <code>STRATOS_TTS_REGION</code> before starting Stratos.</p>' : ''}
+      <button class="e-btn small gap" type="button" id="cab-defaults">Restore the defaults</button></section>`;
   }
 
   function panel() {
-    return `<div class="e-card cab-panel">
-      <div class="cab-now">
-        <span class="cab-now-glyph" id="cab-glyph">${glyph('welcome', 20)}</span>
-        <div class="cab-now-text">
-          <div class="e-label">Now playing</div>
-          <b id="cab-title">Nothing playing</b>
-          <div class="cab-sub" id="cab-sub">Choose an announcement below.</div>
-        </div>
-        <span class="e-spacer"></span>
-        <span class="e-badge" id="cab-link">Offline</span>
-        <button class="e-btn small" type="button" id="cab-pause" disabled>Pause</button>
-          <button class="e-btn small ghost" type="button" id="cab-skip" disabled>Skip</button>
-          <button class="e-btn small ghost" type="button" id="cab-stop" disabled>Stop</button>
-      </div>
-      <div class="cab-progress" role="progressbar" aria-label="Announcement progress"><i id="cab-fill"></i></div>
-      <div class="e-row">
-        <span class="e-small e-faint" id="cab-time">0:00 / 0:00</span>
-        <span class="e-spacer"></span>
-        <label class="e-label" for="cab-volume">Volume</label>
-        <input class="cab-range" id="cab-volume" type="range" min="0" max="100" step="5" value="${Math.round((settings.volume ?? 0.8) * 100)}">
-        <b class="e-small" id="cab-volume-value">${Math.round((settings.volume ?? 0.8) * 100)}%</b>
-      </div>
-    </div>`;
+    const volume = Math.round((settings.volume ?? 0.8) * 100);
+    return `<section class="e-card cab-panel"><h3>Cabin address<span class="e-spacer"></span><span class="e-badge" id="cab-link">Offline</span></h3>
+      <b id="cab-title">Nothing playing</b><span id="cab-sub"></span>
+      <div class="e-bar" role="progressbar" aria-label="Announcement progress"><b id="cab-fill"></b></div><code id="cab-time">0:00 / 0:00</code>
+      <div class="cab-keys"><button class="e-btn" type="button" id="cab-pause" disabled>Pause</button><button class="e-btn" type="button" id="cab-skip" disabled>Next</button><button class="e-btn" type="button" id="cab-stop" disabled>Stop</button></div>
+      <label class="cab-volume"><span>Volume</span><input id="cab-volume" type="range" min="0" max="100" step="5" value="${volume}"><b id="cab-volume-value">${volume}%</b></label></section>`;
   }
 
   function notice() {
-    if (!playError && !bridgeError) return '';
     const text = playError || bridgeError;
-    return `<div class="e-notice cab-alert"><span>${esc(text)}</span><button class="e-btn small ghost" type="button" id="cab-dismiss">Dismiss</button></div>`;
+    return text ? `<div class="e-notice warn"><div>${esc(text)}</div>${playError ? `<button class="cx-icon" type="button" id="cab-dismiss" aria-label="Dismiss">${glyph('close')}</button>` : ''}</div>` : '';
   }
 
   function render() {
-    root.innerHTML = `<div class="cab-alert-host">${notice()}</div>${panel()}${setupCard()}<div class="cab-phases">${CABIN_PHASES.map(phaseBlock).join('')}</div>
-      <p class="e-small e-faint" style="margin:14px 2px 0">${esc(bridge && bridge.output ? bridge.output.bus : 'Audio is played by the PC, not by this tablet.')} Announcements are a simulator feature; they are not for real-world use.</p>`;
+    root.innerHTML = `${tabs(CABIN_PHASES.map(phase => [phase.id, phase.name.replace('&', 'and')]), phaseTab, 'Part of the flight')}
+      <div class="pg side cab"><div class="stack">${panel()}${setupCard()}</div><div class="stack"><div class="cab-alert-host">${notice()}</div>${phaseCard()}</div></div>`;
     bind();
     paintPanel();
   }
@@ -419,40 +345,20 @@ export async function mount(root, ctx) {
     if (!title) return;
     const playing = bridge && bridge.playing;
     const item = playing ? announcementById(playing.id) : null;
-    const glyphBox = root.querySelector('#cab-glyph');
-    title.textContent = busy && !playing
-      ? 'Preparing the announcement…'
-      : playing
-        ? (item ? item.title : playing.id)
-        : 'Nothing playing';
-    const voice = playing ? VOICE_SLOTS.find(entry => entry.id === playing.slot) : null;
+    title.textContent = busy && !playing ? 'Preparing…' : playing ? (item ? item.title : playing.id) : 'Nothing playing';
     root.querySelector('#cab-sub').textContent = busy && !playing
-      ? 'The PC is fetching or synthesising the voice.'
-      : playing
-        ? [voice ? voice.label : playing.slot, playing.source === 'pack' ? 'recorded' : 'neural voice',
-          playing.paused ? 'paused' : 'playing on the PC'].join(' · ')
-        : 'Choose an announcement below.';
+      ? 'The PC is getting the voice ready.'
+      : playing ? `${voiceName(playing.slot)}, ${playing.source === 'pack' ? 'recorded' : 'neural voice'}${playing.paused ? ', paused' : ''}` : 'Press a play key to speak to the cabin.';
     const linkChip = root.querySelector('#cab-link');
-    if (linkChip) {
-      linkChip.textContent = connectionText(link);
-      linkChip.className = `e-badge ${link === 'live' ? 'good' : link === 'offline' ? 'bad' : ''}`;
-    }
-    if (glyphBox) glyphBox.innerHTML = glyph(item ? item.icon : 'welcome', 20);
+    linkChip.textContent = connectionText(link);
+    linkChip.className = `e-badge ${link === 'live' ? 'good' : ''}`;
+    root.querySelectorAll('.cab-row').forEach(line => line.classList.toggle('is-active', Boolean(playing) && line.firstElementChild.dataset.play === playing.id));
     const duration = playing ? Number(playing.duration) || 0 : 0;
     const position = playing ? Number(playing.position) || 0 : 0;
-    const fill = root.querySelector('#cab-fill');
-    if (fill) fill.style.width = `${duration ? Math.min(100, (position / duration) * 100) : 0}%`;
-    const time = root.querySelector('#cab-time');
-    if (time) time.textContent = `${clock(position)} / ${clock(duration)}`;
-    const pause = root.querySelector('#cab-pause');
-    if (pause) {
-      pause.disabled = !playing;
-      pause.textContent = playing && playing.paused ? 'Resume' : 'Pause';
-    }
-    const stop = root.querySelector('#cab-stop');
-    if (stop) stop.disabled = !playing;
-    const skipButton = root.querySelector('#cab-skip');
-    if (skipButton) skipButton.disabled = !playing;
+    root.querySelector('#cab-fill').style.width = `${duration ? Math.min(100, (position / duration) * 100) : 0}%`;
+    root.querySelector('#cab-time').textContent = `${clock(position)} / ${clock(duration)}`;
+    for (const id of ['pause', 'skip', 'stop']) root.querySelector(`#cab-${id}`).disabled = !playing;
+    root.querySelector('#cab-pause').textContent = playing && playing.paused ? 'Resume' : 'Pause';
   }
 
   function paintNotice() {
@@ -492,9 +398,10 @@ export async function mount(root, ctx) {
       render();
     });
 
-    root.querySelectorAll('[data-phase-output]').forEach(select => select.addEventListener('change', () => {
+    root.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { phaseTab = button.dataset.tab; render(); }));
+    root.querySelectorAll('[data-phase-output]').forEach(button => button.addEventListener('click', () => {
       stopTablet();
-      save({ outputs: { ...settings.outputs, [select.dataset.phaseOutput]: select.value === 'efb' ? 'efb' : 'xplane' } });
+      save({ outputs: { ...settings.outputs, [phaseTab]: button.dataset.phaseOutput } });
       render();
     }));
 

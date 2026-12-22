@@ -15,6 +15,7 @@ import {
 } from '../lib/groundchart.js';
 import { defaultBridgeBase, isHostedPage } from '../bridge.js';
 import { aerowaysFromTiles } from '../lib/aerotiles.js';
+import { glyph } from './icons.js';
 
 const esc = value => String(value == null ? '' : value)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -29,7 +30,7 @@ export function holdAlert(holds, withinM = 200) {
   const next = (holds || [])[0];
   if (!next || !(next.alongM <= withinM)) return '';
   const name = next.ref ? `HOLD SHORT ${String(next.ref).toUpperCase()}` : 'HOLD SHORT';
-  return `${name} · ${Math.max(0, Math.round(next.alongM / 10) * 10)} m`;
+  return `${name} in ${Math.max(0, Math.round(next.alongM / 10) * 10)} m`;
 }
 
 /** The distinct taxiway names on the chart, in natural order (A, A1, A2, B, …). */
@@ -120,7 +121,7 @@ export function hedgedOverpass(query, { mirrors = OVERPASS_MIRRORS, staggerMs = 
 }
 
 export class GroundChart {
-  constructor(container, { airport, runway = '', accent = '#e58ae0', ways = null } = {}) {
+  constructor(container, { airport, runway = '', accent = '#ee86e6', ways = null } = {}) {
     this.container = container;
     this.airport = airport;
     this.runway = String(runway || '');
@@ -150,10 +151,10 @@ export class GroundChart {
 
     container.innerHTML = `
       <div class="gc-head">
-        <div class="gc-title"><b>Ground chart</b><span class="gc-status" data-gc-status>Loading the charted geometry…</span></div>
+        <div class="gc-title"><b>Airport map</b><span class="gc-status" data-gc-status>Loading the charted geometry…</span></div>
         <div class="gc-holdalert" data-gc-holdalert role="alert" hidden></div>
         <div class="gc-tools">
-          <label class="gc-find"><span aria-hidden="true">&#8981;</span><input data-gc-find list="gc-twys-${esc(airport.id)}" placeholder="Find taxiway" aria-label="Find a taxiway by name" autocomplete="off" spellcheck="false"></label>
+          <label class="gc-find">${glyph('search', 16)}<input data-gc-find list="gc-twys-${esc(airport.id)}" placeholder="Find taxiway" aria-label="Find a taxiway by name" autocomplete="off" spellcheck="false"></label>
           <datalist id="gc-twys-${esc(airport.id)}" data-gc-list></datalist>
           <button type="button" data-gc="in" title="Zoom in" aria-label="Zoom in">+</button>
           <button type="button" data-gc="out" title="Zoom out" aria-label="Zoom out">−</button>
@@ -294,7 +295,7 @@ export class GroundChart {
     const tiles = await aerowaysFromTiles(Number(lat), Number(lon)).catch(() => null);
     if (this.destroyed) return;
     if (tiles) {
-      this.useWays(tiles, 'from map tiles, holding points still loading');
+      this.useWays(tiles, 'more still loading');
       bridge.then(ways => { if (ways && !this.destroyed) this.useWays(ways, '', true); });
       return;
     }
@@ -329,7 +330,7 @@ export class GroundChart {
     });
     this.container.classList.remove('is-empty');
     this.empty.hidden = true;
-    this.baseStatus = `${ways.length} charted ways · ${ways.filter(way => way.type === 'taxiway').length} taxiways · ${this.holds.length} holding points${source ? ` · ${source}` : ''}`;
+    this.baseStatus = `${taxiwayNames(this.local).length} named taxiways, ${this.holds.length} holding points${source ? ` (${source})` : ''}`;
     this.setStatus(this.baseStatus);
     const list = this.container.querySelector('[data-gc-list]');
     if (list) list.innerHTML = taxiwayNames(this.local).map(name => `<option value="${esc(name)}"></option>`).join('');
@@ -350,7 +351,7 @@ export class GroundChart {
       this.requestDraw();
       return;
     }
-    this.setStatus(`Taxiway ${want} · ${this.found.size} charted segment${this.found.size === 1 ? '' : 's'}`);
+    this.setStatus(`Taxiway ${want} is shown in green`);
     if (!keepView) {
       const b = geometryBounds([...this.found]);
       const all = this.bounds;
@@ -442,7 +443,7 @@ export class GroundChart {
     const refs = this.routeHoldList.map(hold => hold.ref).filter(Boolean);
     const unnamed = this.routeHoldList.length - refs.length;
     if (unnamed) refs.push(`${unnamed} unnamed`);
-    if (this.baseStatus) this.setStatus(refs.length ? `${this.baseStatus} · Hold short: ${refs.join(', ')}` : this.baseStatus);
+    if (this.baseStatus) this.setStatus(refs.length ? `Hold short of ${refs.join(', ')}` : this.baseStatus);
     this.showHoldAlert(holdAlert(this.routeHoldList));
     this.requestDraw();
   }
@@ -485,7 +486,7 @@ export class GroundChart {
     if (!this.tip) return;
     const label = way.ref || (way.type === 'runway' ? 'Runway' : 'Taxiway');
     this.tip.hidden = false;
-    this.tip.innerHTML = `<b>${esc(label)}</b><span>${esc(way.type)}${way.ref ? '' : ' · no ref charted'}</span>`;
+    this.tip.innerHTML = `<b>${esc(label)}</b><span>${esc(way.type)}${way.ref ? '' : ', no name charted'}</span>`;
     const rect = this.canvas.getBoundingClientRect();
     this.tip.style.left = `${clamp(event.clientX - rect.left + 14, 8, Math.max(8, rect.width - 150))}px`;
     this.tip.style.top = `${clamp(event.clientY - rect.top - 10, 8, Math.max(8, rect.height - 60))}px`;
@@ -510,9 +511,12 @@ export class GroundChart {
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = '#060b12';
+    ctx.fillStyle = '#05080b';
     ctx.fillRect(0, 0, width, height);
     this.scale = this.transform().scale;
+    // Pavement is drawn at its real width once zoomed in, and never thinner than reads.
+    const taxiWidth = Math.max(5, 23 * this.scale);
+    const runwayWidth = Math.max(9, 50 * this.scale);
 
     const byType = { apron: [], terminal: [], taxiway: [], taxilane: [], runway: [] };
     for (const way of this.local) if (byType[way.type]) byType[way.type].push(way);
@@ -529,18 +533,18 @@ export class GroundChart {
     for (const way of byType.apron) {
       pathFor(way);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(146, 162, 184, .16)';
+      ctx.fillStyle = '#1b2329';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(203, 213, 225, .32)';
+      ctx.strokeStyle = '#34414b';
       ctx.lineWidth = 1;
       ctx.stroke();
     }
     for (const way of byType.terminal) {
       pathFor(way);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(229, 138, 224, .14)';
+      ctx.fillStyle = '#465864';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(229, 138, 224, .42)';
+      ctx.strokeStyle = '#7f95a3';
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
@@ -551,11 +555,11 @@ export class GroundChart {
       ctx.lineJoin = 'round';
       // Pavement as a quiet dark band, the centreline as a solid yellow line,
       // as painted on the airfield; taxilanes are the same line, fainter.
-      ctx.strokeStyle = selected ? 'rgba(8, 47, 58, .92)' : '#252c36';
-      ctx.lineWidth = 7;
+      ctx.strokeStyle = selected ? '#4c3450' : '#3a444c';
+      ctx.lineWidth = way.type === 'taxilane' ? taxiWidth * 0.8 : taxiWidth;
       ctx.stroke();
       pathFor(way);
-      ctx.strokeStyle = selected ? this.accent : way.type === 'taxilane' ? 'rgba(250, 204, 21, .55)' : '#facc15';
+      ctx.strokeStyle = selected ? this.accent : way.type === 'taxilane' ? '#a07b24' : '#ffc233';
       ctx.lineWidth = selected ? 2.4 : way.type === 'taxilane' ? 1.2 : 1.6;
       ctx.stroke();
     };
@@ -568,11 +572,11 @@ export class GroundChart {
       pathFor(way);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(34, 197, 94, .3)';
-      ctx.lineWidth = 12;
+      ctx.strokeStyle = '#1f4f31';
+      ctx.lineWidth = taxiWidth + 5;
       ctx.stroke();
       pathFor(way);
-      ctx.strokeStyle = '#22c55e';
+      ctx.strokeStyle = '#63e08c';
       ctx.lineWidth = 3;
       ctx.stroke();
     }
@@ -580,18 +584,18 @@ export class GroundChart {
     // Runways: casing, asphalt, centreline, threshold bars.
     for (const way of byType.runway) {
       pathFor(way);
-      ctx.strokeStyle = 'rgba(241, 245, 249, .68)';
-      ctx.lineWidth = 13.5;
+      ctx.strokeStyle = '#f4f7f9';
+      ctx.lineWidth = runwayWidth + 3;
       ctx.lineCap = 'butt';
       ctx.stroke();
       pathFor(way);
-      ctx.strokeStyle = '#414d5c';
-      ctx.lineWidth = 10.5;
+      ctx.strokeStyle = '#59656e';
+      ctx.lineWidth = runwayWidth;
       ctx.stroke();
       pathFor(way);
-      ctx.strokeStyle = 'rgba(248, 250, 252, .9)';
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([12, 9]);
+      ctx.strokeStyle = '#f4f7f9';
+      ctx.lineWidth = Math.max(1.4, runwayWidth * 0.05);
+      ctx.setLineDash([Math.max(10, 36 * this.scale), Math.max(8, 24 * this.scale)]);
       ctx.stroke();
       ctx.setLineDash([]);
       const ends = [way.points[0], way.points[way.points.length - 1]];
@@ -601,16 +605,17 @@ export class GroundChart {
         const b = this.project(other[index]);
         const angle = Math.atan2(b.y - a.y, b.x - a.x);
         const normal = angle + Math.PI / 2;
-        const half = 4.2;
-        ctx.strokeStyle = 'rgba(226, 232, 240, .85)';
-        ctx.lineWidth = 1.4;
-        for (let bar = -2; bar <= 2; bar += 1) {
-          const offset = (bar * half) / 2;
-          const cx = a.x + Math.cos(normal) * offset + Math.cos(angle) * 6;
-          const cy = a.y + Math.sin(normal) * offset + Math.sin(angle) * 6;
+        // The threshold's piano keys: eight stripes across the pavement.
+        const stripe = Math.max(5, 30 * this.scale);
+        ctx.strokeStyle = '#f4f7f9';
+        ctx.lineWidth = Math.max(0.8, runwayWidth * 0.06);
+        for (let bar = -3.5; bar <= 3.5; bar += 1) {
+          const offset = bar * runwayWidth * 0.115;
+          const x = a.x + Math.cos(normal) * offset;
+          const y = a.y + Math.sin(normal) * offset;
           ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(normal) * 2.2, cy + Math.sin(normal) * 2.2);
-          ctx.lineTo(cx - Math.cos(normal) * 2.2, cy - Math.sin(normal) * 2.2);
+          ctx.moveTo(x + Math.cos(angle) * 2, y + Math.sin(angle) * 2);
+          ctx.lineTo(x + Math.cos(angle) * (2 + stripe), y + Math.sin(angle) * (2 + stripe));
           ctx.stroke();
         }
       });
@@ -625,7 +630,7 @@ export class GroundChart {
       if (p.x < -20 || p.x > width + 20 || p.y < -20 || p.y > height + 20) continue;
       const hot = onRoute.has(`${hold.lat},${hold.lon}`);
       // Red, so the bars stand out across the yellow centreline.
-      ctx.strokeStyle = hot ? '#ef4444' : '#f87171';
+      ctx.strokeStyle = hot ? '#ff4a3d' : '#ff7a70';
       ctx.lineWidth = hot ? 2.4 : 1.6;
       if (hold.angle == null) {
         ctx.beginPath();
@@ -635,7 +640,7 @@ export class GroundChart {
       }
       const along = -hold.angle; // local y is north-up, the canvas is y-down
       const ax = Math.cos(along), ay = Math.sin(along);
-      const half = hot ? 8 : 6.5;
+      const half = Math.max(hot ? 8 : 6.5, taxiWidth / 2);
       [-1.8, 1.8].forEach((offset, index) => {
         ctx.setLineDash(index ? [2, 2] : []);
         ctx.beginPath();
@@ -654,11 +659,11 @@ export class GroundChart {
       });
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(229, 138, 224, .25)';
-      ctx.lineWidth = 9;
+      ctx.strokeStyle = '#5a2f57';
+      ctx.lineWidth = Math.max(8, taxiWidth * 0.5);
       ctx.stroke();
       ctx.strokeStyle = this.accent;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = Math.max(3, taxiWidth * 0.18);
       ctx.stroke();
     }
 
@@ -677,11 +682,15 @@ export class GroundChart {
       }
       if (best && best.length >= 18) labels.push({ text: way.ref, x: best.x, y: best.y, route: routeRefs.has(way.ref) || this.found.has(way), type: 'taxi' });
     }
-    for (const way of byType.runway) {
-      if (!way.ref) continue;
-      const parts = way.ref.split('/');
-      const ends = [way.points[0], way.points[way.points.length - 1]];
-      const toward = [way.points[way.points.length - 1], way.points[0]];
+    // A runway is often charted in pieces: it is named once, at its two far ends.
+    const runwayPoints = new Map();
+    for (const way of byType.runway) if (way.ref) runwayPoints.set(way.ref, [...(runwayPoints.get(way.ref) || []), ...way.points]);
+    for (const [ref, points] of runwayPoints) {
+      const parts = ref.split('/');
+      const far = from => points.reduce((best, point) => (Math.hypot(point.x - from.x, point.y - from.y) > Math.hypot(best.x - from.x, best.y - from.y) ? point : best));
+      const ends = [far(points[0])];
+      ends.push(far(ends[0]));
+      const toward = [ends[1], ends[0]];
       ends.forEach((end, index) => {
         const p = this.project(end);
         const q = this.project(toward[index]);
@@ -689,7 +698,7 @@ export class GroundChart {
         const bearing = bearingDegrees(end, toward[index]);
         const number = Math.round(bearing / 10) % 36;
         const match = parts.find(part => Number(String(part).replace(/\D/g, '')) === (number === 0 ? 36 : number));
-        labels.push({ text: match || parts[index] || way.ref, x: p.x + Math.cos(angle) * 16, y: p.y + Math.sin(angle) * 16, route: false, type: 'runway' });
+        labels.push({ text: match || parts[index] || ref, x: p.x - Math.cos(angle - Math.PI / 2) * 16, y: p.y - Math.sin(angle - Math.PI / 2) * 16, route: false, type: 'runway' });
       });
     }
 
@@ -700,25 +709,26 @@ export class GroundChart {
     }
 
     labels.sort((a, b) => Number(b.route) - Number(a.route));
-    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.font = '640 11px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const label of labels) {
       const text = String(label.text);
       const w = ctx.measureText(text).width + 10;
-      const h = 15;
+      const h = 17;
       const rect = { x: label.x - w / 2, y: label.y - h / 2, w, h };
       if (rect.x < 4 || rect.y < 4 || rect.x + rect.w > width - 4 || rect.y + rect.h > height - 4) continue;
       if (placed.some(other => rect.x < other.x + other.w + 4 && rect.x + rect.w + 4 > other.x && rect.y < other.y + other.h + 3 && rect.y + rect.h + 3 > other.y)) continue;
       placed.push(rect);
-      ctx.fillStyle = label.route ? 'rgba(8, 47, 58, .92)' : 'rgba(5, 10, 17, .84)';
-      ctx.strokeStyle = label.route ? this.accent : 'rgba(148, 163, 184, .32)';
+      // Coloured as the signs on the airfield: runways white on red, taxiways
+      // yellow on black, and black on yellow for the ones on your route.
+      const red = label.type === 'runway' || label.type === 'hold';
+      ctx.fillStyle = red ? '#b3261e' : label.route ? '#ffc233' : '#05080b';
+      ctx.strokeStyle = red ? '#fff' : '#ffc233';
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = label.route ? '#dffbff' : '#e2e8f0';
+      ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+      ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w - 1, rect.h - 1);
+      ctx.fillStyle = red ? '#fff' : label.route ? '#05080b' : '#ffc233';
       ctx.fillText(text, label.x, label.y + 0.5);
     }
     ctx.textAlign = 'left';
@@ -733,7 +743,7 @@ export class GroundChart {
         if (Number.isFinite(this.position.hdg)) ctx.rotate((this.position.hdg * Math.PI) / 180);
         ctx.beginPath();
         ctx.arc(0, 0, 9, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(4, 9, 15, .75)';
+        ctx.fillStyle = '#05080b';
         ctx.fill();
         ctx.beginPath();
         ctx.moveTo(0, -8);
@@ -741,9 +751,9 @@ export class GroundChart {
         ctx.lineTo(0, 4.2);
         ctx.lineTo(-5.4, 7);
         ctx.closePath();
-        ctx.fillStyle = '#e0fbff';
+        ctx.fillStyle = '#56d6e6';
         ctx.fill();
-        ctx.strokeStyle = '#050b12';
+        ctx.strokeStyle = '#05080b';
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.restore();
@@ -752,7 +762,7 @@ export class GroundChart {
 
     if (this.routeTarget) {
       const target = this.project(this.localFromLatLon(this.routeTarget));
-      ctx.strokeStyle = 'rgba(229, 138, 224, .8)';
+      ctx.strokeStyle = this.accent;
       ctx.lineWidth = 1.4;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();

@@ -104,27 +104,33 @@ const CSS = `
 .su-note{margin:0;padding:0 24px 18px;font-size:11px;line-height:1.5;color:#6f8498}
 
 /* Settings centre */
-.su-centre{display:flex;flex-direction:column;gap:14px}
-.su-centre-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.su-fact{background:rgba(255,255,255,.03);border:1px solid rgba(138,154,168,.14);border-radius:8px;padding:10px 12px}
-.su-fact span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7f95ab}
-.su-fact b{display:block;margin-top:3px;font-size:15px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
-.su-fact small{display:block;margin-top:2px;font-size:10.5px;color:#8397ac}
-.su-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.su-status{font-size:12px;color:#9db0c3;line-height:1.5}
-.su-status b{color:#e7eef7}
-.su-status.is-error{color:#f0a9a3}
-.su-history{display:flex;flex-direction:column;gap:6px}
-.su-release{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;width:100%;
-  padding:9px 11px;border-radius:6px;border:1px solid rgba(138,154,168,.13);background:rgba(255,255,255,.02);
-  color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
-.su-release:hover{background:rgba(255,255,255,.05);border-color:rgba(138,154,168,.26)}
-.su-release b{font-size:12.5px;font-variant-numeric:tabular-nums}
-.su-release span{font-size:11.5px;color:#9db0c3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.su-release em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7f95ab}
-.su-release.is-latest{border-color:rgba(229,138,224,.32);background:rgba(229,138,224,.07)}
-.su-release.is-latest em{color:#e58ae0}
-.su-centre-empty{margin:0;font-size:12px;color:#8397ac}
+.su-centre{display:flex;flex-direction:column;gap:18px}
+.su-centre-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
+.su-fact span,.su-fact small{display:block;font-size:13px;color:var(--mut,#93a3b0)}
+.su-fact b{display:block;margin:2px 0;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.su-new{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 0;border-block:1px solid var(--line,rgba(255,255,255,.08))}
+.su-new .su-fact{flex:1 1 240px}
+.su-actions{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.su-centre .su-btn{height:auto;min-height:36px;border-color:var(--coast,#33444f);background:var(--ui2,#1b2833);color:var(--txt,#eef2f5)}
+.su-centre .su-btn:hover:not(:disabled){border-color:var(--acc,#e58ae0);background:var(--ui2,#1b2833)}
+.su-centre .su-btn.primary,.su-centre .su-btn.primary:hover:not(:disabled){background:var(--pri,#eef2f5);border-color:var(--pri,#eef2f5);color:var(--on-pri,#0c141c)}
+.su-centre .su-progress{margin:0;border-color:var(--line,rgba(255,255,255,.08));background:none}
+.su-centre .su-progress-row,.su-centre .su-progress-note{color:var(--mut,#93a3b0)}
+.su-centre .su-progress-row b{color:var(--txt,#eef2f5)}
+.su-centre .su-bar{background:var(--line,rgba(255,255,255,.08))}
+.su-status{font-size:13px;color:var(--mut,#93a3b0);line-height:1.5}
+.su-status b{color:var(--txt,#eef2f5)}
+.su-status.is-error{color:var(--red,#f26b6b)}
+.su-history h3{margin:0;padding-bottom:10px;font-size:14px;font-weight:650}
+.su-release{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:44px;
+  padding:8px 0;border:0;border-top:1px solid var(--line,rgba(255,255,255,.08));background:none;
+  color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.su-release:hover span{color:var(--txt,#eef2f5);text-decoration:underline;text-underline-offset:3px}
+.su-release b{font-weight:600;font-variant-numeric:tabular-nums}
+.su-release span{color:var(--mut,#93a3b0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.su-release em{font-style:normal;font-size:13px;color:var(--mut,#93a3b0)}
+.su-release.is-latest em{color:var(--txt,#eef2f5);font-weight:600}
+.su-centre-empty{margin:0;font-size:13px;color:var(--mut,#93a3b0)}
 @media (max-width:560px){
   .su-centre-top{grid-template-columns:1fr}
   .su-modal h2{font-size:19px}
@@ -474,19 +480,18 @@ export async function mountUpdateCenter({ root, installedVersion = APP_VERSION, 
     root.innerHTML = `<div class="su-centre">
       <div class="su-centre-top">
         <div class="su-fact"><span>Installed</span><b>v${esc(installedVersion)}</b><small>${esc(platformName())}</small></div>
-        <div class="su-fact"><span>Latest published</span><b>${latestVersion() ? `v${esc(latestVersion())}` : '—'}</b>
+        <div class="su-fact"><span>Latest published</span><b>${latestVersion() ? `v${esc(latestVersion())}` : 'Unknown'}</b>
           <small>${release ? esc(formatDate(release.releasedAt) || 'date not published') : 'not checked yet'}</small></div>
         <div class="su-fact"><span>Last successful check</span><b>${esc(formatChecked(checked))}</b>
-          <small>${state.result?.cached ? 'from the last saved answer' : 'live from the release manifest'}</small></div>
+          <small>${state.result?.cached ? 'Saved answer' : 'From the release server'}</small></div>
       </div>
       ${release && release.version !== installedVersion ? `
-        <div class="su-fact" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <div style="min-width:0">
+        <div class="su-new">
+          <div class="su-fact">
             <span>${esc(SEVERITY_LABEL[release.severity] || 'Update available')}</span>
-            <b>v${esc(release.version)} · ${esc(release.summary || 'notes published')}</b>
-            <small>${esc(String(totalChanges(release)))} changes listed${downloaded ? ' · downloaded and verified' : ''}</small>
+            <b>v${esc(release.version)}</b>
+            <small>${esc(release.summary || `${totalChanges(release)} changes`)}${downloaded ? ' Downloaded and verified.' : ''}</small>
           </div>
-          <span style="flex:1"></span>
           <button class="su-btn" data-history type="button">Read the notes</button>
           <button class="su-btn primary" data-apply type="button">${nativeReady && downloaded ? 'Restart to update' : 'Download installer'}</button>
         </div>` : ''}
@@ -501,9 +506,9 @@ export async function mountUpdateCenter({ root, installedVersion = APP_VERSION, 
         ${state.error || state.actionError ? '<button class="su-btn" data-retry type="button">Retry</button>' : ''}
         <span class="su-status ${statusTone}">${statusText()}</span>
       </div>
-      ${state.result?.cached && state.result.error ? `<p class="su-centre-empty">The release server could not be reached (${esc(state.result.error)}). This panel is showing the saved answer from ${esc(formatChecked(state.result.checkedAt))}; nothing was invented.</p>` : ''}
+      ${state.result?.cached && state.result.error ? `<p class="su-centre-empty">The release server could not be reached (${esc(state.result.error)}). This is the saved answer from ${esc(formatChecked(state.result.checkedAt))}.</p>` : ''}
       ${!nativeReady && desktop ? '<p class="su-centre-empty">Updates are installed by running the published installer: download it, run it, and Stratos reopens with your logbook, routes and settings untouched.</p>' : ''}
-      <div class="su-history" aria-label="Release history">
+      <div class="su-history"><h3>Release history</h3>
         ${(state.result?.releases || []).slice(0, 8).map(item => `
           <button class="su-release ${item.version === latestVersion() ? 'is-latest' : ''}" data-release="${esc(item.version)}" type="button">
             <b>v${esc(item.version)}</b>

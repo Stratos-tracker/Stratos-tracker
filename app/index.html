@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-ui="new"><head><meta name="google-site-verification" content="XKDdOg6JlR51vfE1F6f55J3rZuq3D6lwzNUdK4eiSEo" /><meta charset="utf-8"><script>/* Embedded in the EFB's Navigator: the bag draws its own bar and sections, so the Flight Deck's rail and top bar step aside. */try{if(/[?&]embed=efb(&|$)/.test(location.search))document.documentElement.classList.add('embed-efb')}catch(_){}</script><style>.embed-efb #tabs,.embed-efb #appbar,.embed-efb [data-rail-toggle]{display:none!important}.embed-efb .app-shell{grid-template-columns:0 minmax(0,1fr)!important}.embed-efb .app-main{margin-left:0!important}</style>
+<html lang="en" data-ui="new"><head><meta name="google-site-verification" content="XKDdOg6JlR51vfE1F6f55J3rZuq3D6lwzNUdK4eiSEo" /><meta charset="utf-8"><script>/* Embedded in the EFB's Navigator: the bag draws its own bar and sections, so the Flight Deck's rail and top bar step aside. */try{if(/[?&]embed=efb(&|$)/.test(location.search))document.documentElement.classList.add('embed-efb')}catch(_){}</script><style>.embed-efb #tabs,.embed-efb #appbar,.embed-efb [data-rail-toggle]{display:none!important}.embed-efb .app-shell{grid-template-columns:0 minmax(0,1fr)!important}.embed-efb .app-main{margin-left:0!important}:root.embed-efb{--m-nav-h:0px;--m-nav-safe:0px}.embed-efb .m-nav{display:none!important}</style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <!-- Before the Phone Mode script: until this is parsed a phone reports a 980 px desktop viewport, and the width test would fail. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5067,7 +5067,7 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{try{if(sessionS
   };
   if (location.hash === '#demo') window.startDemoFlight();
   // Wider screens (iPad, desktop) get a button on the map; the phone tray has its own (phonedeck.js).
-  if (!window.demoSeen() && !matchMedia('(max-width: 767px)').matches && document.getElementById('map')) {
+  if (!window.demoSeen() && !matchMedia('(max-width: 767px)').matches && document.getElementById('map') && !location.search.includes('embed=efb')) {
     const chip = document.createElement('div');
     chip.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;border-radius:8px;background:#eef2f5;box-shadow:0 4px 16px rgba(0,0,0,.35)';
     chip.innerHTML = '<button type="button" data-play style="padding:10px 6px 10px 18px;border:0;background:none;color:#0c141c;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">Watch a demo flight</button>'

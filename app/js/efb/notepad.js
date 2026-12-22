@@ -1,24 +1,30 @@
-/* EFB · Notepad.
- *
- * A scratchpad with two surfaces: a lined page you type on, and a blank one you
- * draw on with a finger, a pen or the mouse. Both are kept on this device — the
- * note is the pilot's, so it is not sent to the bridge, the tracker or anywhere
- * else. Clearing asks first, because a cleared pad is not recoverable.
- *
- * Strokes are stored in normalised coordinates so the pad survives a rotation or
- * a window resize without going blurry or moving off the page.
+/* EFB · Scratchpad. A page to type on and a page to draw on with a finger, a pen or
+ * the mouse, plain or printed with the lines of a clearance or an ATIS, each with its
+ * own drawing. All of it stays on this device. Strokes are stored as fractions of the page, so they keep their
+ * place when the screen turns or the window changes size.
  */
 
 const TEXT_KEY = 'stratos.efb.notepad.text';
 const STROKES_KEY = 'stratos.efb.notepad.strokes';
 const MODE_KEY = 'stratos.efb.notepad.mode';
+const PAPER_KEY = 'stratos.efb.notepad.paper';
 
-const COLORS = [
-  { key: 'cyan', value: '#22d3ee', label: 'Cyan' },
-  { key: 'white', value: '#e6edf6', label: 'White' },
-  { key: 'amber', value: '#f2b544', label: 'Amber' },
-  { key: 'green', value: '#34d399', label: 'Green' },
+const PAPERS = [
+  ['plain', 'Plain', []],
+  ['clearance', 'Clearance', ['Cleared to', 'Route', 'Altitude', 'Frequency', 'Squawk']],
+  ['atis', 'ATIS', ['Information', 'Runway', 'Wind', 'Visibility and clouds', 'Temperature', 'QNH', 'Remarks']],
 ];
+
+// `value` is what a stroke is saved with and shows on the dark pad; `day` is the same pen on white paper.
+const COLORS = [
+  { value: '#f4f7f9', day: '#0b1220', label: 'Ink' },
+  { value: '#56d6e6', day: '#0a6a7a', label: 'Teal' },
+  { value: '#ffc233', day: '#a05a00', label: 'Amber' },
+  { value: '#63e08c', day: '#17703e', label: 'Green' },
+];
+/* The width saved with an eraser stroke; it rubs out five times as wide, 10, 25 or 50 pixels. */
+const ERASERS = [[2, 'Thin'], [5, 'Medium'], [10, 'Thick']];
+const onPaper = value => (document.documentElement.dataset.theme === 'day' && COLORS.find(item => item.value === value)?.day) || value;
 
 function read(key, fallback) {
   try {
@@ -31,60 +37,52 @@ function write(key, value) {
   try { localStorage.setItem(key, value); } catch (_) { /* private mode */ }
 }
 
-function readStrokes() {
-  try {
-    const raw = JSON.parse(read(STROKES_KEY, '[]'));
-    if (!Array.isArray(raw)) return [];
-    return raw.filter(stroke => stroke && stroke.pts && stroke.pts.length)
-      .map(stroke => ({
-        c: typeof stroke.c === 'string' ? stroke.c : '#22d3ee',
-        w: Number(stroke.w) || 2,
-        e: Boolean(stroke.e),
-        pts: stroke.pts.filter(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)),
-      }))
-      .filter(stroke => stroke.pts.length);
-  } catch (_) { return []; }
+function cleanStrokes(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(stroke => stroke && Array.isArray(stroke.pts))
+    .map(stroke => ({
+      c: typeof stroke.c === 'string' ? stroke.c : COLORS[0].value,
+      w: Number(stroke.w) || 2,
+      e: Boolean(stroke.e),
+      pts: stroke.pts.filter(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)),
+    }))
+    .filter(stroke => stroke.pts.length);
+}
+
+/** One drawing per paper. Older versions saved a single list: it stays on the paper that is open. */
+export function drawingPages(json, openPaper) {
+  let saved = null;
+  try { saved = JSON.parse(json); } catch (_) { /* damaged: start blank */ }
+  if (Array.isArray(saved)) saved = { [openPaper]: saved };
+  return Object.fromEntries(PAPERS.map(([id]) => [id, cleanStrokes(saved?.[id])]));
 }
 
 export async function mount(root, ctx) {
-  let destroyed = false;
   let mode = read(MODE_KEY, 'type') === 'draw' ? 'draw' : 'type';
-  let strokes = readStrokes();
+  let paper = PAPERS.find(([id]) => id === read(PAPER_KEY, 'clearance')) || PAPERS[0];
+  const pages = drawingPages(read(STROKES_KEY, '{}'), paper[0]);
+  let strokes = pages[paper[0]];
   let current = null;
   let color = COLORS[0].value;
   let width = 2;
-  let eraser = false;
+  let eraser = 0;   // the width being rubbed out with, or 0 while a pen is in use
   let saveTimer = null;
 
   root.innerHTML = `
-    <div class="e-card np-card">
-      <div class="np-toolbar">
-        <div class="e-seg" role="group" aria-label="Notepad mode">
-          <button type="button" data-mode="type" aria-pressed="${mode === 'type'}">Type</button>
-          <button type="button" data-mode="draw" aria-pressed="${mode === 'draw'}">Draw</button>
+    <div class="np">
+      <div class="np-bar">
+        <div class="e-seg" role="group" aria-label="Type or draw"><button type="button" data-mode="type">Type</button><button type="button" data-mode="draw">Draw</button></div>
+        <div class="np-tools" id="np-draw-tools">
+          <div class="e-seg" role="group" aria-label="Paper">${PAPERS.map(([id, name]) => `<button type="button" data-paper="${id}">${name}</button>`).join('')}</div>
+          <div class="np-pens" role="group" aria-label="Pen colour">${COLORS.map(item => `<button type="button" data-color="${item.value}" aria-label="${item.label}" aria-pressed="${item.value === color}"><i style="background:${onPaper(item.value)}"></i></button>`).join('')}</div>
+          <div class="np-pens np-rub" role="group" aria-labelledby="np-rub"><span id="np-rub">Eraser</span>${ERASERS.map(([size, name]) => `<button type="button" data-rub="${size}" aria-label="${name}" title="${name}" aria-pressed="false"><i style="--d:${size * 1.8 + 3}px"></i></button>`).join('')}</div>
+          <button class="e-btn" type="button" data-undo>Undo</button>
         </div>
-        <div class="np-draw-tools" id="np-draw-tools" ${mode === 'draw' ? '' : 'hidden'}>
-          <div class="np-swatches" role="group" aria-label="Pen colour">
-            ${COLORS.map(item => `<button class="np-swatch" type="button" data-color="${item.value}" aria-label="${item.label}" aria-pressed="${item.value === color}" style="background:${item.value}"></button>`).join('')}
-          </div>
-          <button class="e-btn small ghost" type="button" data-eraser aria-pressed="false">Eraser</button>
-          <button class="e-btn small ghost" type="button" data-undo>Undo</button>
-        </div>
-        <span class="e-spacer"></span>
-        <span class="e-small e-faint" id="np-status" aria-live="polite"></span>
-        <button class="e-btn small ghost" type="button" data-clear>Clear</button>
+        <span class="e-spacer"></span><button class="e-btn" type="button" data-clear>Clear</button>
       </div>
-
-      <div class="np-board" id="np-board">
-        <div class="np-pane" id="np-type" ${mode === 'type' ? '' : 'hidden'}>
-          <textarea class="np-text" id="np-text" spellcheck="true" aria-label="Typed note" placeholder="Type a note — frequencies, clearances, anything you would write on the pad."></textarea>
-        </div>
-        <div class="np-pane" id="np-draw" ${mode === 'draw' ? '' : 'hidden'}>
-          <canvas class="np-canvas" id="np-canvas" aria-label="Drawn note"></canvas>
-        </div>
-      </div>
-
-      <div class="e-small e-faint">Saved on this device only. Nothing on this pad is uploaded, synced or shared.</div>
+      <div class="np-page" id="np-type"><textarea id="np-text" spellcheck="true" aria-label="Typed note" placeholder="Frequencies, clearances, gate, anything. It stays on this device."></textarea></div>
+      <div class="np-page" id="np-draw"><div class="np-paper" id="np-paper" aria-hidden="true"></div><canvas id="np-canvas" aria-label="Drawn note"></canvas></div>
+      <span class="e-small e-muted" id="np-status" aria-live="polite"></span>
     </div>`;
 
   const textEl = root.querySelector('#np-text');
@@ -103,7 +101,7 @@ export async function mount(root, ctx) {
   }
 
   function saveStrokes() {
-    write(STROKES_KEY, JSON.stringify(strokes));
+    write(STROKES_KEY, JSON.stringify(pages));
     setStatus('Saved');
   }
 
@@ -126,7 +124,7 @@ export async function mount(root, ctx) {
     context.save();
     context.lineCap = 'round';
     context.lineJoin = 'round';
-    context.strokeStyle = stroke.e ? 'rgba(0,0,0,1)' : stroke.c;
+    context.strokeStyle = stroke.e ? 'rgba(0,0,0,1)' : onPaper(stroke.c);
     context.globalCompositeOperation = stroke.e ? 'destination-out' : 'source-over';
     context.lineWidth = stroke.e ? Math.max(10, stroke.w * 5) : stroke.w;
     context.beginPath();
@@ -158,11 +156,13 @@ export async function mount(root, ctx) {
     ];
   }
 
+  // Without this a quick stroke counts as a scroll, and the browser drops the next tap.
+  canvas.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
   canvas.addEventListener('pointerdown', event => {
     if (mode !== 'draw') return;
     event.preventDefault();
     canvas.setPointerCapture(event.pointerId);
-    current = { c: color, w: width, e: eraser, pts: [pointFrom(event)] };
+    current = { c: color, w: eraser || width, e: eraser > 0, pts: [pointFrom(event)] };
     paint();
   });
 
@@ -199,7 +199,6 @@ export async function mount(root, ctx) {
     root.querySelectorAll('[data-mode]').forEach(button => {
       button.setAttribute('aria-pressed', button.dataset.mode === mode ? 'true' : 'false');
     });
-    ctx.setSubtitle(mode === 'draw' ? 'Draw with a pen, finger or mouse' : 'Typed note, kept on this device');
     if (mode === 'draw') {
       sizeCanvas();
       paint();
@@ -212,22 +211,39 @@ export async function mount(root, ctx) {
     button.addEventListener('click', () => setMode(button.dataset.mode));
   });
 
+  function setPaper(id) {
+    endStroke();
+    paper = PAPERS.find(item => item[0] === id);
+    strokes = pages[id];
+    write(PAPER_KEY, id);
+    root.querySelector('#np-paper').innerHTML = paper[2].map(label => `<span>${label}</span>`).join('');
+    root.querySelectorAll('[data-paper]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.paper === id)));
+    paint();
+  }
+  root.querySelectorAll('[data-paper]').forEach(button => button.addEventListener('click', () => setPaper(button.dataset.paper)));
+
   root.querySelectorAll('[data-color]').forEach(button => {
     button.addEventListener('click', () => {
       color = button.dataset.color;
-      eraser = false;
-      root.querySelector('[data-eraser]')?.setAttribute('aria-pressed', 'false');
-      root.querySelectorAll('[data-color]').forEach(other => {
-        other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
-      });
+      setEraser(0);
     });
   });
 
-  const eraserButton = root.querySelector('[data-eraser]');
-  eraserButton.addEventListener('click', () => {
-    eraser = !eraser;
-    eraserButton.setAttribute('aria-pressed', eraser ? 'true' : 'false');
-  });
+  const rubs = root.querySelectorAll('[data-rub]');
+  function setEraser(size) {
+    eraser = size;
+    rubs.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.rub) === size)));
+    root.querySelectorAll('[data-color]').forEach(button => button.setAttribute('aria-pressed', String(!size && button.dataset.color === color)));
+    // The pointer is a ring as wide as what it rubs out.
+    const across = size * 5 + 2;
+    const ring = `<svg xmlns="http://www.w3.org/2000/svg" width="${across}" height="${across}"><circle cx="${across / 2}" cy="${across / 2}" r="${across / 2 - 1}" fill="none" stroke="#808890" stroke-width="1.5"/></svg>`;
+    canvas.style.cursor = size ? `url("data:image/svg+xml,${encodeURIComponent(ring)}") ${across / 2} ${across / 2}, crosshair` : '';
+  }
+  // Tapping the size in use goes back to the pen.
+  rubs.forEach(button => button.addEventListener('click', () => {
+    const size = Number(button.dataset.rub);
+    setEraser(size === eraser ? 0 : size);
+  }));
 
   root.querySelector('[data-undo]').addEventListener('click', () => {
     if (!strokes.length) { setStatus('Nothing to undo'); return; }
@@ -239,8 +255,8 @@ export async function mount(root, ctx) {
   root.querySelector('[data-clear]').addEventListener('click', () => {
     if (mode === 'draw') {
       if (!strokes.length) return;
-      if (!window.confirm('Clear the drawing on this device?')) return;
-      strokes = [];
+      if (!window.confirm(`Clear the drawing on the ${paper[1]} page?`)) return;
+      strokes.length = 0;
       paint();
       saveStrokes();
       return;
@@ -267,15 +283,21 @@ export async function mount(root, ctx) {
     paint();
   });
   observer.observe(drawHost);
+  const onTheme = () => {
+    root.querySelectorAll('[data-color] i').forEach(dot => { dot.style.background = onPaper(dot.parentElement.dataset.color); });
+    paint();
+  };
+  window.addEventListener('stratos:efb-theme', onTheme);
 
+  setPaper(paper[0]);
   setMode(mode);
   setStatus('');
 
   return {
     destroy() {
-      destroyed = true;
       clearTimeout(saveTimer);
       observer.disconnect();
+      window.removeEventListener('stratos:efb-theme', onTheme);
       if (mode === 'type') write(TEXT_KEY, textEl.value);
     },
   };

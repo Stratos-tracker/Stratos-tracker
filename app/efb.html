@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c141c">
-<meta name="color-scheme" content="dark">
-<meta name="description" content="Stratos EFB — an electronic flight bag for flight simulation: briefing, charts, weather, performance, weight and balance, fuel, checklists, airports, live progress and logbook.">
+<meta name="theme-color" content="#f1f2f5">
+<meta name="description" content="Stratos EFB: an electronic flight bag for flight simulation, with your flight, charts, weather, performance, loadsheet, fuel, checklists, airports and logbook.">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <!-- Its own manifest: installing this page puts the bag on a home screen and
@@ -16,238 +15,110 @@
 <meta name="apple-mobile-web-app-title" content="Stratos EFB">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Stratos EFB</title>
-<!-- The Flight Deck's theme, applied before first paint. The bag is night-first:
-     Day keeps the Night palette until the EFB's own surfaces have a light set. -->
-<script>try{var t=localStorage.getItem('dl.theme');document.documentElement.dataset.theme=t==='contrast'?'contrast':'night'}catch(e){}</script>
+<!-- The EFB's own display setting, applied before first paint: Day, Night or High contrast. -->
+<script>try{var t=localStorage.getItem('stratos.efb.theme');document.documentElement.dataset.theme=t==='contrast'||t==='night'?t:'day'}catch(e){document.documentElement.dataset.theme='day'}</script>
+<link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="efb.css">
-<!-- The builder is a chart workspace with its own rail and panel rules; the
-     tokens and the `e-*` kit still come from efb.css above. -->
+<!-- The route builder is a map workspace with its own panel rules. -->
 <link rel="stylesheet" href="efb-flightplan.css">
 <link rel="stylesheet" href="mobile.css">
 <script src="js/account/gate.js"></script></head>
-<body class="efb" data-wall="aurora" data-mobile-section="charts">
+<body class="efb" data-mobile-section="charts">
 
-<!-- The deck. Opening Stratos EFB lands here, like an EFB on a pilot's tablet:
-     a grid of apps over the wallpaper, a dock, and a status bar. Each icon opens
-     the real application; the shell's home control comes back. -->
+<div class="efb-wall" id="efb-wall" aria-hidden="true"></div>
+<!-- Turns a logo into white paint: its colours become white, its white parts open to the skin behind. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="white-paint" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -.64 -2.15 -.21 3 0"/></filter></svg>
+
+<!-- Home: the widgets you chose, the apps, and the dock. -->
 <div class="efb-home" id="efb-home" hidden>
-  <div class="home-wall" aria-hidden="true"></div>
-  <!-- The Stratos wing, laid large in the middle of the deck in one accent
-       tone, behind the app labels and the dock. -->
-  <div class="home-logo" aria-hidden="true"><span class="home-mark"></span></div>
-  <!-- The resolved airline's mark, laid large across the middle of the deck.
-       Empty for the house theme, where the Stratos mark above carries it. -->
-  <div class="home-airline-logo" id="home-airline-logo" aria-hidden="true"></div>
-  <div class="home-bar">
-    <span class="hb-time"><b id="home-clock">--:--</b><em id="home-date"></em></span>
-    <span class="hb-flight" id="home-flight"></span>
-    <span class="hb-right">
-      <button class="et-import" data-import type="button" title="Import the latest flight plan from SimBrief"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg><b>IMPORT F-PLN</b></button>
-      <span class="et-conn" id="home-conn" data-state="offline" title="Simulator connection"><i aria-hidden="true"></i><span>Offline</span></span>
-      <span class="hb-glyph" title="Device status is drawn by your tablet, not by this web app" aria-hidden="true">
-        <svg viewBox="0 0 26 12" width="26" height="12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="20" height="10" rx="2.4"/><rect x="3" y="3" width="14" height="6" rx="1.2" fill="currentColor" stroke="none"/><path d="M23 4v4"/></svg>
-      </span>
-    </span>
-  </div>
-  <div class="home-stage">
-    <div class="home-head">
-      <h1>Stratos EFB</h1>
-      <p>Electronic flight bag · simulator use only</p>
-      <!-- The airline's own identity, a wordmark rather than a bundled logo:
-           no airline trademark is redistributed with this app. -->
-      <div class="home-airline" id="home-airline" hidden></div>
-    </div>
+  <header class="hm-bar" id="home-bar">
+    <span class="hm-utc"><b data-utc>--:--</b> UTC</span>
+    <span class="hm-date" id="home-date"></span>
+    <span class="hm-space"></span>
+    <span class="tb-conn" data-conn data-state="offline"><i aria-hidden="true"></i><span>Offline</span></span>
+    <button class="hm-btn is-icon" data-import type="button" title="Get your latest flight plan from SimBrief" aria-label="Import plan"><span data-glyph="import"></span><b class="sr-only">Import plan</b></button>
+    <button class="hm-btn is-icon" data-theme-toggle type="button"></button>
+    <a class="hm-btn" href="index.html">Flight Deck</a>
+    <button class="hm-btn" id="home-edit" data-edit="start" type="button">Edit</button>
+  </header>
+  <header class="hm-bar is-edit" id="home-editbar" hidden>
+    <span class="hm-hint">Drag a widget to move it</span>
+    <span class="hm-space"></span>
+    <button class="hm-btn" data-edit="add" type="button"><span data-glyph="plus"></span>Add widget</button>
+    <a class="hm-btn" href="#/settings?tab=display">Wallpaper</a>
+    <button class="hm-btn" data-edit="reset" type="button">Reset</button>
+    <button class="hm-btn is-done" id="home-done" data-edit="done" type="button">Done</button>
+  </header>
 
-    <!-- Flight widget: the loaded route, phase and bridge state at a glance.
-         Values appear only when the simulator reports them; offline it says so
-         instead of showing a last known position as if it were current. -->
-    <div class="home-layout">
-    <div class="home-widgets" id="home-widgets">
-    <section class="hw-flight" data-widget="flight" aria-label="Flight tracking">
-      <button class="wg-remove" type="button" data-remove="flight" aria-label="Remove widget">−</button>
-      <div class="hf-photo">
-        <img id="hf-img" alt="" hidden decoding="async">
-        <span class="hf-nophoto" id="hf-nophoto">No aircraft photo</span>
-        <span class="hf-head"><b id="hf-cs">No flight</b><span class="hf-tag" id="hf-fn" hidden></span><span class="hf-tag is-type" id="hf-type" hidden></span></span>
-        <a class="hf-cred" id="hf-cred" target="_blank" rel="noopener" hidden></a>
-      </div>
-      <div class="hf-body">
-        <span class="hf-air-row"><span class="hf-air" id="hf-air">Import a SimBrief plan to track the flight here</span><button type="button" class="hf-setreg" id="hf-findimg" title="Search for this aircraft's photograph again">Find image</button><button type="button" class="hf-setreg" id="hf-setreg" title="Set this aircraft's registration">Set reg</button></span>
-        <span class="hf-route">
-          <span class="hf-ap"><b id="hf-dep">----</b><small id="hf-depn"></small></span>
-          <span class="hf-plane" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><g transform="rotate(90 12 12)"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></g></svg></span>
-          <span class="hf-ap is-r"><b id="hf-arr">----</b><small id="hf-arrn"></small></span>
-        </span>
-        <span class="hf-times">
-          <span><em>Scheduled out</em><b id="hf-out">—</b></span>
-          <span class="is-r"><em id="hf-in-k">Scheduled in</em><b id="hf-in">—</b></span>
-        </span>
-        <span class="hf-bar"><i id="hf-fill"></i><svg id="hf-pos" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span>
-        <span class="hf-dist"><span id="hf-flown"></span><span id="hf-left"></span></span>
-        <span class="hf-stats">
-          <span><em>Altitude</em><b id="hf-alt">—</b></span>
-          <span><em>Ground speed</em><b id="hf-gs">—</b></span>
-          <span><em>Phase</em><b id="hf-phase">—</b></span>
-        </span>
-      </div>
-    </section>
-    <section class="hw-tz" data-widget="dep" aria-label="Departure airport time">
-      <button class="wg-remove" type="button" data-remove="dep" aria-label="Remove widget">−</button>
-      <svg class="tz-ring" viewBox="0 0 100 100" aria-hidden="true"></svg>
-      <span class="tz-in"><em id="tz-dep-icao">DEP</em><b id="tz-dep-time">--:--</b><small id="tz-dep-off"></small></span>
-    </section>
-    <section class="hw-tz" data-widget="arr" aria-label="Arrival airport time">
-      <button class="wg-remove" type="button" data-remove="arr" aria-label="Remove widget">−</button>
-      <svg class="tz-ring" viewBox="0 0 100 100" aria-hidden="true"></svg>
-      <span class="tz-in"><em id="tz-arr-icao">ARR</em><b id="tz-arr-time">--:--</b><small id="tz-arr-off"></small></span>
-    </section>
-    <a class="home-widget" id="home-widget" href="#/navigator" aria-label="Open Navigator" data-widget="navigator" hidden>
-      <button class="wg-remove" type="button" data-remove="navigator" aria-label="Remove widget">−</button>
-      <span class="hw-head">
-        <span class="hw-eyebrow">Navigator</span>
-        <span class="hw-state" id="hw-state" data-state="offline"><i aria-hidden="true"></i><span>Offline</span></span>
-        <span class="hw-phase" id="hw-phase" hidden></span>
-      </span>
-      <span class="hw-body">
-        <span class="hw-route" id="hw-route">No flight plan</span>
-        <span class="hw-meta" id="hw-meta"></span>
-      </span>
-      <span class="hw-tele" id="hw-tele"></span>
-    </a>
-    <!-- A clock widget: UTC on the face, UTC and local time beside it. -->
-    <div class="home-clockw" aria-label="Clock" data-widget="clock" hidden>
-      <button class="wg-remove" type="button" data-remove="clock" aria-label="Remove widget">−</button>
-      <svg class="hcw-face" viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="47" class="hcw-dial"/>
-        <g class="hcw-ticks"><line x1="50" y1="8" x2="50" y2="16" transform="rotate(0 50 50)"/><line x1="50" y1="8" x2="50" y2="13" transform="rotate(30 50 50)"/><line x1="50" y1="8" x2="50" y2="13" transform="rotate(60 50 50)"/><line x1="50" y1="8" x2="50" y2="16" transform="rotate(90 50 50)"/><line x1="50" y1="8" x2="50" y2="13" transform="rotate(120 50 50)"/><line x1="50" y1="8" x2="50" y2="13" transform="rotate(150 50 50)"/><line x1="50" y1="8" x2="50" y2="16" transform="rotate(180 50 50)"/><line x1="50" y1="8" x2="50" y2="13" transform="rotate(210 50 50)"/><line x1="50" y1="8" x2="50" y2="13" transform="rotate(240 50 50)"/><line x1="50" y1="8" x2="50" y2="16" transform="rotate(270 50 50)"/><line x1="50" y1="8" x2="50" y2="13" transform="rotate(300 50 50)"/><line x1="50" y1="8" x2="50" y2="13" transform="rotate(330 50 50)"/></g>
-        <line id="hcw-h" x1="50" y1="50" x2="50" y2="27" class="hcw-hand"/>
-        <line id="hcw-m" x1="50" y1="50" x2="50" y2="15" class="hcw-hand"/>
-        <line id="hcw-s" x1="50" y1="56" x2="50" y2="12" class="hcw-sec"/>
-        <circle cx="50" cy="50" r="2.6" class="hcw-pin"/>
-      </svg>
-      <span class="hcw-read">
-        <span><b id="hcw-utc">--:--</b><em>UTC</em></span>
-        <span><b id="hcw-lcl">--:--</b><em>Local</em></span>
-      </span>
+  <main class="hm-stage">
+    <h1 class="sr-only">Stratos EFB</h1>
+    <div class="hm-left">
+      <section class="hm-widgets" id="home-left" aria-label="Widgets"></section>
+      <nav class="hm-apps" id="home-grid" aria-label="Apps"></nav>
     </div>
-    </div>
+    <section class="hm-widgets is-right" id="home-right" aria-label="More widgets"></section>
+  </main>
 
-    <div class="home-grid" id="home-grid"></div>
-    </div>
-    <p class="home-foot">Simulator use only · not for real-world navigation</p>
-  </div>
-  <div class="home-dock" id="home-dock" aria-label="Dock"></div>
-  <!-- Hold the wallpaper to edit: apps move, widgets are added and removed. -->
-  <div class="home-editbar" id="home-editbar" hidden>
-    <button type="button" class="he-add" id="he-add" aria-label="Add a widget">+</button>
-    <button type="button" class="he-done" id="he-done">Done</button>
-  </div>
-  <div class="wg-gallery" id="wg-gallery" role="dialog" aria-label="Add a widget" hidden>
-    <header><b>Add a widget</b><button type="button" id="wg-close">Close</button></header>
-    <div class="wg-list" id="wg-list"></div>
-  </div>
-  <button class="home-indicator" id="home-indicator" type="button" aria-label="Back to the Flight Deck" title="Swipe up to go back to the Flight Deck"><i aria-hidden="true"></i></button>
+  <nav class="hm-dock" id="home-dock" aria-label="Dock"></nav>
 </div>
 
-<!-- The lock screen, shown each time the bag opens, over the deck's own
-     wallpaper so the airline's mark (or the Stratos wing) stays behind it.
-     A tap, an upward swipe or any key opens the deck. -->
+<!-- The widgets that can be put on the home screen. -->
+<dialog class="wg" id="home-gallery" aria-labelledby="wg-title">
+  <div class="wg-box">
+    <header class="wg-head"><h2 id="wg-title">Widgets</h2><p>The previews show an example flight. On your home screen a widget shows yours.</p>
+      <button class="e-btn" type="button" data-close>Done</button></header>
+    <div class="wg-list"></div>
+  </div>
+</dialog>
+
+<!-- An open app: the flight and the other apps beside it. -->
+<div class="efb-shell" id="efb-shell">
+  <aside class="efb-side">
+    <div class="sd-top">
+      <a class="tb-btn is-icon tb-home" href="#/home" title="Home (Esc)" aria-label="Home"><span data-glyph="home"></span></a>
+      <span class="sd-utc"><b data-utc>--:--</b> UTC</span>
+    </div>
+    <div class="sd-flight" id="tb-flight"></div>
+    <nav class="efb-nav" id="efb-nav" aria-label="EFB apps"></nav>
+    <p class="sd-foot" id="side-foot"></p>
+  </aside>
+  <main class="efb-main">
+    <header class="efb-top">
+      <a class="tb-btn is-icon tb-home" href="#/home" title="Home" aria-label="Home"><span data-glyph="home"></span></a>
+      <div class="tb-title"><h1 id="efb-page-title">Flight</h1><p id="efb-page-sub"></p></div>
+      <div class="tb-right">
+        <span class="tb-conn" data-conn data-state="offline"><i aria-hidden="true"></i><span>Offline</span></span>
+        <button class="tb-btn is-icon" data-import type="button" title="Get your latest flight plan from SimBrief" aria-label="Import plan"><span data-glyph="import"></span><b class="sr-only">Import plan</b></button>
+        <button class="tb-btn is-icon" data-theme-toggle type="button"></button>
+      </div>
+    </header>
+    <div class="efb-actions" id="efb-actions"></div>
+    <div class="efb-body" id="efb-body" aria-live="polite"></div>
+  </main>
+</div>
+
+<!-- Shown when the bag is opened at its home screen. A tap, an upward swipe or any key opens it. -->
 <div class="efb-lock" id="efb-lock" hidden role="dialog" aria-modal="true" aria-label="Stratos EFB lock screen">
-  <span class="lk-padlock" aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 10V7.5a5 5 0 0 1 10 0V10h.6A1.9 1.9 0 0 1 19.5 11.9v7.2A1.9 1.9 0 0 1 17.6 21H6.4A1.9 1.9 0 0 1 4.5 19.1v-7.2A1.9 1.9 0 0 1 6.4 10zm2 0h6V7.5a3 3 0 0 0-6 0z"/></svg>
-  </span>
   <div class="lk-head">
     <span class="lk-date" id="lk-date"></span>
     <b class="lk-time" id="lk-time">--:--</b>
-    <span class="lk-utc" id="lk-utc"></span>
+    <span class="lk-utc"><span data-utc>--:--</span>Z</span>
   </div>
-  <aside class="lk-widgets" aria-label="Widgets">
-    <div class="lk-clocks">
-      <figure class="lk-face"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" class="lkf-dial"/><g class="lkf-ticks"></g><line id="lk-utc-h" x1="50" y1="50" x2="50" y2="28" class="lkf-h"/><line id="lk-utc-m" x1="50" y1="50" x2="50" y2="14" class="lkf-m"/><circle cx="50" cy="50" r="3" class="lkf-pin"/><text x="50" y="72" class="lkf-label">UTC</text></svg></figure>
-      <figure class="lk-face"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" class="lkf-dial"/><g class="lkf-ticks"></g><line id="lk-lcl-h" x1="50" y1="50" x2="50" y2="28" class="lkf-h"/><line id="lk-lcl-m" x1="50" y1="50" x2="50" y2="14" class="lkf-m"/><circle cx="50" cy="50" r="3" class="lkf-pin"/><text x="50" y="72" class="lkf-label">LCL</text></svg></figure>
-    </div>
-    <section class="lk-list">
-      <header><span>Flight</span><b id="lk-count"></b></header>
-      <ul id="lk-flight"></ul>
-    </section>
-    <section class="lk-sim">
-      <span class="lk-sim-line"><i aria-hidden="true"></i><b id="lk-sim">Offline</b></span>
-      <span class="lk-sim-sub">Simulator</span>
-      <span class="lk-meter"><i id="lk-meter"></i></span>
-    </section>
-    <section class="lk-cal" id="lk-cal" aria-label="Calendar"></section>
-    <section class="lk-note"><b>Stratos EFB</b><span>Simulator use only</span></section>
-  </aside>
-  <button class="lk-open" id="lk-open" type="button" aria-label="Open Stratos EFB"><i aria-hidden="true"></i></button>
-</div>
-
-<div class="efb-shell">
-
-  <header class="efb-top" role="banner">
-    <a class="et-icon et-gohome" href="#/home" title="Home screen (Esc)" aria-label="Home screen">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 10.7 12 4.1l7.8 6.6V20H4.2z"/><path d="M9.7 20v-5.6h4.6V20"/></svg>
-    </a>
-
-    <a class="et-brand" href="#/home" title="Stratos EFB — home screen">
-      <span class="et-mark" aria-hidden="true"></span>
-      <span class="et-name">STRATOS<small>Electronic Flight Bag</small></span>
-    </a>
-
-    <!-- The active airline, resolved from the plan or chosen by hand. -->
-    <span class="et-airline" id="et-airline" hidden></span>
-
-    <div class="et-flight" id="et-flight" aria-live="polite">
-      <span class="et-flight-empty">No flight plan loaded</span>
-    </div>
-
-    <div class="et-right">
-      <span class="et-conn" id="esb-conn" data-state="offline" title="Simulator connection">
-        <i aria-hidden="true"></i><span>Offline</span>
-      </span>
-      <button class="et-import" id="et-import" data-import type="button" title="Import the latest flight plan from SimBrief">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg>
-        <b>IMPORT F-PLN</b>
-      </button>
-      <span class="et-clock" id="esb-clock" title="Coordinated Universal Time">--:--<small>Z</small></span>
-      <a class="et-icon" href="#/settings" title="EFB settings" aria-label="EFB settings">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(2.4 1.8)"><path d="M14.83 8.5 16.43 9.25v1.9L14.83 11.9 15.69 13.45 14.57 14.99 12.83 14.65 12.62 16.41 10.81 16.99 9.6 15.7 8.39 16.99 6.58 16.41 6.37 14.65 4.63 14.99 3.51 13.45 4.37 11.9 2.77 11.15v-1.9L4.37 8.5 3.51 6.95 4.63 5.41 6.37 5.75 6.58 3.99 8.39 3.41 9.6 4.7 10.81 3.41 12.62 3.99 12.83 5.75 14.57 5.41 15.69 6.95z"/><circle cx="9.6" cy="10.2" r="2.9"/></g></svg>
-      </a>
-      <a class="et-icon et-tracker" href="index.html" title="Open the Stratos Flight Deck" aria-label="Open the Stratos Flight Deck">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 4.8h6v6"/><path d="m19 5-7.4 7.4"/><path d="M17.2 13.6v4.6a1 1 0 0 1-1 1H5.8a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1h4.6"/></svg>
-        <b>Flight Deck</b>
-      </a>
-    </div>
-  </header>
-
-  <nav class="efb-nav" id="efb-nav" aria-label="EFB sections"></nav>
-
-  <main class="efb-main" role="main">
-    <div class="efb-page-head">
-      <div class="eph-text">
-        <h1 id="efb-page-title">Navigator</h1>
-        <p id="efb-page-sub">Moving map, planned route and live progress</p>
-      </div>
-      <div class="efb-actions" id="efb-actions"></div>
-    </div>
-    <div class="efb-body" id="efb-body" aria-live="polite"></div>
-  </main>
-
+  <div class="lk-flight" id="lk-flight"></div>
+  <button class="lk-open" id="lk-open" type="button">Swipe up or tap to open</button>
 </div>
 
 <noscript><p style="padding:28px;color:#e6edf6;font-family:system-ui">Stratos EFB needs JavaScript, like the rest of Stratos.</p></noscript>
 
 <script type="module">
-  /* Opened from a home screen the operating system already draws its own status
-     bar, so the bag marks the difference instead of pretending to own the time. */
+  /* Opened from a home screen, the system already draws its own status bar. */
   try {
     if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches) {
       document.body.classList.add('efb-standalone');
     }
   } catch (_) { /* older browser: nothing to mark */ }
-
-  /* The same shell worker the tracker registers, so an installed bag opens
-     offline and updates through the path the rest of Stratos already uses. */
+  /* The shell worker the tracker registers, so an installed bag opens offline. */
   try {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (_) { /* no service worker support */ }

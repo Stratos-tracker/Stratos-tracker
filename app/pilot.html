@@ -76,7 +76,7 @@
   // Graceful message when opened from file:// — ES modules are blocked there by
   // the browser; the packaged desktop app is served by the bridge or Electron.
   window.addEventListener('error', function (event) {
-    if (document.getElementById('view') && !document.querySelector('#view .card')) {
+    if (document.getElementById('view') && !document.querySelector('#view .card, #view .set')) {
       document.getElementById('view').innerHTML = '<div class="notice bad"><div><strong>Stratos could not start.</strong><br>' +
         String(event.message || 'Unknown error') + '</div></div>';
     }

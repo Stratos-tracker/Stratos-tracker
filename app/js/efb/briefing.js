@@ -1,363 +1,193 @@
-/* EFB · Flight Briefing.
+/* EFB · Flight.
  *
- * The operational flight plan, read from the same stored SimBrief import the
- * Flight Deck uses: identity, times, route, procedures, weights, fuel, weather
- * for departure/destination/alternate, and the published OFP document when
- * SimBrief generated one. Nothing is filled in: a missing value is shown as
- * missing, and the panel says when the route has drifted from the imported plan.
+ * The flight folder: the stored SimBrief plan the Flight Deck also uses, split
+ * the way a dispatch package is. A value the plan does not carry is shown as
+ * missing, and an edited route says so.
  */
 
 import {
-  esc, fmtAge, fmtDateUtc, fmtFl, fmtFt, fmtMinutes, fmtNum, fmtUtc, fmtVisibility,
+  esc, fmtAge, fmtDateUtc, fmtFl, fmtMinutes, fmtNum, fmtUtc, onPlanChange,
   plannedRouteFromOfp, refreshPlan, weatherFor,
 } from './common.js';
 import { buildSummary, ofpRouteLine } from '../lib/flightsummary.js';
 import { parseMetar } from '../lib/routeweather.js';
+import { CATEGORY_TONE, metarRows, planAirports, readout, tabs } from './ui.js';
+import { planeGlyph } from './icons.js';
 
-const CATEGORY_TONE = { VFR: 'good', MVFR: 'accent', IFR: 'warn', LIFR: 'bad' };
-
-function sourceTag(source) {
-  // Values from the imported plan are the page's default, so they carry no tag.
-  if (source === 'stratos') return '<span class="e-badge" title="Calculated by Stratos from the route">Calc</span>';
-  if (source === 'live') return '<span class="e-badge good" title="Live simulator data">Live</span>';
-  return '';
-}
-
-function kvRows(rows) {
-  return rows
-    .map(row => {
-      const value = row.text != null ? row.text : row.value;
-      const shown = value == null || value === '' ? '<span class="e-faint">Not available</span>' : esc(value);
-      return `<dt>${esc(row.label)}</dt><dd>${shown} ${sourceTag(row.source)}</dd>`;
-    })
-    .join('');
-}
-
-function procedureCards(summary) {
-  const byKey = new Map(summary.procedures.map(row => [row.key, row]));
-  const dep = byKey.get('depRwy');
-  const sid = byKey.get('sid');
-  const star = byKey.get('star');
-  const app = byKey.get('approach');
-  const arr = byKey.get('arrRwy');
-  const card = (label, row, extra = '') => `<div class="e-card" style="padding:12px 14px">
-      <div class="e-label">${label}</div>
-      <div class="e-value" style="margin-top:4px">${row && row.value ? esc(row.value) : '<span class="e-faint">Not in this plan</span>'}</div>
-      ${extra ? `<div class="e-small e-faint" style="margin-top:2px">${esc(extra)}</div>` : ''}
-    </div>`;
-  return `<div class="e-grid four">
-    ${card('Departure runway', dep)}
-    ${card('SID', sid, sid && sid.extra && sid.extra.transition ? `transition ${sid.extra.transition}` : '')}
-    ${card('STAR', star)}
-    ${card('Approach / arrival', app && app.value ? app : arr)}
-  </div>`;
-}
-
-function routeTable(summary) {
-  const route = summary.route;
-  if (!route.waypoints.length) {
-    return `<div class="e-empty"><b>No route waypoints</b><p>No navlog in this plan.</p></div>`;
-  }
-  const rows = route.waypoints.map(point => `<tr>
-      <td>${esc(point.id)}${point.name && point.name !== point.id ? `<div class="e-small e-faint">${esc(point.name)}</div>` : ''}</td>
-      <td class="num">${point.altFt ? esc(fmtFt(point.altFt)) : '—'}</td>
-      <td class="num">${point.legNm != null ? fmtNum(point.legNm, 1) : '—'}</td>
-      <td class="num">${point.cumNm != null ? fmtNum(point.cumNm, 0) : '—'}</td>
-      <td class="num">${point.estMin != null ? fmtMinutes(point.estMin) : '—'}</td>
-    </tr>`).join('');
-  return `<div class="e-card" style="padding:6px 12px 8px">
-    <table class="e-table">
-      <thead><tr><th>Waypoint</th><th class="num">Planned alt</th><th class="num">Leg nm</th><th class="num">Cum nm</th><th class="num">ETE</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <div class="e-small e-faint" style="padding:6px 2px 0">${route.totalNm != null ? `${fmtNum(route.totalNm, 0)} nm total · ` : ''}Source: ${route.source === 'ofp' ? 'SimBrief plan' : 'Stratos route'}${route.progress ? ` · flown ${fmtNum(route.progress.flownNm, 0)} nm, remaining ${fmtNum(route.progress.remainingNm, 0)} nm` : ''}</div>
-  </div>`;
-}
-
-function weightsCard(summary) {
-  if (!summary.weights.length) {
-    return `<div class="e-empty"><b>No weights</b><p>SimBrief did not report weights for this plan. Import a plan with a full load sheet to see them.</p></div>`;
-  }
-  return `<div class="e-card"><h3>Weights <em>${summary.units.weight.toUpperCase()}</em></h3><dl class="e-kv">${kvRows(summary.weights)}</dl></div>`;
-}
-
-function fuelCard(summary) {
-  if (!summary.fuel.length) {
-    return `<div class="e-empty"><b>No fuel figures</b><p>SimBrief did not report fuel for this plan.</p></div>`;
-  }
-  return `<div class="e-card"><h3>Fuel <em>${summary.units.weight.toUpperCase()}</em></h3><dl class="e-kv">${kvRows(summary.fuel)}</dl>
-    ${summary.fuelAtDestination ? `<div class="e-notice" style="margin-top:10px">At destination: <b>${esc(summary.fuelAtDestination.text)}</b></div>` : ''}</div>`;
-}
-
-function weatherCards(summary, metars) {
-  const stations = (summary.weather && summary.weather.stations) || [];
-  if (!stations.length) {
-    return `<div class="e-empty"><b>No stations</b><p>Load a plan or a route so the briefing knows which airports to ask about.</p></div>`;
-  }
-  return `<div class="e-grid three">${stations.map(station => {
-    const record = metars[station.icao] || null;
-    const decoded = record && record.metar ? parseMetar(record.metar) : null;
-    const category = station.category || (decoded && decoded.flightCategory);
-    const tone = CATEGORY_TONE[category] || '';
-    const wind = station.runwayComponents;
-    return `<div class="e-card">
-      <h3>${esc(station.role)} <span class="e-spacer"></span>${category ? `<span class="e-badge ${tone}">${esc(category)}</span>` : ''}</h3>
-      <div class="e-hero"><b>${esc(station.icao)}</b>${station.runway ? `<span>rw ${esc(station.runway)}</span>` : ''}</div>
-      ${station.metar ? `<code class="e-code" style="margin-top:9px">${esc(station.metar)}</code>` : '<div class="e-small e-muted" style="margin-top:8px">No METAR is published for this station.</div>'}
-      ${decoded ? `<dl class="e-kv" style="margin-top:9px">
-        <dt>Wind</dt><dd>${decoded.wind ? `${decoded.wind.direction == null ? 'VRB' : String(decoded.wind.direction).padStart(3, '0')}° / ${decoded.wind.speedKt} kt${decoded.wind.gustKt ? ` G${decoded.wind.gustKt}` : ''}` : '—'}</dd>
-        <dt>Visibility</dt><dd>${esc(fmtVisibility(decoded))}</dd>
-        <dt>Ceiling</dt><dd>${decoded.ceilingFt != null ? fmtFt(decoded.ceilingFt) : 'No ceiling'}</dd>
-        <dt>Temp / dew</dt><dd>${decoded.temperatureC != null ? `${decoded.temperatureC}° / ${decoded.dewpointC}°C` : '—'}</dd>
-        <dt>Altimeter</dt><dd>${decoded.altimeter != null ? `${decoded.altimeter} ${decoded.altimeterUnit === 'inHg' ? 'inHg' : 'hPa'}` : '—'}</dd>
-      </dl>` : ''}
-      ${wind ? `<div class="e-notice" style="margin-top:9px">Runway wind: <b>${wind.headwindKt >= 0 ? `${wind.headwindKt} kt head` : `${Math.abs(wind.headwindKt)} kt tail`}</b> · ${Math.abs(wind.crosswindKt)} kt ${wind.crosswindKt > 0 ? 'right' : wind.crosswindKt < 0 ? 'left' : ''}</div>` : ''}
-      <div class="e-small e-faint" style="margin-top:8px">${station.fetchedAt ? `Observed ${fmtAge(station.fetchedAt)}` : 'Not loaded'}${station.source ? ` · ${esc(station.source)}` : ''}</div>
-    </div>`;
-  }).join('')}</div>`;
-}
-
-function ofpDocument(summary) {
-  const pdf = summary.ofpDocumentUrl ? esc(summary.ofpDocumentUrl) : '';
-  if (summary.ofpText) {
-    return `<div class="e-card"><h3>Operational flight plan <em>SimBrief</em><span class="e-spacer"></span>${pdf ? `<a class="e-btn" href="${pdf}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</h3>
-      <pre class="e-code e-ofp">${esc(summary.ofpText)}</pre></div>`;
-  }
-  if (pdf) {
-    return `<div class="e-card"><h3>Operational flight plan <em>published PDF</em></h3>
-      <p class="e-small e-muted" style="margin:0 0 10px">SimBrief sent this plan as a PDF only · refresh the plan to read it here</p>
-      <div class="e-row"><a class="e-btn primary" href="${pdf}" target="_blank" rel="noopener">Open the OFP PDF ↗</a></div>
-    </div>`;
-  }
-  return `<div class="e-card"><h3>Operational flight plan</h3>
-    <div class="e-notice warn">No OFP document in this plan · rebuild it in SimBrief with an OFP format, then refresh.</div></div>`;
-}
-
-function emptyState(plan, ctx) {
-  const id = (plan && plan.simbriefId) || '';
-  return `<div class="e-grid two">
-    <div class="e-card">
-      <h3>Import your SimBrief plan</h3>
-      <p class="e-small e-muted" style="margin-top:0">Your Pilot ID is saved on this device.</p>
-      <div class="e-field" style="margin-top:10px">
-        <label for="efb-simbrief">SimBrief Pilot ID or username</label>
-        <input class="e-input" id="efb-simbrief" value="${esc(id)}" autocomplete="off" spellcheck="false" placeholder="e.g. 123456">
-      </div>
-      <div class="e-row" style="margin-top:10px">
-        <button class="e-btn primary" type="button" data-import>Fetch latest plan</button>
-        <a class="e-btn ghost" href="index.html#plan">Open Flight Planning</a>
-      </div>
-      <div id="efb-import-status" class="e-small e-faint" style="margin-top:8px">${plan && plan.error ? esc(plan.error) : ''}</div>
-    </div>
-  </div>`;
-}
+const TABS = [['summary', 'Summary'], ['navlog', 'Navigation log'], ['load', 'Load and fuel'], ['weather', 'Weather'], ['release', 'Flight plan (OFP)']];
+const missing = '<span class="e-muted">Not in plan</span>';
 
 export async function mount(root, ctx) {
   let destroyed = false;
-  let plan = ctx.plan();
-  const route = ctx.route();
+  let tab = TABS.some(([id]) => id === ctx.params.get('tab')) ? ctx.params.get('tab') : 'summary';
   const metars = {};
 
-  root.innerHTML = '<div class="e-loading"><i></i>Reading the flight plan…</div>';
-
-  async function loadWeather(ofp) {
-    const codes = [
-      ofp && ofp.origin && ofp.origin.icao,
-      ofp && ofp.destination && ofp.destination.icao,
-      ofp && ofp.alternate && ofp.alternate.icao,
-    ].filter(Boolean);
-    await Promise.all(codes.map(async code => {
+  async function loadWeather() {
+    const ofp = ctx.plan()?.ofp;
+    if (!ofp) return;
+    await Promise.all(planAirports(ofp).map(async ([, code]) => {
       const record = await weatherFor(code);
       if (record && record.metar) metars[code] = record;
     }));
+    if (!destroyed) render();
+  }
+
+  const proc = (summary, key) => summary.procedures.find(row => row.key === key)?.value;
+  const weather = (summary, role) => summary.weather.stations.find(row => row.role === role);
+
+  function endPanel(title, place, role, summary, time, items) {
+    const station = weather(summary, role);
+    return `<section class="e-card">
+      <h3>${title}<span class="e-spacer"></span>${station?.category ? `<span class="e-badge ${CATEGORY_TONE[station.category] || ''}">${esc(station.category)}</span>` : ''}</h3>
+      <div class="fl-end"><b>${esc(place.icao || '----')}</b><span>${esc(place.name || '')}</span><time>${time ? esc(fmtUtc(time)) : '—'}</time></div>
+      <div class="ro">${items.map(([label, value]) => readout(label, value ? esc(value) : '—')).join('')}</div>
+      ${station?.metar ? `<code class="e-code gap">${esc(station.metar)}</code>` : ''}
+      <div class="e-row gap"><a class="e-btn small" href="#/charts?icao=${esc(place.icao || '')}">Charts</a><a class="e-btn small" href="#/airport?icao=${esc(place.icao || '')}">Airport</a><a class="e-btn small" href="#/weather?icao=${esc(place.icao || '')}">Weather</a></div>
+    </section>`;
+  }
+
+  /* A weight against its structural limit. */
+  function limitRow(row) {
+    if (!row || row.value == null) return '';
+    const share = row.limit ? row.value / row.limit : null;
+    const left = row.limit ? row.limit - row.value : null;
+    return `<div class="lim"><span>${esc(row.label.match(/\((\w+)\)/)?.[1] || row.label)}</span><b>${fmtNum(row.value)}</b>
+      ${share == null ? '<i class="e-muted">No limit in plan</i>' : `<div class="e-bar" data-state="${row.over ? 'bad' : share > 0.98 ? 'warn' : 'good'}"><b style="width:${Math.min(100, share * 100).toFixed(1)}%"></b></div><i class="${row.over ? 'is-bad' : ''}">${row.over ? `${fmtNum(-left)} over` : `${fmtNum(left)} under`} ${fmtNum(row.limit)}</i>`}</div>`;
+  }
+
+  function summaryTab(ofp, summary) {
+    const o = ofp || {};
+    const by = key => summary.weights.find(row => row.key === key);
+    const unit = summary.units.weight;
+    const fuel = key => { const row = summary.fuel.find(item => item.key === key); return row && row.value != null ? `${fmtNum(row.value)} <small>${unit}</small>` : '—'; };
+    const flight = o.flight || {};
+    const line = ofp ? ofpRouteLine(ofp) : summary.route.waypoints.map(point => point.id).join(' ');
+    return `<div class="ro fl-strip">
+        ${readout('Block time', o.times?.blockMin != null ? esc(fmtMinutes(o.times.blockMin)) : '—')}
+        ${readout('Flight time', o.times?.enrouteMin != null ? esc(fmtMinutes(o.times.enrouteMin)) : '—')}
+        ${readout('Distance', summary.route.totalNm != null ? `${fmtNum(summary.route.totalNm)} <small>nm</small>` : '—')}
+        ${readout('Cruise', flight.cruiseFt ? esc(fmtFl(flight.cruiseFt)) : '—')}
+        ${readout('Speed', flight.cruiseMach ? `M${esc(String(flight.cruiseMach).replace(/^0?/, ''))}` : flight.cruiseTasKt ? `${esc(flight.cruiseTasKt)} kt` : '—')}
+        ${readout('Cost index', flight.costIndex != null ? esc(flight.costIndex) : '—')}
+        ${readout('Block fuel', fuel('block'))}
+        ${readout('Alternate', esc(o.alternate?.icao || '—'))}
+      </div>
+      <div class="pg two">
+        ${endPanel('Departure', o.origin || { icao: summary.route.waypoints[0]?.id }, 'departure', summary, o.times?.depUtc, [['Runway', proc(summary, 'depRwy')], ['SID', proc(summary, 'sid')]])}
+        ${endPanel('Arrival', o.destination || { icao: summary.route.waypoints.at(-1)?.id }, 'destination', summary, o.times?.arrUtc, [['Runway', proc(summary, 'arrRwy')], ['STAR', proc(summary, 'star')], ['Approach', proc(summary, 'approach')]])}
+        <section class="e-card"><h3>Filed route<span class="e-spacer"></span>${line ? '<button class="e-btn small" type="button" data-copy>Copy</button>' : ''}</h3>${line ? `<code class="e-code fl-route">${esc(line)}</code>` : missing}
+          ${ofp ? `<dl class="e-kv gap"><dt>Date</dt><dd>${esc(fmtDateUtc(o.times?.depUtc))}</dd><dt>Aircraft</dt><dd>${esc([o.aircraft?.icao, o.aircraft?.reg].filter(Boolean).join('  ') || '—')}</dd><dt>AIRAC cycle</dt><dd>${esc(o.airac || '—')}</dd><dt>Imported</dt><dd>${esc(fmtAge(o.fetchedAt))}</dd></dl>` : ''}</section>
+        <section class="e-card"><h3>Weights against limits<em>${unit}</em></h3>${summary.weights.length ? `<div class="lims">${limitRow(by('zfw'))}${limitRow(by('tow'))}${limitRow(by('lw'))}</div>` : '<p class="e-muted">SimBrief sent no weights with this plan.</p>'}
+          <div class="e-row gap"><a class="e-btn small" href="#/weightbalance">Loadsheet</a><a class="e-btn small" href="#/performance">Performance</a><a class="e-btn small" href="#/fuel">Fuel</a></div></section>
+      </div>`;
+  }
+
+  function navlogTab(ofp, summary) {
+    const { route } = summary;
+    if (!route.waypoints.length) return '<div class="e-empty"><b>No waypoints</b><p>This plan came without a navigation log.</p></div>';
+    const airway = new Map((ofp?.fixes || []).map(fix => [fix.ident, fix.viaAirway]));
+    return `<div class="e-card"><div class="scroll flush nl"><table class="e-table">
+      <thead><tr><th>Waypoint</th><th>Via</th><th class="num">Track</th><th class="num">Level</th><th class="num">Leg</th><th class="num">Flown</th><th class="num">To go</th><th class="num">Time</th></tr></thead>
+      <tbody>${route.waypoints.map(point => `<tr>
+        <td><b>${esc(point.id)}</b>${point.name && point.name !== point.id ? ` <span class="e-muted">${esc(point.name)}</span>` : ''}</td>
+        <td>${esc(airway.get(point.id) || '')}</td>
+        <td class="num">${point.courseDeg != null ? `${String(point.courseDeg).padStart(3, '0')}°` : ''}</td>
+        <td class="num">${point.altFt ? esc(fmtFl(point.altFt)) : ''}</td>
+        <td class="num">${point.legNm != null ? fmtNum(point.legNm) : ''}</td>
+        <td class="num">${point.cumNm != null ? fmtNum(point.cumNm) : ''}</td>
+        <td class="num">${point.cumNm != null && route.totalNm != null ? fmtNum(Math.max(0, route.totalNm - point.cumNm)) : ''}</td>
+        <td class="num">${point.estMin != null ? esc(fmtMinutes(point.estMin)) : ''}</td></tr>`).join('')}</tbody></table></div></div>
+      <p class="e-hint gap">Distances in nautical miles. Time is from takeoff, spread evenly along the route.</p>`;
+  }
+
+  function loadTab(ofp, summary) {
+    if (!summary.weights.length && !summary.fuel.length) return '<div class="e-empty"><b>No load or fuel figures</b><p>SimBrief sent neither with this plan.</p></div>';
+    const unit = summary.units.weight;
+    const block = summary.fuel.find(row => row.key === 'block')?.value || 0;
+    const rows = keys => keys.map(key => summary.fuel.find(row => row.key === key)).filter(row => row && row.value != null);
+    const fuelRow = row => `<div class="lim"><span>${esc(row.label)}</span><b>${fmtNum(row.value)}</b><div class="e-bar"><b style="width:${block ? Math.min(100, row.value / block * 100).toFixed(1) : 0}%"></b></div><i>${block ? `${Math.round(row.value / block * 100)}%` : ''}</i></div>`;
+    return `<div class="pg two">
+      <section class="e-card"><h3>Weights<em>${unit}</em></h3><dl class="e-kv">${summary.weights.map(row => `<dt>${esc(row.label)}</dt><dd class="${row.over ? 'is-bad' : ''}">${row.value != null ? fmtNum(row.value) : esc(row.text || '—')}${row.limit ? ` <span class="e-muted">max ${fmtNum(row.limit)}</span>` : ''}</dd>`).join('')}</dl></section>
+      <section class="e-card"><h3>Fuel<em>${unit}, share of block</em></h3><div class="lims">${rows(['trip', 'contingency', 'alternate', 'reserve', 'extra', 'taxi']).map(fuelRow).join('')}</div>
+        <div class="ro gap">${rows(['block', 'takeoff', 'landing']).map(row => readout(row.label.replace(' fuel', ''), fmtNum(row.value))).join('')}</div></section>
+    </div>`;
+  }
+
+  function weatherTab(summary) {
+    return `<div class="pg three">${summary.weather.stations.map(station => {
+      const decoded = station.metar ? parseMetar(station.metar) : null;
+      return `<section class="e-card"><h3>${esc(station.icao)}<em>${esc(station.role)}</em><span class="e-spacer"></span>${station.category ? `<span class="e-badge ${CATEGORY_TONE[station.category] || ''}">${esc(station.category)}</span>` : ''}</h3>
+        ${station.metar ? `<code class="e-code">${esc(station.metar)}</code>${decoded ? `<div class="gap">${metarRows(decoded)}</div>` : ''}<p class="e-hint gap">Received ${esc(fmtAge(station.fetchedAt))}, NOAA</p>` : '<p class="e-muted">No current METAR for this station.</p>'}
+        <a class="e-btn small gap" href="#/weather?icao=${esc(station.icao)}">Forecast and advisories</a></section>`;
+    }).join('') || '<p class="e-muted">No airports in this route.</p>'}</div>`;
+  }
+
+  function releaseTab(summary) {
+    const pdf = summary.ofpDocumentUrl ? `<a class="e-btn small" href="${esc(summary.ofpDocumentUrl)}" target="_blank" rel="noopener">Open PDF</a>` : '';
+    return summary.ofpText
+      ? `<section class="e-card"><h3>Operational flight plan<em>SimBrief</em><span class="e-spacer"></span>${pdf}</h3><pre class="ofp flush">${esc(summary.ofpText)}</pre></section>`
+      : `<div class="e-empty"><b>No text version in this plan</b><p>${pdf ? 'SimBrief published it as a PDF.' : 'Rebuild the plan in SimBrief with an OFP format, then import it again.'}</p>${pdf}</div>`;
+  }
+
+  function importForm(plan) {
+    ctx.setSubtitle('No flight plan');
+    root.innerHTML = `<form class="e-card fl-import"><h3>Import your flight plan</h3>
+      <div class="e-field"><label for="fl-id">SimBrief Pilot ID or username</label><input class="e-input" id="fl-id" value="${esc(plan?.simbriefId || '')}" data-need autocomplete="off" spellcheck="false" placeholder="Required" aria-describedby="fl-note"></div>
+      <p class="e-hint gap ${plan?.error ? 'is-bad' : ''}" id="fl-note" role="status">${esc(plan?.error || 'Stored on this device. Your newest SimBrief plan is imported.')}</p>
+      <div class="e-row gap"><button class="e-btn primary" type="submit">Import plan</button><a class="e-btn" href="#/flightplan">Build a route instead</a></div></form>`;
+    root.querySelector('form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const id = root.querySelector('#fl-id').value.trim();
+      const note = root.querySelector('#fl-note');
+      const button = root.querySelector('[type="submit"]');
+      if (!id) { note.textContent = 'Enter your SimBrief Pilot ID or username.'; note.classList.add('is-bad'); return; }
+      button.disabled = true;
+      note.classList.remove('is-bad');
+      note.textContent = 'Asking SimBrief…';
+      await refreshPlan(id); // the plan listener below redraws the page, with any error
+      if (!destroyed) loadWeather();
+    });
   }
 
   function render() {
     if (destroyed) return;
-    plan = ctx.plan();
+    const plan = ctx.plan();
     const ofp = plan && plan.ofp;
-    if (!ofp && !route.length) {
-      ctx.setSubtitle('No plan imported');
-      root.innerHTML = emptyState(plan, ctx);
-      wireEmptyState();
-      return;
-    }
-    // With no Flight Deck route, the plan's own navlog is the route: it is the
-    // ordered fix list SimBrief filed, not a great-circle guess.
-    const points = route.length ? route : plannedRouteFromOfp(ofp);
-    const summary = buildSummary({
-      route: points,
-      ofp,
-      metars,
-      weightUnit: ctx.prefs().units === 'lb' ? 'lb' : 'kg',
-    });
-    const identity = ofp
-      ? [ofp.flight && ofp.flight.callsign, ofp.aircraft && ofp.aircraft.icao, ofp.aircraft && ofp.aircraft.reg]
-        .filter(Boolean).join(' · ')
-      : '';
-    const statusBadge = !ofp
-      ? '<span class="e-badge warn">No OFP</span>'
-      : summary.ofpStatus === 'changed'
-        ? '<span class="e-badge warn">Route edited after import</span>'
-        : '<span class="e-badge good">Plan loaded</span>';
-
-    ctx.setSubtitle(ofp ? `${ofp.origin ? ofp.origin.icao : '????'} → ${ofp.destination ? ofp.destination.icao : '????'}` : 'Route only');
-    ctx.setActions(`
-      ${ofp && ofp.documentUrl ? `<a class="e-btn small" href="${esc(ofp.documentUrl)}" target="_blank" rel="noopener">OFP ↗</a>` : ''}
-      <button class="e-btn small" type="button" data-refresh>Refresh from SimBrief</button>`);
-
-    const routeHero = (ofp
-      ? `${esc((ofp.origin && ofp.origin.icao) || '????')} <s>→</s> ${esc((ofp.destination && ofp.destination.icao) || '????')}`
-      : route.length
-        ? `${esc(route[0].id)} <s>→</s> ${esc(route[route.length - 1].id)}`
-        : 'No route');
-
-    const o = ofp || {}, dep = o.origin || {}, arr = o.destination || {}, t = o.times || {}, fl = o.flight || {}, fu = o.fuel || {}, wt = o.weights || {};
-    const unit = o.units || 'kg';
-    const wgt = v => (Number(v) ? `${fmtNum(Math.round(Number(v)), 0)}<small> ${esc(unit)}</small>` : '—');
-    const ete = (() => { const row = summary.overview.find(item => item.key === 'ete'); return row && row.value ? row.value : ''; })();
-    const end = (place, role, proc, procLabel, time) => `
-      <div class="ofc-apt ofc-${role}">
-        <span class="ofc-role">${role === 'dep' ? 'Departure' : 'Arrival'}</span>
-        <b class="ofc-icao">${esc(place.icao || (role === 'dep' ? (route[0] && route[0].id) : (route.length && route[route.length - 1].id)) || '----')}</b>
-        <span class="ofc-name">${esc(place.name || '')}</span>
-        <span class="ofc-time">${time ? esc(fmtUtc(time)) : '—'}<i>${role === 'dep' ? 'STD' : 'STA'}</i></span>
-        <span class="ofc-tags">${place.rwy ? `<em>RWY ${esc(place.rwy)}</em>` : ''}${proc ? `<em>${procLabel} ${esc(proc)}</em>` : ''}</span>
-      </div>`;
-    const stat = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
-
-    root.innerHTML = `
-      <section class="ofc">
-        <header class="ofc-top">
-          <span class="ofc-callsign">${esc(identity || 'Flight')}</span>
-          <span class="e-spacer"></span>${statusBadge}
-        </header>
-        <div class="ofc-legs">
-          ${end(dep, 'dep', dep.sid, 'SID', t.depUtc)}
-          <div class="ofc-mid" aria-hidden="true">
-            <span class="ofc-dist">${summary.route.totalNm != null ? `${fmtNum(summary.route.totalNm, 0)} nm` : ''}</span>
-            <span class="ofc-line"><i></i><svg viewBox="0 0 24 24"><path d="M21 12.4 13.6 10V4.6c0-.9-.7-1.6-1.6-1.6s-1.6.7-1.6 1.6V10L3 12.4V14l7.4-1.6v4.8l-2.1 1.5V20l3.7-1 3.7 1v-1.3l-2.1-1.5v-4.8L21 14z"/></svg><i></i></span>
-            <span class="ofc-ete">${esc(fmtMinutes(t.blockMin) || ete || '')}</span>
-          </div>
-          ${end(arr, 'arr', arr.star, 'STAR', t.arrUtc)}
-        </div>
-        ${ofp && ofpRouteLine(ofp) ? `<div class="fp-ofp-route">${esc(ofpRouteLine(ofp))}</div>` : ''}
-        ${ofp && Number(ofp.fetchedAt) ? `<div class="ofc-imported">Imported: ${esc(new Date(Number(ofp.fetchedAt)).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}${o.airac ? ` · AIRAC ${esc(o.airac)}` : ''}</div>` : ''}
-        <div class="ofc-stats">
-          ${stat('Cruise', fl.cruiseFt ? esc(fmtFl(fl.cruiseFt)) : '—')}
-          ${stat('Alternate', esc((o.alternate && o.alternate.icao) || '—'))}
-          ${stat('Block fuel', wgt(fu.block))}
-          ${stat('Trip fuel', wgt(fu.trip))}
-          ${stat('ZFW', wgt(wt.zfw))}
-          ${stat('TOW', wgt(wt.tow))}
-        </div>
-      </section>
-
-      ${summary.notes.length ? `<div class="e-notice" style="margin-bottom:12px">${summary.notes.map(note => esc(note)).join('<br>')}</div>` : ''}
-
-      <div class="e-grid two" style="margin-bottom:12px">
-        <div class="e-card"><h3>Flight plan</h3><dl class="e-kv">${kvRows(summary.overview)}</dl></div>
-        <div class="e-card"><h3>Times</h3><dl class="e-kv">
-          <dt>Scheduled out</dt><dd>${ofp && ofp.times && ofp.times.depUtc ? `${esc(fmtUtc(ofp.times.depUtc))} <span class="e-faint">${esc(fmtDateUtc(ofp.times.depUtc))}</span>` : '—'}</dd>
-          <dt>Scheduled in</dt><dd>${ofp && ofp.times && ofp.times.arrUtc ? `${esc(fmtUtc(ofp.times.arrUtc))} <span class="e-faint">${esc(fmtDateUtc(ofp.times.arrUtc))}</span>` : '—'}</dd>
-          <dt>En-route</dt><dd>${ofp && ofp.times && ofp.times.enrouteMin != null ? esc(fmtMinutes(ofp.times.enrouteMin)) : '—'}</dd>
-          <dt>Block</dt><dd>${ofp && ofp.times && ofp.times.blockMin != null ? esc(fmtMinutes(ofp.times.blockMin)) : '—'}</dd>
-          <dt>Cruise TAS</dt><dd>${ofp && ofp.flight && ofp.flight.cruiseTasKt ? `${esc(ofp.flight.cruiseTasKt)} kt` : '—'}</dd>
-          <dt>Step climbs</dt><dd><span class="e-faint">Not in the SimBrief record</span></dd>
-        </dl>
-        ${ofp && ofp.alternate && ofp.alternate.icao ? `<div class="e-notice" style="margin-top:10px">Alternate <b>${esc(ofp.alternate.icao)}</b>${ofp.alternate.name ? ` · ${esc(ofp.alternate.name)}` : ''}</div>` : ''}
-        </div>
-      </div>
-
-      <h2 style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--efb-muted);margin:18px 2px 8px">Procedures</h2>
-      ${procedureCards(summary)}
-
-      <h2 style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--efb-muted);margin:18px 2px 8px">Route</h2>
-      ${routeTable(summary)}
-
-      <h2 style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--efb-muted);margin:18px 2px 8px">Load and fuel</h2>
-      <div class="e-grid two" style="margin-bottom:12px">${weightsCard(summary)}${fuelCard(summary)}</div>
-
-      <h2 style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--efb-muted);margin:18px 2px 8px">Weather at the airports</h2>
-      ${weatherCards(summary, metars)}
-
-      <h2 style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--efb-muted);margin:18px 2px 8px">Document</h2>
-      ${ofpDocument(summary)}
-
-      <div class="e-small e-faint" style="margin:16px 2px 0">Simulator planning aid. SimBrief provides the plan; weather is NOAA METAR. Not for real-world flight.</div>`;
-
-    root.querySelector('[data-refresh]')?.addEventListener('click', async event => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      button.textContent = 'Refreshing…';
-      const next = await refreshPlan();
-      if (destroyed) return;
-      plan = next;
-      if (next.error) {
-        button.disabled = false;
-        button.textContent = 'Refresh from SimBrief';
-        const notice = document.createElement('div');
-        notice.className = 'e-notice bad';
-        notice.style.marginBottom = '12px';
-        notice.textContent = next.error;
-        root.prepend(notice);
-        return;
-      }
-      await loadWeather(next.ofp);
-      render();
-    });
-    root.querySelectorAll('[data-copy]').forEach(button => {
-      button.addEventListener('click', async () => {
-        const url = button.getAttribute('data-copy');
-        try {
-          await navigator.clipboard.writeText(url);
-          button.textContent = 'Copied';
-        } catch (_) {
-          button.textContent = 'Copy failed';
-        }
-        setTimeout(() => { button.textContent = 'Copy link'; }, 2000);
-      });
-    });
+    const route = ctx.route();
+    if (!ofp && !route.length) { importForm(plan); return; }
+    // Without a Flight Deck route, the plan's own navigation log is the route.
+    const summary = buildSummary({ route: route.length ? route : plannedRouteFromOfp(ofp), ofp, metars, weightUnit: ctx.prefs().units === 'lb' ? 'lb' : 'kg' });
+    const from = ofp?.origin?.icao || summary.route.waypoints[0]?.id || '----';
+    const to = ofp?.destination?.icao || summary.route.waypoints.at(-1)?.id || '----';
+    ctx.setSubtitle(ofp ? ofp.flight?.callsign || `${from} to ${to}` : 'Route only, no flight plan');
+    const pages = { summary: () => summaryTab(ofp, summary), navlog: () => navlogTab(ofp, summary), load: () => loadTab(ofp, summary), weather: () => weatherTab(summary), release: () => releaseTab(summary) };
+    root.innerHTML = `${tabs(TABS, tab, 'Flight folder')}
+      <header class="fl-head"><b>${esc(from)}</b><i></i>${planeGlyph(26)}<i></i><b>${esc(to)}</b></header>
+      ${plan?.error ? `<div class="e-notice bad"><div>${esc(plan.error)}</div></div>` : ''}
+      ${summary.notes.map(note => `<div class="e-notice warn"><div>${esc(note)}</div></div>`).join('')}
+      ${pages[tab]()}`;
   }
 
-  function wireEmptyState() {
-    root.querySelector('[data-import]')?.addEventListener('click', async event => {
-      const input = root.querySelector('#efb-simbrief');
-      const status = root.querySelector('#efb-import-status');
-      const id = (input && input.value || '').trim();
-      if (!id) {
-        if (status) status.textContent = 'Enter your SimBrief Pilot ID or username.';
-        return;
-      }
-      event.currentTarget.disabled = true;
-      if (status) status.textContent = 'Asking SimBrief…';
-      const next = await refreshPlan(id);
-      if (destroyed) return;
-      if (next.error) {
-        event.currentTarget.disabled = false;
-        if (status) status.textContent = next.error;
-        return;
-      }
-      plan = next;
-      await loadWeather(next.ofp);
-      render();
-    });
-    root.querySelector('#efb-simbrief')?.addEventListener('keydown', event => {
-      if (event.key === 'Enter') root.querySelector('[data-import]')?.click();
-    });
+  root.addEventListener('click', onClick);
+  async function onClick(event) {
+    const key = event.target.closest('[data-tab]');
+    if (key) { tab = key.dataset.tab; render(); root.scrollTop = 0; root.querySelector(`[data-tab="${tab}"]`)?.focus({ preventScroll: true }); return; }
+    const copy = event.target.closest('[data-copy]');
+    if (copy) {
+      try { await navigator.clipboard.writeText(root.querySelector('.fl-route').textContent); copy.textContent = 'Copied'; } catch (_) { copy.textContent = 'Copy failed'; }
+      setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+    }
   }
 
   // The plan shows at once; the airport weather fills in when it arrives.
   render();
-  if (plan && plan.ofp) loadWeather(plan.ofp).then(() => { if (!destroyed) render(); }).catch(() => {});
-
-  const unsubscribe = (await import('./common.js')).onPlanChange(() => {
-    if (!destroyed) render();
-  });
+  loadWeather();
+  const unsubscribe = onPlanChange(render);
 
   return {
     destroy() {
       destroyed = true;
+      root.removeEventListener('click', onClick);
       unsubscribe();
     },
   };
