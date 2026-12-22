@@ -22,7 +22,7 @@ import threading
 import time
 import uuid
 
-VERSION = "2.4.27"
+VERSION = "2.4.28"
 
 # ── Thresholds ──────────────────────────────────────────────────────
 TAXI_SPEED_KT    = 2

@@ -1,4 +1,23 @@
 {
+  "2.4.28": {
+    "summary": "Stratos now keeps one connection open for a whole flight instead of asking the online service again and again. Live tracking had been stopping on busy days because the service ran out of its daily allowance. Please update: each PC that does helps keep it running for everyone.",
+    "changelog": {
+      "features": [],
+      "improvements": [
+        "Following a flight from your phone or another device uses far less of the online service: about 40 requests an hour instead of 720.",
+        "If your network blocks the new connection, Stratos goes back to the old way by itself."
+      ],
+      "fixes": [
+        "Live tracking and phone pairing could stop working for hours when the online service reached its daily limit. This should now happen far less often."
+      ],
+      "performance": [],
+      "ui": [],
+      "compatibility": [
+        "Versions before 2.4.27 still ask the online service too often, so updating matters more than usual this time."
+      ],
+      "other": []
+    }
+  },
   "2.4.27": {
     "summary": "Stratos now sends far less data to its online service, which should make sign-in, phone tracking and Pro more dependable. On busy days the service could reach its daily limit and stop until midnight UTC. Please update: the fix works once your PC has it.",
     "changelog": {
@@ -440,22 +459,6 @@
       "ui": [
         "The top-bar Go Premium button is gone. Stratos is free, and a Support Stratos button appears only when a support page is set."
       ],
-      "compatibility": [],
-      "other": []
-    }
-  },
-  "2.3.0": {
-    "summary": "Route Finder shows the real stand a parked aircraft is at, so you can start your flight from the same gate.",
-    "changelog": {
-      "features": [
-        "Route Finder (Flying now): an aircraft parked at its departure or arrival airport shows its real stand or gate, matched from its live position to the stands charted in OpenStreetMap."
-      ],
-      "improvements": [
-        "Flying now results say whether a flight is at the gate, has arrived, is taxiing or is airborne."
-      ],
-      "fixes": [],
-      "performance": [],
-      "ui": [],
       "compatibility": [],
       "other": []
     }

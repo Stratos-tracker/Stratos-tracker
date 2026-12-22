@@ -3,51 +3,50 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.27",
-    "releasedAt": "2026-12-21",
+    "version": "2.4.28",
+    "releasedAt": "2026-12-22",
     "severity": "normal",
-    "summary": "Stratos now sends far less data to its online service, which should make sign-in, phone tracking and Pro more dependable. On busy days the service could reach its daily limit and stop until midnight UTC. Please update: the fix works once your PC has it.",
+    "summary": "Stratos now keeps one connection open for a whole flight instead of asking the online service again and again. Live tracking had been stopping on busy days because the service ran out of its daily allowance. Please update: each PC that does helps keep it running for everyone.",
     "changelog": {
       "features": [],
       "improvements": [
-        "A PC with no simulator running now checks in with the online service every 5 minutes instead of every 5 seconds.",
-        "In flight, your phone and other devices get a new position every few seconds and the aircraft keeps gliding between them.",
-        "When the online service is busy, Stratos waits before trying again instead of asking non-stop."
+        "Following a flight from your phone or another device uses far less of the online service: about 40 requests an hour instead of 720.",
+        "If your network blocks the new connection, Stratos goes back to the old way by itself."
       ],
       "fixes": [
-        "The website's Download button keeps working even when the online service has reached its daily limit.",
-        "With the account page open on your PC, your flight was sent twice. It is now sent once.",
-        "Turning off live sharing on the account page now also stops the Stratos bridge on that PC from sharing your flight."
+        "Live tracking and phone pairing could stop working for hours when the online service reached its daily limit. This should now happen far less often."
       ],
       "performance": [],
       "ui": [],
-      "compatibility": [],
+      "compatibility": [
+        "Versions before 2.4.27 still ask the online service too often, so updating matters more than usual this time."
+      ],
       "other": []
-    },
-    "downloads": {
-      "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-Setup.exe",
-        "sha256": "9f724396556eadf0b445d583a15c846ffa0e67bd604df1e1303dbcb4194aca05",
-        "size": 120446854
-      },
-      "mac-arm64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-2.4.27-mac-arm64.dmg",
-        "sha256": "6fb8d4f045e73f4ca9692a51cc64c3838b86da04fa69cc6fe0318ef6f78a8733",
-        "size": 138698036
-      },
-      "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-2.4.27-mac-x64.dmg",
-        "sha256": "deaf54b4a4b6d87182a1d6af7b0453dc97d3cc75b61dfda79ec56a42ab590431",
-        "size": 144125270
-      },
-      "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.27/Stratos-2.4.27-linux-x64.AppImage",
-        "sha256": "3c350d37ce6ced9d63e6ec4dc04bea8773f790cd1e92fb6a382c178cd680f967",
-        "size": 161731720
-      }
     }
   },
   "releases": [
+    {
+      "version": "2.4.28",
+      "releasedAt": "2026-12-22",
+      "severity": "normal",
+      "summary": "Stratos now keeps one connection open for a whole flight instead of asking the online service again and again. Live tracking had been stopping on busy days because the service ran out of its daily allowance. Please update: each PC that does helps keep it running for everyone.",
+      "changelog": {
+        "features": [],
+        "improvements": [
+          "Following a flight from your phone or another device uses far less of the online service: about 40 requests an hour instead of 720.",
+          "If your network blocks the new connection, Stratos goes back to the old way by itself."
+        ],
+        "fixes": [
+          "Live tracking and phone pairing could stop working for hours when the online service reached its daily limit. This should now happen far less often."
+        ],
+        "performance": [],
+        "ui": [],
+        "compatibility": [
+          "Versions before 2.4.27 still ask the online service too often, so updating matters more than usual this time."
+        ],
+        "other": []
+      }
+    },
     {
       "version": "2.4.27",
       "releasedAt": "2026-12-21",
@@ -1371,37 +1370,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.3.1/Stratos-2.3.1-linux-x64.AppImage",
           "sha256": "2766dce1baea5660f9f0971499a8cca31a1075fa8ce5285e47b918236291efa1",
           "size": 160295783
-        }
-      }
-    },
-    {
-      "version": "2.3.0",
-      "releasedAt": "2026-11-16",
-      "severity": "normal",
-      "summary": "Route Finder shows the real stand a parked aircraft is at, so you can start your flight from the same gate.",
-      "changelog": {
-        "features": [
-          "Route Finder (Flying now): an aircraft parked at its departure or arrival airport shows its real stand or gate, matched from its live position to the stands charted in OpenStreetMap."
-        ],
-        "improvements": [
-          "Flying now results say whether a flight is at the gate, has arrived, is taxiing or is airborne."
-        ],
-        "fixes": [],
-        "performance": [],
-        "ui": [],
-        "compatibility": [],
-        "other": []
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.3.0/Stratos-Setup.exe",
-          "sha256": "7e3ec783d44768a0b6108455d9168d66a58cc28737812797e1ca803e9c3407be",
-          "size": 119470960
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.3.0/Stratos-2.3.0-linux-x64.AppImage",
-          "sha256": "887e313df9f70c908d795565aa974cfce4dd0e1dc125bac80e908569961020a4",
-          "size": 160295601
         }
       }
     }
