@@ -22,7 +22,7 @@
  */
 
 import { earlySupporter, isStratosSubscription, priceFor, proUntilFor, stripe, verifyStripeSignature } from './billing.js';
-import { publicLiveRow } from './live.js';
+import { savePublicLive, USER_HEADER } from './live.js';
 import { authorizeUrl, exchangeCode, providerName, readyProviders, usernameBase } from './oauth.js';
 import {
   ApiError,
@@ -355,6 +355,13 @@ function compactFlight(raw) {
     data,
   };
 }
+
+// Versions before 2.4.27 post a snapshot every second whatever the answer, and every
+// call into the live room counts towards its daily limit. Extra ones stop here.
+// shortcut: kept per Worker instance, so a few extras get through; that is harmless.
+const INGEST_EVERY_MS = 4500;
+const INGEST_WATCHED_MS = 1500;
+const recentIngest = new Map();
 
 function liveStub(env, userId) {
   if (!env || !env.LIVE) {
@@ -1075,6 +1082,10 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       const { user } = await authenticate(request, env);
       const raw = await request.text();
       if (raw.length > 64 * 1024) throw new ApiError(413, 'That snapshot is too large.');
+      const last = recentIngest.get(user.id);
+      if (last && Date.now() - last.at < (last.payload.viewers ? INGEST_WATCHED_MS : INGEST_EVERY_MS)) {
+        return json(200, last.payload, cors);
+      }
       const stub = liveStub(env, user.id);
       const forwarded = await stub.fetch(new Request('https://live.internal/ingest', {
         method: 'POST',
@@ -1082,21 +1093,9 @@ export async function handleAccountApi(request, env, url, cors = {}) {
         body: raw,
       }));
       const payload = await forwarded.json();
-      // Opted-in pilots also appear on the public Stratos traffic layer (at most one write per 10 s).
-      if (forwarded.ok && safeParse(user.prefs, {}).publicLive) {
-        const row = publicLiveRow(safeParse(raw, null));
-        if (row) {
-          const now = Date.now();
-          await db.prepare(
-            `INSERT INTO live_public (user_id, callsign, type, dep, dest, lat, lon, alt, gs, hdg, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(user_id) DO UPDATE SET callsign = excluded.callsign, type = excluded.type, dep = excluded.dep,
-               dest = excluded.dest, lat = excluded.lat, lon = excluded.lon, alt = excluded.alt, gs = excluded.gs,
-               hdg = excluded.hdg, updated_at = excluded.updated_at
-             WHERE live_public.updated_at < ?`,
-          ).bind(user.id, row.callsign, row.type, row.dep, row.dest, row.lat, row.lon, row.alt, row.gs, row.hdg, now, now - 10000).run();
-        }
-      }
+      if (forwarded.ok) recentIngest.set(user.id, { at: Date.now(), payload });
+      // Opted-in pilots also appear on the public Stratos traffic layer.
+      if (forwarded.ok && safeParse(user.prefs, {}).publicLive) await savePublicLive(db, user.id, safeParse(raw, null));
       return json(forwarded.status, payload, cors);
     }
 
@@ -1170,7 +1169,9 @@ export async function handleAccountApi(request, env, url, cors = {}) {
       await db.prepare('UPDATE live_tickets SET used_at = ? WHERE token_hash = ?').bind(Date.now(), tokenHash).run();
       // The upgrade is proxied to the account's own room. The room is chosen
       // from the authenticated row, never from anything the client sent.
-      return liveStub(env, row.user_id).fetch(request);
+      const headers = new Headers(request.headers);
+      headers.set(USER_HEADER, row.user_id);
+      return liveStub(env, row.user_id).fetch(new Request(request, { headers }));
     }
 
     return json(404, { ok: false, error: `Not found: ${method} ${path}` }, cors);

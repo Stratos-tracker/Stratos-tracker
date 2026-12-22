@@ -1216,6 +1216,41 @@ class AccountPublishTests(unittest.TestCase):
         self.assertEqual(snap["source"], "bridge")
         self.assertIn("flightId", snap)
 
+    def test_live_socket_masks_long_messages_and_reads_split_frames(self):
+        import base64, hashlib, socket, threading
+        server = socket.create_server(("127.0.0.1", 0))
+        got = {}
+
+        def serve():
+            conn, _ = server.accept()
+            with conn, conn.makefile("rb") as stream:
+                head = b""
+                while not head.endswith(b"\r\n\r\n"):
+                    head += stream.readline()
+                key = head.split(b"Sec-WebSocket-Key: ")[1].split(b"\r\n")[0]
+                accept = base64.b64encode(hashlib.sha1(key + b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest())
+                conn.sendall(b"HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Accept: " + accept + b"\r\n\r\n")
+                start = stream.read(4)
+                size = int.from_bytes(start[2:4], "big")
+                mask = stream.read(4)
+                got.update(start=start[:2], text=bytes(b ^ mask[i % 4] for i, b in enumerate(stream.read(size))))
+                conn.sendall(b"\x81\x0d" + b'{"type"')
+                time.sleep(0.2)
+                conn.sendall(b':"ok"}' + b"\x88\x02\x0f\xa0")
+                stream.read(1)
+
+        threading.Thread(target=serve, daemon=True).start()
+        live = bridge.LiveSocket("ws://127.0.0.1:%d/api/live/ws?ticket=t" % server.getsockname()[1])
+        live.send({"type": "track", "pad": "x" * 300})
+        self.assertEqual(live.receive(2), [], "half a message is not a message")
+        with self.assertRaises(ConnectionError):
+            for _ in range(5):
+                got.setdefault("messages", []).extend(live.receive(2))
+        live.close()
+        server.close()
+        self.assertEqual(got["start"], bytes([0x81, 0x80 | 126]))
+        self.assertEqual(json.loads(got["text"])["pad"], "x" * 300)
+
     def test_a_link_is_saved_privately_and_forgotten_on_unlink(self):
         bridge.save_account({"token": "t" * 40, "api": "https://example.workers.dev", "username": "pilot"})
         self.assertEqual(bridge.load_account()["username"], "pilot")

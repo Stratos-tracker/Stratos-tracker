@@ -299,6 +299,56 @@ export async function unlinkBridge(base) {
   } catch (_) { /* nothing to stop */ }
 }
 
+const LIVE_RETRY_MS = 600_000; // after a connection that fails or drops at once, plain requests for a while
+
+/**
+ * One open connection for publishing. The service's free plan counts requests per
+ * day, and twenty messages on a socket cost as much as one request. Resolves once
+ * the service confirms it; throws an AccountError when the ticket is refused, and
+ * resolves to null when only the socket is not available.
+ */
+async function openPublisherSocket({ onViewers, onClose }) {
+  const { ticket } = await api.liveTicket();
+  return new Promise(resolve => {
+    let socket;
+    let pinger;
+    let heard = Date.now();
+    let done = false;
+    const drop = () => {
+      if (done) return;
+      done = true;
+      clearInterval(pinger);
+      try { socket.close(); } catch (_) { /* already closed */ }
+      resolve(null);
+      onClose();
+    };
+    try { socket = new WebSocket(`${api.liveSocketUrl(ticket)}&role=publish`); } catch (_) { drop(); return; }
+    const confirm = setTimeout(drop, 10_000);
+    pinger = setInterval(() => {
+      if (Date.now() - heard > 90_000) drop();
+      else if (socket.readyState === 1) socket.send('{"type":"ping"}');
+    }, 30_000);
+    socket.addEventListener('message', event => {
+      heard = Date.now();
+      let frame = null;
+      try { frame = JSON.parse(event.data); } catch { return; }
+      if (frame.type !== 'publishing' && frame.type !== 'viewers') return;
+      onViewers(Number(frame.viewers) || 0);
+      if (frame.type === 'publishing') {
+        clearTimeout(confirm);
+        resolve({
+          send: snapshot => {
+            if (done) throw new Error('The live connection closed.');
+            socket.send(JSON.stringify({ type: 'ingest', snapshot }));
+          },
+          close: drop,
+        });
+      }
+    });
+    socket.addEventListener('close', () => { clearTimeout(confirm); drop(); });
+  });
+}
+
 /**
  * Forward the simulator to the account service while this page is open.
  * Returns a stop function; it is safe to call more than once.
@@ -309,6 +359,9 @@ export function startPublisher(base, { onPublished, onProblem } = {}) {
   let lastSent = 0;
   let gap = 0;
   let lastProblem = '';
+  let live = null;
+  let retryAt = 0;
+  let busy = false;
 
   const problem = message => {
     if (message === lastProblem) return;
@@ -333,12 +386,26 @@ export function startPublisher(base, { onPublished, onProblem } = {}) {
     // The same pace as the bridge's own publisher: every 2 s while somebody
     // watches, 5 s otherwise, and a minute after a refusal.
     const now = Date.now();
-    if (now - lastSent < gap) return;
+    if (busy || now - lastSent < gap) return;
     lastSent = now;
-    gap = 5000;
+    busy = true;
     try {
-      const result = await api.ingestLive(snapshot);
-      if (result && result.viewers) gap = 2000;
+      if (!live && now >= retryAt) {
+        live = await openPublisherSocket({
+          onViewers: viewers => { gap = viewers ? 2000 : 5000; },
+          onClose: () => {
+            live = null;
+            if (Date.now() - now < 60_000) retryAt = Date.now() + LIVE_RETRY_MS;
+          },
+        });
+        if (stopped) { if (live) live.close(); return; }
+      }
+      let result = { ok: true };
+      if (live) live.send(snapshot);
+      else {
+        result = await api.ingestLive(snapshot);
+        gap = result && result.viewers ? 2000 : 5000;
+      }
       lastProblem = '';
       if (onPublished) onPublished(result);
     } catch (error) {
@@ -348,8 +415,11 @@ export function startPublisher(base, { onPublished, onProblem } = {}) {
         problem('The account session ended, so live publishing stopped. Sign in again.');
         return;
       }
+      live = null;
       gap = 60_000;
       problem(error.message || 'The live snapshot could not be published.');
+    } finally {
+      busy = false;
     }
   });
 
@@ -361,6 +431,7 @@ export function startPublisher(base, { onPublished, onProblem } = {}) {
   return () => {
     stopped = true;
     try { source.close(); } catch (_) { /* already closed */ }
+    if (live) live.close();
   };
 }
 

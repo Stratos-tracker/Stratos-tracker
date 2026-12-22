@@ -30,3 +30,27 @@ test('the flown path from the bridge is cleaned and capped', async () => {
   assert.throws(() => cleanTrack({}));
   assert.equal(cleanSnapshot({ telemetry: { lat: 1, lon: 2 }, flightId: 'abc' }).flightId, 'abc');
 });
+
+test('a PC on a live connection writes the public row rarely, and must sign in again after an hour', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 });
+  globalThis.WebSocketRequestResponsePair = class {}; // built into Workers, not Node
+  const { AccountLive } = await import('../relay/worker/src/live.js');
+  const rows = []; let stored = 0; let closed = null;
+  const room = new AccountLive({
+    storage: { get: async () => undefined, put: async () => { stored += 1; } },
+    blockConcurrencyWhile: fn => fn(),
+    setWebSocketAutoResponse() {},
+    getWebSockets: () => [],
+  }, { DB: { prepare: () => ({ bind: (...values) => ({ run: async () => { rows.push(values); } }) }) } });
+  const pc = { deserializeAttachment: () => ({ userId: 'u1', since: 1_800_000_000_000 }), send() {}, close: code => { closed = code; } };
+  const push = lat => room.webSocketMessage(pc, JSON.stringify({ type: 'ingest', snapshot: { telemetry: { lat, lon: 8 } } }));
+  for (let i = 0; i < 60; i += 1) { await push(47 + i / 1000); t.mock.timers.tick(5000); }
+  assert.equal(room.snapshot.telemetry.lat, 47.059, 'every message updates the live flight');
+  assert.equal(rows.length, 10, 'five minutes of flight: one public row per 30 s');
+  assert.ok(rows[0].includes('u1'), 'under the signed-in account, never a name from the message');
+  assert.equal(stored, 10);
+  t.mock.timers.tick(60 * 60 * 1000);
+  await push(50);
+  assert.equal(closed, 4000);
+  assert.notEqual(room.snapshot.telemetry.lat, 50, 'nothing is accepted after the hour');
+});

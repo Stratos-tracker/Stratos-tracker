@@ -19,6 +19,7 @@ Security
 Standard library only. Python 3.8+.
 """
 
+import base64
 import csv
 import datetime
 import hashlib
@@ -32,6 +33,7 @@ import platform
 import re
 import secrets
 import socket
+import ssl
 import struct
 import sys
 import threading
@@ -1147,7 +1149,128 @@ def account_track():
     return {"flightId": str(flight.get("id") or "")[:64], "points": flight.get("track") or []}
 
 
+class LiveSocket:
+    """One open WebSocket to the account service.
+
+    The service's free plan counts requests per day, and twenty messages on an
+    open socket cost as much as one HTTP request, so a flight goes out on this.
+    """
+
+    def __init__(self, url, timeout=10):
+        parts = urllib.parse.urlsplit(url)
+        secure = parts.scheme == "wss"
+        self.sock = socket.create_connection((parts.hostname, parts.port or (443 if secure else 80)), timeout)
+        try:
+            if secure:
+                self.sock = ssl.create_default_context().wrap_socket(self.sock, server_hostname=parts.hostname)
+            key = base64.b64encode(os.urandom(16)).decode()
+            self.sock.sendall((
+                "GET %s?%s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nUser-Agent: Stratos-Bridge/%s\r\n\r\n"
+                % (parts.path, parts.query, parts.netloc, key, VERSION)).encode("ascii"))
+            self.buffer = b""
+            while b"\r\n\r\n" not in self.buffer:
+                self._read()
+                if len(self.buffer) > 65536:
+                    raise ConnectionError("The live connection was not accepted.")
+            head, self.buffer = self.buffer.split(b"\r\n\r\n", 1)
+            accept = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest())
+            if b" 101 " not in head.split(b"\r\n", 1)[0] or accept not in head:
+                raise ConnectionError("The live connection was not accepted.")
+        except BaseException:
+            self.sock.close()
+            raise
+        self.opened = self.heard = self.pinged = time.monotonic()
+
+    def _read(self):
+        data = self.sock.recv(65536)
+        if not data:
+            raise ConnectionError("The live connection closed.")
+        self.buffer += data
+
+    def _frame(self, opcode, payload):
+        size = len(payload)
+        head = bytes([0x80 | opcode])
+        if size < 126:
+            head += bytes([0x80 | size])
+        elif size < 65536:
+            head += struct.pack("!BH", 0x80 | 126, size)
+        else:
+            head += struct.pack("!BQ", 0x80 | 127, size)
+        mask = os.urandom(4)
+        masked = bytes(byte ^ mask[i & 3] for i, byte in enumerate(payload))
+        self.sock.settimeout(10)
+        self.sock.sendall(head + mask + masked)
+
+    def send(self, message):
+        self._frame(1, json.dumps(message, separators=(",", ":")).encode("utf-8"))
+
+    def receive(self, wait):
+        """The messages that arrive within `wait` seconds; raises once the connection is dead."""
+        now = time.monotonic()
+        if now - self.heard > 90:
+            raise ConnectionError("The live connection went quiet.")
+        if now - self.pinged > 30:
+            self.pinged = now
+            self.send({"type": "ping"})
+        self.sock.settimeout(wait)
+        try:
+            self._read()
+            self.heard = time.monotonic()
+        except (socket.timeout, ssl.SSLWantReadError):
+            pass
+        messages = []
+        while len(self.buffer) >= 2:
+            opcode, size, start = self.buffer[0] & 15, self.buffer[1] & 127, 2
+            if size > 125:
+                start = 4 if size == 126 else 10
+                if len(self.buffer) < start:
+                    break
+                size = int.from_bytes(self.buffer[2:start], "big")
+            if size > 1 << 20:
+                raise ConnectionError("The live connection sent too much.")
+            if len(self.buffer) < start + size:
+                break
+            payload, self.buffer = self.buffer[start:start + size], self.buffer[start + size:]
+            if opcode == 8:
+                raise ConnectionError("The live connection closed.")
+            if opcode == 9:
+                self._frame(10, payload)
+            elif opcode == 1:
+                messages.append(json.loads(payload.decode("utf-8")))
+        return messages
+
+    def close(self):
+        try:
+            self._frame(8, struct.pack("!H", 1000))
+        except OSError:
+            pass
+        self.sock.close()
+
+
+def open_live_socket(config):
+    """A socket the service has confirmed for publishing, and how many are watching."""
+    ticket = account_request(config["api"], "/api/live/ticket", {}, config["token"])["ticket"]
+    live = LiveSocket("ws%s/api/live/ws?ticket=%s&role=publish"
+                      % (config["api"][4:], urllib.parse.quote(ticket, safe="")))
+    try:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            for message in live.receive(1):
+                if message.get("type") == "publishing":
+                    return live, int(message.get("viewers") or 0)
+        raise ConnectionError("The live connection was not confirmed.")
+    except BaseException:
+        live.close()
+        raise
+
+
+LIVE_RETRY_S = 600.0       # after a connection that fails or drops at once, plain requests for a while
+
+
 def account_loop():
+    live = None
+    live_retry_at = float("-inf")
     last_track = 0.0
     sent_track = ("", 0)
     viewers = 0
@@ -1157,21 +1280,41 @@ def account_loop():
     while True:
         config = load_account()
         age, still = telemetry_activity()
+        if live and (not config or age > 10 or config["token"] != token):
+            live.close()
+            live = None
         if not config or age > 10:
             time.sleep(3)
             continue
         if config["token"] != token:
-            token, last_push, failures = config["token"], float("-inf"), 0
-        gap = push_backoff(failures, fail_code) if failures else account_interval(viewers, still)
-        if time.monotonic() - last_push < gap:
-            time.sleep(1)
-            continue
-        last_push = time.monotonic()
+            token, last_push, failures, live_retry_at = config["token"], float("-inf"), 0, float("-inf")
         try:
+            if live:
+                for message in live.receive(1):
+                    if message.get("type") == "viewers":
+                        viewers = int(message.get("viewers") or 0)
+            else:
+                time.sleep(1)
+            gap = push_backoff(failures, fail_code) if failures else account_interval(viewers, still)
+            if time.monotonic() - last_push < gap:
+                continue
+            last_push = time.monotonic()
             snapshot = account_snapshot()
             if snapshot:
-                answer = account_request(config["api"], "/api/live/ingest", snapshot, config["token"])
-                viewers = int(answer.get("viewers") or 0)
+                if not live and last_push >= live_retry_at:
+                    try:
+                        live, viewers = open_live_socket(config)
+                        sent_track = ("", 0)
+                    except urllib.error.HTTPError:
+                        raise
+                    except Exception as exc:
+                        live_retry_at = last_push + LIVE_RETRY_S
+                        log("Live connection not available, using plain requests: %s" % exc)
+                if live:
+                    live.send({"type": "ingest", "snapshot": snapshot})
+                else:
+                    answer = account_request(config["api"], "/api/live/ingest", snapshot, config["token"])
+                    viewers = int(answer.get("viewers") or 0)
                 with account_lock:
                     account_status.update(lastPushAt=int(time.time() * 1000), lastError="", viewers=viewers)
                 track = account_track()
@@ -1179,7 +1322,10 @@ def account_loop():
                 # Once a minute while it grows, and at once when a new flight starts.
                 due = key[0] != sent_track[0] or time.time() - last_track >= ACCOUNT_TRACK_EVERY_S
                 if key[1] > 1 and key != sent_track and due:
-                    account_request(config["api"], "/api/live/track", track, config["token"], timeout=20)
+                    if live:
+                        live.send({"type": "track", "track": track})
+                    else:
+                        account_request(config["api"], "/api/live/track", track, config["token"], timeout=20)
                     last_track, sent_track = time.time(), key
             failures = 0
         except urllib.error.HTTPError as exc:
@@ -1195,9 +1341,13 @@ def account_loop():
                     account_status["lastError"] = "Account HTTP %s" % exc.code
         except Exception as exc:
             failures, fail_code = failures + 1, 0
+            if live:
+                if time.monotonic() - live.opened < 60:
+                    live_retry_at = time.monotonic() + LIVE_RETRY_S
+                live.close()
+                live = None
             with account_lock:
                 account_status["lastError"] = str(exc)[:200]
-        time.sleep(1)
 
 
 def account_link_allowed(origin, host, content_type, loopback):

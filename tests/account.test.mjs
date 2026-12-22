@@ -218,13 +218,56 @@ test('accounts from before sign-up asked are asked once about Stratos traffic, a
   assert.equal((await run({ ...old, createdAt: 1797000000000 })).document.getElementById('share-ask'), null, 'chose at sign-up');
 });
 
-test('account: the page publisher slows down when nobody watches or the service refuses', async t => {
+test('account: the page publisher sends a flight over one connection, and signs in again when it closes', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
-  const keep = { EventSource: globalThis.EventSource, fetch: globalThis.fetch, location: globalThis.location };
+  const keep = { EventSource: globalThis.EventSource, WebSocket: globalThis.WebSocket, fetch: globalThis.fetch, location: globalThis.location };
+  let source; let socket; let closed = 0; const requests = []; const messages = [];
+  globalThis.location = { protocol: 'file:', hostname: '' };
+  globalThis.EventSource = class extends EventTarget { constructor() { super(); source = this; } close() {} };
+  const say = frame => { const event = new Event('message'); event.data = JSON.stringify(frame); socket.dispatchEvent(event); };
+  globalThis.WebSocket = class extends EventTarget {
+    constructor(url) { super(); this.url = url; this.readyState = 1; socket = this; setImmediate(() => say({ type: 'publishing', viewers: 0 })); }
+    send(text) { messages.push(JSON.parse(text)); }
+    close() { closed += 1; }
+  };
+  globalThis.fetch = async url => { requests.push(new URL(url).pathname); return new Response('{"ok":true,"ticket":"t1"}', { status: 200 }); };
+  const during = async seconds => {
+    messages.length = 0;
+    for (let i = 0; i < seconds; i += 1) {
+      const event = new Event('message');
+      event.data = JSON.stringify({ lat: 45, lon: -73, alt: 1000, gs: 200 });
+      source.dispatchEvent(event);
+      for (let turn = 0; turn < 5; turn += 1) await new Promise(resolve => setImmediate(resolve));
+      t.mock.timers.tick(1000);
+    }
+    return messages.filter(message => message.type === 'ingest').length;
+  };
+  try {
+    const { startPublisher } = await import('../app/js/account/live.js');
+    const stop = startPublisher('http://127.0.0.1:8765');
+    assert.equal(await during(60), 12, 'every five seconds');
+    assert.match(socket.url, /ticket=t1&role=publish$/);
+    assert.equal(messages[0].snapshot.telemetry.lat, 45);
+    say({ type: 'viewers', viewers: 1 });
+    assert.ok(await during(60) >= 28, 'watched: every two seconds');
+    assert.deepEqual(requests, ['/api/live/ticket'], 'the whole flight costs one request');
+    socket.dispatchEvent(new Event('close'));
+    assert.ok(await during(10) >= 2, 'it carries on after the hourly close');
+    assert.deepEqual(requests, ['/api/live/ticket', '/api/live/ticket']);
+    const before = closed;
+    stop();
+    assert.equal(closed, before + 1, 'stopping closes the connection');
+  } finally { Object.assign(globalThis, keep); }
+});
+
+test('account: without a live connection the page publisher slows down when nobody watches or the service refuses', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const keep = { EventSource: globalThis.EventSource, WebSocket: globalThis.WebSocket, fetch: globalThis.fetch, location: globalThis.location };
+  globalThis.WebSocket = class { constructor() { throw new Error('blocked'); } };
   let source; let sent = 0; let reply = { ok: true, viewers: 0 }; let status = 200;
   globalThis.location = { protocol: 'file:', hostname: '' };
   globalThis.EventSource = class extends EventTarget { constructor() { super(); source = this; } close() {} };
-  globalThis.fetch = async () => { sent += 1; return new Response(JSON.stringify(reply), { status, headers: { 'Content-Type': 'application/json' } }); };
+  globalThis.fetch = async url => { if (String(url).endsWith('/ingest')) sent += 1; return new Response(JSON.stringify(reply), { status, headers: { 'Content-Type': 'application/json' } }); };
   const during = async seconds => {
     sent = 0;
     for (let i = 0; i < seconds; i += 1) {

@@ -12,13 +12,21 @@
  * runtime and survive eviction without a keep-alive bill, and the last snapshot
  * is checkpointed to storage so a cold instance still answers a new viewer.
  *
- * Traffic is one small JSON snapshot a second from the PC, broadcast to however
- * many phones and tablets are watching. Everything here is ephemeral by design;
+ * The PC keeps one socket open and sends a small JSON snapshot every few seconds,
+ * broadcast to however many phones and tablets are watching. Twenty messages on a
+ * socket count as one request towards the daily limit, so a flight costs almost
+ * nothing; the same snapshot over HTTP (/ingest) costs a whole request each time. Everything here is ephemeral by design;
  * the durable record of a finished flight lives in D1 (`flights`).
  */
 
 const MAX_SNAPSHOT_BYTES = 32 * 1024;
-const PERSIST_EVERY_MS = 10 * 1000;
+const PERSIST_EVERY_MS = 30 * 1000;
+// The map polls every 15 s and moves aircraft along by itself for 45 s.
+export const PUBLIC_EVERY_MS = 30 * 1000;
+const PUBLISHER = 'publisher';
+const MAX_PUBLISH_CHARS = 128 * 1024;
+// A publisher signs in again this often, so a revoked session stops publishing.
+const PUBLISHER_TTL_MS = 60 * 60 * 1000;
 const STALE_AFTER_MS = 20 * 1000;
 const SNAPSHOT_KEY = 'snapshot';
 const TRACK_KEY = 'track';
@@ -26,6 +34,7 @@ const MAX_TRACK_POINTS = 1500;
 const BRIDGES_KEY = 'bridges';
 const BRIDGE_TTL_MS = 2 * 60 * 1000;
 const MAX_BRIDGES = 8;
+export const USER_HEADER = 'x-stratos-live-user';
 
 /** True for a loopback, link-local or RFC1918 hostname, the only places a bridge
  * can legitimately live. A presence record is not allowed to point a tablet at
@@ -195,6 +204,20 @@ export function publicLiveRow(snap) {
     lat, lon, alt: n(t.alt), gs: n(t.gs), hdg: n(t.trk != null ? t.trk : t.hdg) };
 }
 
+/** Put an opted-in pilot on the public Stratos traffic layer, at most once per PUBLIC_EVERY_MS. */
+export async function savePublicLive(db, userId, snapshot, now = Date.now()) {
+  const row = publicLiveRow(snapshot);
+  if (!row) return;
+  await db.prepare(
+    `INSERT INTO live_public (user_id, callsign, type, dep, dest, lat, lon, alt, gs, hdg, updated_at)
+     SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM users WHERE id = ? AND json_extract(prefs, '$.publicLive') = 1
+     ON CONFLICT(user_id) DO UPDATE SET callsign = excluded.callsign, type = excluded.type, dep = excluded.dep,
+       dest = excluded.dest, lat = excluded.lat, lon = excluded.lon, alt = excluded.alt, gs = excluded.gs,
+       hdg = excluded.hdg, updated_at = excluded.updated_at
+     WHERE live_public.updated_at < ?`,
+  ).bind(row.callsign, row.type, row.dep, row.dest, row.lat, row.lon, row.alt, row.gs, row.hdg, now, userId, now - PUBLIC_EVERY_MS + 1000).run();
+}
+
 export class AccountLive {
   constructor(state, env) {
     this.state = state;
@@ -202,8 +225,11 @@ export class AccountLive {
     this.snapshot = null;
     this.updatedAt = 0;
     this.lastPersist = 0;
+    this.lastPublic = 0;
     this.bridges = [];
     this.track = null;
+    // Keep-alives are answered by the runtime: free, and without waking this object.
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
     this.ready = state.blockConcurrencyWhile(async () => {
       this.track = (await state.storage.get(TRACK_KEY)) || null;
       const saved = await state.storage.get(SNAPSHOT_KEY);
@@ -215,12 +241,32 @@ export class AccountLive {
     });
   }
 
+  /** The viewers' sockets; a PC that publishes is not a viewer. */
   sockets() {
-    try {
-      return this.state.getWebSockets() || [];
-    } catch (_) {
-      return [];
+    return this.state.getWebSockets().filter(socket => socket.readyState === 1 && !socket.deserializeAttachment());
+  }
+
+  /** Tell the PC how many are watching: it sends more often while somebody is. */
+  tellPublishers() {
+    const viewers = this.presence();
+    for (const socket of this.state.getWebSockets(PUBLISHER)) {
+      try { socket.send(JSON.stringify({ type: 'viewers', viewers })); } catch (_) { /* closing */ }
     }
+  }
+
+  async acceptSnapshot(body) {
+    this.snapshot = cleanSnapshot(body);
+    this.updatedAt = this.snapshot.ts;
+    const sent = this.broadcast({ type: 'snapshot', ...this.payload() });
+    await this.persist();
+    return sent;
+  }
+
+  async acceptTrack(body) {
+    this.track = cleanTrack(body);
+    await this.state.storage.put(TRACK_KEY, this.track);
+    this.broadcast({ type: 'track', track: this.track });
+    return this.track.points.length;
   }
 
   broadcast(message) {
@@ -282,7 +328,14 @@ export class AccountLive {
       }
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
+      if (url.searchParams.get('role') === 'publish') {
+        this.state.acceptWebSocket(server, [PUBLISHER]);
+        server.serializeAttachment({ userId: request.headers.get(USER_HEADER) || '', since: Date.now() });
+        server.send(JSON.stringify({ type: 'publishing', viewers: this.presence() }));
+        return new Response(null, { status: 101, webSocket: client });
+      }
       this.state.acceptWebSocket(server);
+      this.tellPublishers();
       try {
         server.send(JSON.stringify({ type: 'state', ...this.payload(true) }));
       } catch (_) { /* the client will ask for a snapshot instead */ }
@@ -294,16 +347,11 @@ export class AccountLive {
     }
 
     if (is('/track') && request.method === 'POST') {
-      let track;
       try {
-        track = cleanTrack(await request.json());
+        return json(200, { ok: true, points: await this.acceptTrack(await request.json()) });
       } catch (error) {
         return json(400, { ok: false, error: error.message });
       }
-      this.track = track;
-      await this.state.storage.put(TRACK_KEY, track);
-      this.broadcast({ type: 'track', track });
-      return json(200, { ok: true, points: track.points.length });
     }
 
     if (is('/bridge/presence') && request.method === 'POST') {
@@ -339,16 +387,12 @@ export class AccountLive {
       } catch (_) {
         return json(400, { ok: false, error: 'Invalid JSON' });
       }
-      let snapshot;
+      let sent;
       try {
-        snapshot = cleanSnapshot(body);
+        sent = await this.acceptSnapshot(body);
       } catch (error) {
         return json(400, { ok: false, error: error.message });
       }
-      this.snapshot = snapshot;
-      this.updatedAt = snapshot.ts;
-      const sent = this.broadcast({ type: 'snapshot', ...this.payload() });
-      await this.persist();
       return json(200, { ok: true, updatedAt: this.updatedAt, viewers: sent });
     }
 
@@ -365,25 +409,52 @@ export class AccountLive {
     return json(404, { ok: false, error: 'Not found' });
   }
 
+  async publisherMessage(socket, publisher, message) {
+    if (Date.now() - publisher.since > PUBLISHER_TTL_MS) {
+      socket.close(4000, 'sign in again');
+      return;
+    }
+    if (typeof message !== 'string' || message.length > MAX_PUBLISH_CHARS) return;
+    let frame = null;
+    try { frame = JSON.parse(message); } catch (_) { return; }
+    try {
+      if (frame && frame.type === 'track') await this.acceptTrack(frame.track);
+      if (!frame || frame.type !== 'ingest') return;
+      await this.acceptSnapshot(frame.snapshot);
+    } catch (error) {
+      try { socket.send(JSON.stringify({ type: 'error', error: error.message })); } catch (_) { /* closing */ }
+      return;
+    }
+    if (Date.now() - this.lastPublic < PUBLIC_EVERY_MS) return;
+    this.lastPublic = Date.now();
+    try {
+      await savePublicLive(this.env.DB, publisher.userId, this.snapshot);
+    } catch (error) {
+      console.error('public traffic row:', error && error.message); // the pilot's own live view is unaffected
+    }
+  }
+
   async webSocketMessage(socket, message) {
+    await this.ready;
+    const publisher = socket.deserializeAttachment();
+    if (publisher) {
+      await this.publisherMessage(socket, publisher, message);
+      return;
+    }
     // The server drives every update. A client asks for the current state once
-    // it is open (a send from inside the upgrade handler can race the 101), and
-    // pings only to keep a proxy from closing an idle socket.
+    // it is open (a send from inside the upgrade handler can race the 101).
     if (typeof message !== 'string' || message.length > 200) return;
     let parsed = null;
     try { parsed = JSON.parse(message); } catch (_) { return; }
     if (!parsed) return;
     if (parsed.type === 'hello') {
       try { socket.send(JSON.stringify({ type: 'state', ...this.payload(true) })); } catch (_) { /* closed */ }
-      return;
-    }
-    if (parsed.type === 'ping') {
-      try { socket.send(JSON.stringify({ type: 'pong', at: Date.now(), viewers: this.presence() })); } catch (_) { /* closed */ }
     }
   }
 
   async webSocketClose(socket, code, reason) {
     try { socket.close(code === 1005 ? 1000 : code, reason); } catch (_) { /* already closed */ }
+    this.tellPublishers();
   }
 
   async webSocketError(socket) {

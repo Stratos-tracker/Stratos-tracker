@@ -50,8 +50,10 @@ const bridge = cleanBridgePresence({
 assert.equal(bridge.url, 'http://192.168.1.40:8765');
 assert.throws(() => cleanBridgePresence({ id: 'pc-123456', url: 'http://203.0.113.9:8765' }));
 assert.throws(() => cleanBridgePresence({ id: 'pc-123456', url: 'https://192.168.1.40:8765' }));
+globalThis.WebSocketRequestResponsePair = class {}; // built into Workers, not Node
 const room = new AccountLive({
   storage: storageStub(),
+  setWebSocketAutoResponse() {},
   blockConcurrencyWhile(fn) { return Promise.resolve().then(fn); },
 }, {});
 const report = await room.fetch(new Request('https://live.internal/bridge/presence', {

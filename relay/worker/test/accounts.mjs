@@ -344,10 +344,53 @@ await check('a PC publishes and two viewers watch the same live flight', async (
   tablet.socket.close();
 });
 
+await check('extra snapshots from an old version stop before the live room', async () => {
+  const phone = await connect(session);
+  const again = await api('POST', '/api/live/ingest', { token: session, body: { ...snapshot, callsign: 'EXTRA1' } });
+  assert.equal(again.status, 200, 'the old version is not shown an error');
+  await assert.rejects(phone.next(message => message.type === 'snapshot', 'an extra snapshot', 1000), /timed out/);
+  phone.socket.close();
+});
+
+await check('a PC publishes a whole flight over one connection', async () => {
+  const ticket = await api('POST', '/api/live/ticket', { token: session });
+  const url = `${BASE.replace(/^http/, 'ws')}/api/live/ws?ticket=${encodeURIComponent(ticket.payload.ticket)}&role=publish`;
+  const pc = new WebSocket(url);
+  const heard = [];
+  pc.addEventListener('message', event => heard.push(JSON.parse(event.data)));
+  const until = async (predicate, label) => {
+    for (let i = 0; i < 80; i += 1) {
+      if (heard.some(predicate)) return;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    throw new Error(`timed out waiting for ${label}: ${JSON.stringify(heard)}`);
+  };
+  await until(message => message.type === 'publishing' && message.viewers === 0, 'the confirmation');
+  const phone = await connect(session);
+  await until(message => message.type === 'viewers' && message.viewers === 1, 'the viewer count');
+
+  pc.send(JSON.stringify({ type: 'ingest', snapshot: { ...snapshot, callsign: 'SWR456' } }));
+  const seen = await phone.next(message => message.type === 'snapshot', 'the snapshot');
+  assert.equal(seen.snapshot.callsign, 'SWR456');
+  assert.equal(seen.viewers, 1, 'the PC itself is not counted as a viewer');
+  pc.send(JSON.stringify({ type: 'track', track: { flightId: 'f1', points: Array.from({ length: 1500 }, (_, i) => [47, 8, 1000, i, null]) } }));
+  assert.equal((await phone.next(message => message.type === 'track', 'the track')).track.points.length, 1500);
+
+  pc.send(JSON.stringify({ type: 'ingest', snapshot: { phase: 'CRUISE' } }));
+  await until(message => message.type === 'error' && /position/.test(message.error), 'the refusal');
+  pc.send('{"type":"ping"}');
+  await until(message => message.type === 'pong', 'the keep-alive answer');
+  assert.ok(!heard.some(message => message.type === 'snapshot'), 'the PC is not sent its own flight');
+
+  phone.socket.close();
+  await until((message, i) => i > 1 && message.type === 'viewers' && message.viewers === 0, 'the viewer leaving');
+  pc.close();
+});
+
 await check('an opted-in pilot appears on the public Stratos traffic feed', async () => {
   const feed = await api('GET', '/api/live/public');
   assert.equal(feed.status, 200);
-  const me = feed.payload.pilots.find(p => p.callsign === 'SWR123');
+  const me = feed.payload.pilots.find(p => p.callsign === 'SWR123'); // the later rows came within 30 s
   assert.ok(me, 'the published flight is on the public feed');
   assert.equal(me.callsign, 'SWR123');
 });
@@ -368,6 +411,7 @@ await check('a live ticket is single use', async () => {
 });
 
 await check('a snapshot without a position is refused', async () => {
+  await new Promise(resolve => setTimeout(resolve, 5000)); // past the limit on extra snapshots
   const response = await api('POST', '/api/live/ingest', { token: session, body: { phase: 'CRUISE' } });
   assert.equal(response.status, 400);
 });
