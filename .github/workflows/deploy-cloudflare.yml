@@ -12,6 +12,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Every morning, just after the hour the FAA changes its charts (09:01 UTC): renews the lists of
+  # charts, runways and airports that build-lists.mjs prepares.
+  schedule:
+    - cron: '20 9 * * *'
 
 permissions:
   contents: read
@@ -33,7 +37,7 @@ jobs:
       - name: Test
         run: node --test tests/*.test.mjs
       - name: Build
-        run: node cloudflare/build.mjs
+        run: node cloudflare/build.mjs && node cloudflare/build-lists.mjs
       - name: Deploy
         working-directory: cloudflare
         env:

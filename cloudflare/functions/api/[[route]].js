@@ -48,6 +48,11 @@ export async function onRequest(ctx) {
     if (!r.ok) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
     return r.text();
   };
+  // A path that doesn't exist answers with the home page here, so HTML means "no such list".
+  globalThis.STRATOS_READ_LIST = async path => {
+    const r = await ctx.env.ASSETS.fetch(new URL(`/lists/${path}`, url));
+    return r.ok && !/html/.test(r.headers.get('content-type') || '') ? r.text() : null;
+  };
 
   const query = {};
   for (const [k, v] of url.searchParams) query[k] = k in query ? [].concat(query[k], v) : v;

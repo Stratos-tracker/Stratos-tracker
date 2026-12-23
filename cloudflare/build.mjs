@@ -1,4 +1,5 @@
 // Builds cloudflare/public: the static site as Vercel served it, plus _headers/_redirects from vercel.json.
+// Then node cloudflare/build-lists.mjs adds the prepared chart, runway and airport lists.
 // Deploy: cd cloudflare && npx wrangler pages deploy public --project-name stratos-tracker
 import fs from 'node:fs';
 import path from 'node:path';

@@ -2,10 +2,12 @@
 //
 // The plate suggestion needs the ground truth of where each runway end is:
 // the published designator plus the threshold's own latitude and longitude.
-// OurAirports publishes that in runways.csv, which is a 25 MB file parsed once
-// per warm instance and then filtered per airport, so no request downloads it.
+// OurAirports publishes that in runways.csv, a 4 MB file. The site is built with
+// it split into small lists; without those the file is parsed once per instance.
 //
 // Query: /api/runways?icao=KJFK
+
+import { readList, shardOf } from './_lists.js';
 
 const CACHE_MS = 24 * 60 * 60 * 1000;
 const SOURCES = [
@@ -35,7 +37,7 @@ function splitCsvLine(line) {
   return out;
 }
 
-async function loadRunways() {
+export async function loadRunways() {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.rows;
   if (pending) return pending;
   pending = (async () => {
@@ -116,8 +118,8 @@ export default async function handler(req, res) {
     return;
   }
   try {
-    const rows = await loadRunways();
-    const runways = rows.get(icao) || [];
+    const list = JSON.parse(await readList(`runways/${shardOf(icao)}.json`) || 'null');
+    const runways = (list ? list[icao] : (await loadRunways()).get(icao)) || [];
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=3600');
     res.status(200).json({ icao, runways, source: 'OurAirports runways.csv (public domain)' });
   } catch (error) {

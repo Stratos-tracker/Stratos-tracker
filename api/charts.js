@@ -11,12 +11,14 @@
 // Every other authority is a link in data/chart-sources.js, not a catalogue:
 // a publicly readable AIP is not a redistribution licence.
 //
-// Nothing is bundled: a stale copy on disk could mark an expired procedure as
-// current. Each source is cached only for its own publication cycle window.
+// Each source is cached only for its own publication cycle window. The FAA list
+// prepared with the site is used only inside the dates the FAA printed on it, so
+// an expired procedure is never shown as current.
 
 import { FAA_BASE, faaCycle, parseFaaAirport, parseMetafileHeader } from '../app/js/lib/charts.js';
 import { chartGeoref } from '../data/chart-georef.js';
 import { airmateDocuments } from './airmate.js';
+import { readList, shardOf } from './_lists.js';
 import {
   eaipAirportPage, eaipForIcao, eaipPdfUrl, franceAirportPageUrl, franceChartUrl, francePdfUrl,
   parseEaipCharts, parseEaipCycleIndex, parseEaipValidity, parseFranceCharts, parseFranceEdition,
@@ -47,6 +49,33 @@ async function download(url, accept = 'text/xml,application/xml,text/html') {
   }
 }
 
+/** One FAA publication, or null when the FAA doesn't serve it. */
+export async function faaPublication(cycle) {
+  const text = await download(`${FAA_BASE}/${cycle}/xml_data/d-TPP_Metafile.xml`);
+  return text && text.includes('<digital_tpp') ? { text, header: parseMetafileHeader(text) } : null;
+}
+
+/** Every airport of a publication as { code: { name, records } }, under each code parseFaaAirport answers to. */
+export function faaAirports(xml) {
+  const airports = {};
+  for (const [block, tag] of xml.matchAll(/<airport_name\b([^>]*)>[\s\S]*?<\/airport_name>/g)) {
+    const [local, international] = ['apt_ident', 'icao_ident'].map(key => (tag.match(new RegExp(`${key}="([^"]*)"`)) || [])[1] || '');
+    for (const code of [international, local, `K${local}`, `P${local}`]) {
+      const wanted = code.toUpperCase();
+      const found = airports[wanted] ? null : parseFaaAirport(block, wanted);
+      if (found) airports[wanted] = { name: found.name, records: found.records };
+    }
+  }
+  return airports;
+}
+
+/** The prepared answer for one airport: { header, cycle, at, block }, or null when the big file must be read. */
+async function preparedFaa(icao) {
+  const list = JSON.parse(await readList(`faa/${faaCycle()}/${shardOf(icao)}.json`) || 'null');
+  if (!list || !(list.header.from <= Date.now() && Date.now() < list.header.to)) return null;
+  return { ...list, block: list.airports[icao] || null };
+}
+
 async function faaCatalogue() {
   if (faaCache && Date.now() - faaCache.at < CACHE_MS) return faaCache;
   if (faaPending) return faaPending;
@@ -55,10 +84,9 @@ async function faaCatalogue() {
     // neighbouring cycles too and keep whichever publication the FAA serves.
     for (const step of [0, 1, -1, 2]) {
       const guess = faaCycle(Date.now() + step * 28 * 86400000);
-      const text = await download(`${FAA_BASE}/${guess}/xml_data/d-TPP_Metafile.xml`);
-      if (!text || !text.includes('<digital_tpp')) continue;
-      const header = parseMetafileHeader(text);
-      faaCache = { text, header, at: Date.now(), cycle: header.cycle || guess };
+      const found = await faaPublication(guess);
+      if (!found) continue;
+      faaCache = { ...found, at: Date.now(), cycle: found.header.cycle || guess };
       return faaCache;
     }
     throw new Error('The FAA d-TPP publication could not be reached.');
@@ -298,7 +326,7 @@ export default async function handler(req, res) {
      when configured, answered above and takes precedence. */
   let data;
   try {
-    data = await faaCatalogue();
+    data = await preparedFaa(icao) || await faaCatalogue();
   } catch (error) {
     res.setHeader('Cache-Control', 'no-store');
     res.status(502).json({ error: 'source-unavailable', message: error.message || String(error), retry: true });
@@ -315,7 +343,7 @@ export default async function handler(req, res) {
     icao,
   };
 
-  const block = parseFaaAirport(data.text, icao);
+  const block = data.text ? parseFaaAirport(data.text, icao) : data.block;
   if (!block || !block.records.length) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=600');
     res.status(404).json({
