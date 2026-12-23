@@ -386,6 +386,9 @@ jobs:
     # release; the result checks still stop a release whose builds failed.
     if: always() && needs.plan.outputs.release == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write # to start the website's deploy
     env:
       VERSION: ${{ needs.plan.outputs.version }}
       TAG: ${{ needs.plan.outputs.tag }}
@@ -556,8 +559,8 @@ jobs:
 
       # The website is built from main and serves app/releases.json from its own
       # origin; the browser reads the GitHub asset only when that copy cannot be
-      # loaded. The generated manifest therefore has to be on main, or the site
-      # announces a version with no installer beside it until the next release.
+      # loaded. This is the only step that announces a version to installed apps:
+      # they read these two files from main, so nothing may write them earlier.
       - name: Record the manifest on main
         run: |
           set -euo pipefail
@@ -587,3 +590,9 @@ jobs:
           done
           echo "::error::app/releases.json could not be updated on main"
           exit 1
+
+      # A push made with this workflow's own token starts no other workflow, so the
+      # site would keep its old download links until the next push.
+      - name: Rebuild the website with the new downloads
+        continue-on-error: true
+        run: gh workflow run deploy-cloudflare.yml --ref main

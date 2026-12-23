@@ -90,7 +90,9 @@ the new copy anyway. Code is `electron-webupdate.cjs`.
    ```
 2. Write the notes in `release-notes/curated.json` under the new version
    (`summary` plus `changelog.features|improvements|fixes`).
-3. Generate both manifests from the commits and the curated notes:
+3. Check the notes. This prints them and changes nothing in `app/`: installed apps read
+   `releases.json` and `version.json` from `main`, so a version may only appear there with
+   its installers, and the Release workflow is what writes it:
    ```bash
    node scripts/release-notes.mjs --version 2.1.36 --from v2.1.35
    node scripts/release-notes.mjs --check
@@ -100,7 +102,8 @@ the new copy anyway. Code is `electron-webupdate.cjs`.
    and installed PWA deploy from `main`; an off-main tag would ship desktop
    installers while leaving mobile on the previous version. It builds the
    installers, writes the download table into `releases.json`/`version.json`,
-   publishes the release, and copies both manifests back to `main`.
+   publishes the release, copies both manifests back to `main` (the moment apps are told)
+   and rebuilds the website, so its download buttons follow.
 
 That is the whole process. The version number, the notes and the download URLs
 come from the build itself, so there is no second file to hand-edit.

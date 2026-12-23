@@ -423,14 +423,16 @@ test('a mistyped category or version is a build failure, not a silently dropped 
   assert.ok(problems.some(problem => problem.includes('"feature" is not a category')), problems.join('; '));
 });
 
-test('the checked-in curated notes are valid and cover the release they describe', () => {
+test('the checked-in curated notes are valid and describe real releases, or the one being prepared', async () => {
   const file = fileURLToPath(new URL('../release-notes/curated.json', import.meta.url));
   assert.deepEqual(validateCuratedFile(file), []);
   const all = loadCurated(file);
   const manifest = JSON.parse(fs.readFileSync(new URL('../app/releases.json', import.meta.url), 'utf8'));
+  const { APP_VERSION } = await import('../app/js/lib/version.js');
+  const oldest = manifest.releases.at(-1).version;
   for (const [version, entry] of Object.entries(all)) {
-    const known = manifest.releases.find(item => item.version === version);
-    assert.ok(known, `curated notes for ${version} have no release in the manifest yet`);
+    const known = manifest.releases.some(item => item.version === version) || version === APP_VERSION || compareVersions(version, oldest) < 0;
+    assert.ok(known, `curated notes for ${version} belong to no release`);
     assert.ok(entry.changelog && Object.values(entry.changelog).some(list => list.length), `${version} lists no changes`);
   }
 });
@@ -455,15 +457,28 @@ test('generating a release with curated notes writes them and refuses a broken f
   assert.equal(JSON.parse(fs.readFileSync(manifest, 'utf8')).latest.version, '2.3.0', 'a broken file changes nothing');
 });
 
-test('the checked-in release manifest is valid and its latest entry matches the app version', () => {
+test('the checked-in release manifest never announces a version without installers', () => {
   const raw = JSON.parse(fs.readFileSync(new URL('../app/releases.json', import.meta.url), 'utf8'));
   const checked = validateManifest(raw);
   assert.equal(checked.ok, true, checked.problems.join('; '));
   const versionSource = fs.readFileSync(new URL('../app/js/lib/version.js', import.meta.url), 'utf8');
   const appVersion = versionSource.match(/APP_VERSION = '([^']+)'/)[1];
-  assert.equal(checked.manifest.latest.version, appVersion, 'the manifest and the app report the same version');
+  assert.ok(compareVersions(checked.manifest.latest.version, appVersion) <= 0, 'the app may be ahead of the manifest while its installers are built');
+  assert.match(checked.manifest.latest.downloads.windows?.url || '', /^https:/, 'installed apps read this file as soon as it is on main');
+  const startup = JSON.parse(fs.readFileSync(new URL('../app/version.json', import.meta.url), 'utf8'));
+  assert.equal(startup.latestVersion, checked.manifest.latest.version);
+  assert.match(startup.downloadUrl, /^https:/);
   assert.deepEqual(validateReleaseManifest(raw), []);
   assert.ok(raw.releases.length >= 2, 'previous release notes are retained');
+});
+
+test('preparing a version leaves the announced files alone until it has installers', () => {
+  const files = ['app/releases.json', 'app/version.json', 'release-notes/curated.json'].map(file => fileURLToPath(new URL(`../${file}`, import.meta.url)));
+  const before = files.map(file => fs.readFileSync(file, 'utf8'));
+  const script = fileURLToPath(new URL('../scripts/release-notes.mjs', import.meta.url));
+  const output = execFileSync(process.execPath, [script, '--version', '99.0.0', '--from', 'HEAD'], { encoding: 'utf8' });
+  assert.match(output, /99\.0\.0 has no installers yet/);
+  assert.deepEqual(files.map(file => fs.readFileSync(file, 'utf8')), before);
 });
 
 test('version.json drives the same update decision as the full manifest', async () => {

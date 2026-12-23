@@ -145,6 +145,7 @@ test('a packaged build can update itself from the GitHub releases', () => {
   assert.match(workflow, /release-notes\.mjs --version|release-notes\.mjs \"\$\{ARGS/, 'the release generates its own notes and manifest');
   assert.match(workflow, /cp dist\/releases\.json app\/releases\.json/, 'the manifest is recorded on main, where the site serves it');
   assert.doesNotMatch(workflow, /dist\/releases\.json dist\/release-notes\.md/, 'the release does not carry a duplicate of its own notes and manifest');
+  assert.match(workflow, /actions: write[\s\S]+Record the manifest on main[\s\S]+gh workflow run deploy-cloudflare\.yml --ref main/, 'the site is rebuilt once the download table is on main');
   assert.match(workflow, /check-release\.mjs "\$VERSION" --draft/, 'the draft is verified against every platform before it goes live');
   assert.match(workflow, /--draft --target/, 'the release is created as a draft and only published after checks');
   assert.match(workflow, /gh release edit "\$TAG" --draft=false/, 'the draft is published only after the draft check passes');
