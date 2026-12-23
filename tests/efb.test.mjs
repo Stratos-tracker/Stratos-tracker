@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { parseHTML } from 'linkedom';
 import fs from 'node:fs';
 
 test('EFB conditions: pressure altitude, ISA and density altitude', async () => {
@@ -475,7 +476,7 @@ test('every app has its own icon and its own module, and old links still open so
   const { needsPro } = await import('../app/js/pro.js');
   const apps = [...shell.match(/export const APPS = \[([\s\S]*?)\n\];/)[1].matchAll(/id: '([a-z]+)'.*module: '\.\/([^']+)'/g)];
   const ids = apps.map(match => match[1]);
-  assert.equal(ids.length, 17);
+  assert.equal(ids.length, 19);
   assert.deepEqual([...ICON_IDS].sort(), [...ids].sort(), 'one icon per app, and nothing else');
   for (const [, id, module] of apps) {
     assert.match(appIcon(id), /<svg/, `${id} is drawn, not a picture file`);
@@ -591,4 +592,74 @@ test('a bundled runway length stays with its own runway', async () => {
   const rows = airportRunways(findAirport('KJFK')).map(row => [row.id, row.lengthFt]);
   // 14,511 ft is 13R/31L; it was once shown against 04/22.
   assert.deepEqual(rows, [['04/22', 12079], ['13/31', 14511]]);
+});
+
+const GROUND = {
+  provider: 'GSX', simulator: 'MSFS', status: 'ready', message: '', question: null,
+  services: [
+    { id: 'boarding', state: 'active', canRequest: false, waiting: false, waitingFor: [], operator: 'Swissport', text: '',
+      progress: [{ what: 'passengers', hold: '', done: 45, total: 180, unit: '' }, { what: 'cargo', hold: 'front', done: 5, total: 14, unit: 'ULDs' }] },
+    { id: 'refuelling', state: 'available', canRequest: true, waiting: false, waitingFor: [], operator: '', text: '', progress: [] },
+    { id: 'pushback', state: 'requested', canRequest: false, waiting: true, waitingFor: ['doors'], operator: '', text: '', progress: [] },
+  ],
+};
+
+test('the Ground page shows six services, their progress and a button only where one works', async () => {
+  const { groundPage } = await import('../app/js/efb/ground.js');
+  const draw = view => parseHTML(`<html><body>${groundPage(view)}</body></html>`).document;
+  const page = draw({ ground: GROUND });
+  const rows = [...page.querySelectorAll('.gnd-row')];
+  assert.equal(rows.length, 6);
+  assert.deepEqual([...page.querySelectorAll('button')].map(button => button.dataset.service), ['refuelling'], 'only what GSX accepts now');
+  assert.deepEqual(rows.map(row => row.querySelector('.e-badge')?.textContent), ['Not available', undefined, 'Not available', 'In progress', 'Not available', 'Waiting'], 'the others say why not');
+  const boarding = rows.find(row => /^Boarding/.test(row.textContent.trim()));
+  assert.match(boarding.textContent, /45 of 180/);
+  assert.match(boarding.textContent, /Cargo, front\s*5 of 14 ULDs/);
+  assert.match(boarding.querySelector('.e-bar b').getAttribute('style'), /width:25%/);
+  assert.match(page.body.textContent, /Waiting for doors/);
+  assert.equal(draw({ ground: GROUND, busy: true }).querySelectorAll('button:not([disabled])').length, 0, 'one request at a time');
+
+  const asked = draw({ ground: { ...GROUND, question: { title: '<img src=x>', subtitle: '', options: [{ text: 'Left', disabled: false }, { text: '', disabled: false }, { text: 'Right', disabled: true }] } } });
+  assert.equal(asked.querySelector('img[src="x"]'), null, 'text from GSX is never markup');
+  assert.deepEqual([...asked.querySelectorAll('[data-answer]')].map(button => [button.dataset.answer, button.textContent]), [['0', 'Left'], ['2', 'Right']], 'an answer keeps its own place in the menu');
+});
+
+test('the Ground stand shows the crew at work round the right aircraft', async () => {
+  const { groundPage } = await import('../app/js/efb/ground.js');
+  const draw = view => parseHTML(`<html><body>${groundPage(view)}</body></html>`).document;
+  const page = draw({ ground: GROUND, type: 'A20N', ofp: { units: 'kg', flight: { callsign: 'AFR1680' }, origin: { icao: 'LFPG' }, destination: { icao: 'EGLL' }, weights: { pax: 174 } } });
+  const states = spot => [...new Set([...page.querySelectorAll(`.gnd-car[data-spot="${spot}"]`)].map(car => car.dataset.state))];
+  assert.deepEqual(['boarding', 'refuelling', 'pushback', 'deice'].map(states), [['active'], ['available'], ['requested'], ['unavailable']]);
+  assert.match(page.querySelector('.gnd-flight').textContent, /AFR1680\s*LFPG to EGLL\s*Passengers\s*174/);
+  assert.doesNotMatch(page.querySelector('.gnd-flight').textContent, /Block fuel|Departure/, 'a figure the plan lacks is left out');
+  const sources = view => [...draw(view).querySelectorAll('.gnd-stand img')].map(image => image.getAttribute('src'));
+  const own = { '': 'a320neo', A19N: 'a319', A21N: 'a321', B738: 'b737', B38M: 'b737', B752: 'b757', B763: 'b767', B764: 'b764', B77W: 'b777', B789: 'b787', B78X: 'b78x', B744: 'b747', BCS3: 'a220', A333: 'a330', A343: 'a340', A359: 'a350', A35K: 'a35k', A388: 'a380', E190: 'e190', AT76: 'at72', DH8D: 'dh8d' };
+  for (const [type, picture] of Object.entries(own)) assert.ok(sources({ type }).includes(`images/ground/${picture}.webp`), type);
+  assert.match(sources({ type: 'MD11' }).join(), /aircraft\/generic-widebody\.svg/, 'a type without a picture keeps its silhouette');
+  for (const src of [...Object.keys(own), 'MD11'].flatMap(type => sources({ type }))) assert.ok(fs.existsSync(new URL(`../app/${src}`, import.meta.url)), src);
+  const stairs = type => sources({ type }).filter(src => src.includes('stairs')).length / 2; // once to leave, once to board
+  assert.deepEqual(['A20N', 'B77W', 'AT76'].map(stairs), [2, 3, 1], 'stairs stand at the doors that aircraft has');
+});
+
+test('the Ground page says plainly why there is nothing to show', async () => {
+  const { groundPage } = await import('../app/js/efb/ground.js');
+  const { BridgeAuthError } = await import('../app/js/bridge.js');
+  const off = (status, simulator = 'MSFS') => groundPage({ ground: { ...GROUND, status, simulator } });
+  assert.match(off('no-sim', ''), /No simulator connected/);
+  assert.match(off('wrong-sim', 'X-Plane'), /Not available in X-Plane/);
+  assert.match(off('offline'), /GSX is not running/);
+  assert.match(off('starting'), /GSX is starting/);
+  assert.match(off('outdated'), /not supported yet/);
+  assert.match(groundPage({ ground: GROUND, error: new TypeError('Failed to fetch') }), /The PC is not answering/);
+  assert.match(groundPage({ error: new Error('Bridge returned 404 (text/html).') }), /needs an update/);
+  assert.match(groundPage({ error: new BridgeAuthError() }), /not paired/);
+  for (const status of ['no-sim', 'wrong-sim', 'offline', 'starting', 'outdated']) assert.doesNotMatch(off(status), /<button/, status);
+});
+
+test('SimBrief opens on the chosen flight, and only a new briefing is imported', async () => {
+  const { simbriefStart, isNewBriefing } = await import('../app/js/efb/simbrief.js');
+  assert.equal(simbriefStart(new URLSearchParams()), 'https://dispatch.simbrief.com/options/new');
+  assert.equal(simbriefStart(new URLSearchParams('orig=EGLL&dest=LFPG&other=1')), 'https://dispatch.simbrief.com/options/custom?orig=EGLL&dest=LFPG');
+  assert.equal(isNewBriefing('https://dispatch.simbrief.com/briefing/latest'), true);
+  for (const url of ['https://dispatch.simbrief.com/briefing/123', 'https://dispatch.simbrief.com/options/new', 'https://example.com/briefing/latest', '']) assert.equal(isNewBriefing(url), false, url);
 });

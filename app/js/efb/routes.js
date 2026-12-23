@@ -120,7 +120,7 @@ export async function mount(root) {
       <div class="rf-id">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<div><b>${esc(f.callsign)}</b><span>${esc(airline)}</span></div></div>
       ${place(f.origin, 'origin')}<div class="rf-leg"><span>${fmtBlock(f.blockMinutes)}</span><i></i><span>${f.distanceNm.toLocaleString('en-US')} nm</span></div>${place(f.destination, 'destination')}
       <div class="rf-type">${f.type ? `<b>${esc(f.type)}</b><span>${f.typical ? 'Usual type' : esc(f.registration || '')}</span>` : ''}${state ? `<span class="e-badge ${tone}">${state}</span>` : ''}</div>
-      <a class="e-btn small" href="${esc(simbriefUrl(f))}" target="_blank" rel="noopener" aria-label="Plan ${esc(f.callsign)} in SimBrief">SimBrief</a>
+      <a class="e-btn small" ${window.stratosDesktop?.simbriefPage ? `href="#/simbrief${esc(new URL(simbriefUrl(f)).search)}"` : `href="${esc(simbriefUrl(f))}" target="_blank" rel="noopener"`} aria-label="Plan ${esc(f.callsign)} in SimBrief">SimBrief</a>
     </article>`;
   }
 

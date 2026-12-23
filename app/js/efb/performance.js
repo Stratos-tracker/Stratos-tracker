@@ -220,14 +220,15 @@ export async function mount(root, ctx) {
   function applySimulatorFields() {
     const sim = simPerformance();
     if (!sim) return;
+    // The simulator speaks for the takeoff only while the aircraft is on the ground: its weight
+    // is the takeoff weight then, and its QNH is that airport's, never the destination's.
+    const departing = state.phase === 'takeoff' && Boolean(liveStatus().snapshot?.telemetry?.onGround);
     const simWeight = numberOrNull(sim.weightKg);
-    if (simWeight != null && !state.manual.weight) {
-      if (wbWeightKg() == null && (state.phase === 'takeoff' || planWeightKg() == null)) {
-        setPrefill('weight', displayWeight(simWeight), 'X-Plane');
-      }
+    if (simWeight != null && !state.manual.weight && wbWeightKg() == null && (departing || planWeightKg() == null)) {
+      setPrefill('weight', displayWeight(simWeight), 'X-Plane');
     }
     const qnh = numberOrNull(sim.qnhHpa);
-    if (qnh != null && !state.manual.qnhHpa) setPrefill('qnhHpa', String(Math.round(qnh)), 'X-Plane');
+    if (qnh != null && departing && !state.manual.qnhHpa) setPrefill('qnhHpa', String(Math.round(qnh)), 'X-Plane');
   }
 
   function airportRunwayRows() {
@@ -340,10 +341,8 @@ export async function mount(root, ctx) {
     const identity = (health && health.xplaneIdentity) || {};
     const performance = (health && health.xplanePerformance) || null;
     const stored = (health && health.identity) || {};
-    // The performance inputs are a pre-takeoff snapshot. Fuel burn changes the
-    // simulated weight every refresh; re-rendering the whole page for that would
-    // move the fields under the pilot. Only a new airframe re-runs detection and
-    // prefill. The latest values are still kept for the next phase switch.
+    // Only a new airframe re-runs detection and draws the page again: doing that for
+    // every refresh would move the fields under the pilot.
     const signature = JSON.stringify({
       type: identity.type || '',
       description: stored.aircraft || '',
@@ -355,7 +354,22 @@ export async function mount(root, ctx) {
       detect();
       applySimulatorFields();
       render();
+    } else refreshFromSimulator();
+  }
+
+  /* Fuelling and boarding go on while the page is open, so its weight and QNH follow
+     the simulator in place, in steps big enough to matter. */
+  function refreshFromSimulator() {
+    const { weight, qnhHpa } = state;
+    const from = { ...state.prefill };
+    applySimulatorFields();
+    if (Math.abs(state.weight - weight) < 100 && state.qnhHpa === qnhHpa) { state.weight = weight; return; }
+    if (state.prefill.weight !== from.weight || state.prefill.qnhHpa !== from.qnhHpa) { compute(); render(); return; }
+    for (const key of ['weight', 'qnhHpa']) {
+      const input = root.querySelector(`[data-key="${key}"]`);
+      if (input) input.value = state[key];
     }
+    updateOutput();
   }
 
   /* ── Inputs ─────────────────────────────────────────────────────── */
@@ -433,7 +447,7 @@ export async function mount(root, ctx) {
       for (let k = 0; k < bars; k += 1) marks += `<path d="M${at(X(ft))} ${y + 9 + k * 5}h12M${at(X(ft))} ${y + h - 9 - k * 5}h12"/>`;
     }
     const name = (x, turn, id) => (id ? `<text transform="translate(${at(x)} ${cy}) rotate(${turn})" ${mid} dy="6" class="id">${esc(id)}</text>` : '');
-    const pin = (x, label, kt, top) => `<path d="M${at(x)} ${top + 22}V${y + h}" stroke="var(--txt)" stroke-width="1.4"/><rect x="${at(x - 38)}" y="${top}" width="76" height="23" fill="var(--bg)" stroke="var(--rule-2)"/><text x="${at(x)}" y="${top + 16.5}" ${mid} class="v">${label} ${kt}</text>`;
+    const pin = (x, label, kt, dx) => `<path d="M${at(x)} 92V${y + h}" stroke="var(--txt)" stroke-width="1.4"/><rect x="${at(x + dx - 38)}" y="92" width="76" height="23" fill="var(--bg)" stroke="var(--rule-2)"/><text x="${at(x + dx)}" y="108.5" ${mid} class="v">${label} ${kt}</text>`;
     // Kept inside the drawing: a character is about 11 units wide, so half the text is 5.5 per character.
     const label = (x, yy, text, tone = '') => `<text x="${at(Math.max(text.length * 5.5, Math.min(975 - text.length * 5.5, x)))}" y="${yy}" ${mid} ${tone ? `style="fill:${tone}"` : ''}>${text}</text>`;
     const margin = est.marginFt;
@@ -445,7 +459,7 @@ export async function mount(root, ctx) {
     if (takeoff) {
       const v1 = X(est.v1Ft), vr = X(est.vrFt), off = X(est.liftoffFt), up = X(est.todrFt), stop = X(est.asdrFt);
       run = `<path d="M${x0} ${cy}H${at(off)}C${at(off + (up - off) * 0.55)} ${cy} ${at(up - 14)} 74 ${at(up)} 58" fill="none" stroke="var(--mg)" stroke-width="4"/><circle cx="${at(up)}" cy="58" r="5" fill="var(--mg)"/>${label(up, 42, `35 ft at ${fmtNum(est.todrFt)} ft`, 'var(--mg)')}
-        ${pin(v1, 'V1', est.v1, 92)}${pin(vr, 'VR', est.vr, vr - v1 < 82 ? 64 : 92)}
+        ${pin(v1, 'V1', est.v1, -38)}${pin(vr, 'VR', est.vr, 38)}
         <path d="M${at(v1)} ${y + h + 18}H${at(stop)}" stroke="var(--rd)" stroke-width="3" stroke-dasharray="7 5"/><path d="M${at(stop)} ${y + h + 8}v20" stroke="var(--rd)" stroke-width="3"/>${label(stop, y + h + 46, `Stopped from V1 at ${fmtNum(est.asdrFt)} ft`, 'var(--rd)')}`;
     } else {
       const down = X(est.touchdownFt), stop = X(est.stopFt), factored = X(est.factoredFt);
@@ -511,7 +525,7 @@ export async function mount(root, ctx) {
     return `<section class="e-card pf-out"><h3>${takeoff ? 'Takeoff' : 'Landing'} ${esc(state.airport)} ${esc(runway)}<em>${esc(current.name)}</em><span class="e-spacer"></span><span class="e-badge ${verdict[0]}">${verdict[1]}</span></h3>
         ${speeds(est, takeoff, current)}${runwaySvg(est, takeoff)}</section>${fix}
       <div class="pg two"><section class="e-card"><h3>Distances<em>ft</em></h3><div class="lims pf-lims">${takeoff
-        ? bar('Takeoff', est.todrFt, lengthFt, 'All engines, to 35 ft') + bar('Stop from V1', est.asdrFt, lengthFt, 'Accelerate, then stop') + bar('Engine out', est.agdFt, lengthFt, 'Accelerate, then go on to 35 ft')
+        ? bar('Takeoff', est.todrFt, lengthFt, 'Needed to reach 35 ft') + bar('Stop from V1', est.asdrFt, lengthFt, 'Accelerate, then stop') + bar('Engine out', est.agdFt, lengthFt, 'Accelerate, then go on to 35 ft')
         : bar('To stop', est.stopFt, lengthFt, 'From 50 ft over the threshold') + bar('With margin', est.factoredFt, lengthFt, '15% added in flight')}</div></section>
         <section class="e-card"><h3>Weight<em>${unit}</em></h3><div class="lims pf-lims">${bar(takeoff ? 'Structure' : 'Landing limit', weightKg, limitKg, '', mass(weightKg), mass(limitKg))}${takeoff ? ['runway', 'climb'].filter(key => est.limits[key] != null).map(key => bar(key === 'runway' ? 'This runway' : 'Climb', weightKg, est.limits[key], '', mass(weightKg), mass(est.limits[key]))).join('') : ''}</div>
           ${takeoff ? `<dl class="e-kv gap"><dt>Most you can take off with</dt><dd>${fmtNum(mass(est.maxTowKg))}, limited by ${est.limitedBy === 'structural' ? 'the structure' : est.limitedBy === 'climb' ? 'the climb' : 'the runway'}</dd><dt>Climb with an engine out</dt><dd class="${est.gradientPct < est.minGradientPct ? 'is-bad' : ''}">${est.gradientPct}%, at least ${est.minGradientPct}% needed</dd></dl>` : ''}</section>
@@ -519,7 +533,7 @@ export async function mount(root, ctx) {
         <section class="e-card"><h3>Air</h3><dl class="e-kv"><dt>Pressure altitude</dt><dd>${conditions.pressureAltitudeFt != null ? fmtFt(conditions.pressureAltitudeFt) : '—'}</dd><dt>Density altitude</dt><dd>${conditions.densityAltitudeFt != null ? fmtFt(conditions.densityAltitudeFt) : '—'}</dd><dt>Difference from standard</dt><dd>${conditions.isaDeviationC != null ? `${conditions.isaDeviationC > 0 ? '+' : ''}${conditions.isaDeviationC}°C` : '—'}</dd></dl></section></div>
       ${warnings.length ? `<div class="e-notice warn"><div>${warnings.map(esc).join('<br>')}</div></div>` : ''}
       <details class="e-card pf-how"><summary>Stratos estimate, for flight simulation only</summary>
-        <p>Takeoff speeds start from the ${esc(current.name)} reference speeds for each flap setting, scaled by weight and kept above the minimum control speeds. Thrust, engine count and climb drag belong to the type. V1 is balanced, and the best setting is the one with the highest assumed temperature that fits, never more than 25% below full thrust.</p>
+        <p>Takeoff speeds start from the ${esc(current.name)} reference speeds for each flap setting, scaled by weight and kept above the minimum control speeds. Thrust, engine count and climb drag belong to the type. V1 is the highest the runway allows, and the best setting is the one with the highest assumed temperature that fits, never more than 25% below full thrust.</p>
         <p>Landing starts from ${current.landing.vrefKt} kt at the maximum landing weight (${esc(current.source.name)}), the braking the surface allows, and the 15% in-flight margin. Half of a headwind counts, and one and a half times a tailwind.</p></details>`;
   }
 

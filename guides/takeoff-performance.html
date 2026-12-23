@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c141c">
+<title>V1, VR, V2 and flex for MSFS and X-Plane | Stratos</title>
+<meta name="description" content="What V1, VR, V2 and flex temperature mean, how weight, wind and a wet runway change them, and how to get them for your own flight in MSFS or X-Plane.">
+<link rel="canonical" href="https://www.stratos-tracker.com/guides/takeoff-performance">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Stratos">
+<meta property="og:title" content="Work out V1, VR, V2 and flex for your simulator">
+<meta property="og:description" content="What V1, VR, V2 and flex temperature mean, how weight, wind and a wet runway change them, and how to get them for your own flight in MSFS or X-Plane.">
+<meta property="og:url" content="https://www.stratos-tracker.com/guides/takeoff-performance">
+<meta property="og:image" content="https://www.stratos-tracker.com/app/icon-512.png">
+<link rel="icon" href="/app/icon-192.png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="stylesheet" href="/guides/guide.css">
+<script src="/guides/send-to-pc.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <nav class="wrap nav" aria-label="Main">
+    <a class="brand" href="/" aria-label="Stratos home"><img src="/app/icon-192.png" alt="" width="32" height="32"><b>STRATOS</b></a>
+    <a class="btn line sm" href="/#access">Download</a>
+  </nav>
+</header>
+<main>
+<div class="hero"><div class="wrap">
+  <h1>Work out V1, VR, V2 and flex for your simulator</h1>
+  <p class="lead">A lot of simulator airliners leave the takeoff speeds blank and expect you to bring them. Here is what the numbers mean, what changes them, and how to get them for your own weight, runway and weather.</p>
+  <div class="ctas">
+    <a class="btn primary pc-only" href="/download/windows">Download for Windows</a>
+    <button class="btn primary touch-only" type="button" data-send-pc aria-live="polite">Send this to my PC</button>
+    <a class="btn line" href="/app/pro.html">See Stratos Pro</a>
+  </div>
+  <p class="note">Performance is part of Stratos Pro, $4.99 a month or $39.99 a year. The live map, charts and logbook are free.</p>
+  <figure>
+    <img src="/guides/takeoff-performance.webp" width="1450" height="1270" style="width:min(820px,100%)" alt="Stratos takeoff result for an A320neo on runway 13 at LaGuardia: V1 133, VR 136, V2 140, configuration 3, flex 50 degrees, with the takeoff and the stopping distance drawn along the runway">
+    <figcaption>An A320neo at 70,000 kg from runway 13 at LaGuardia, on a dry 8 °C day with a 10 kt headwind.</figcaption>
+  </figure>
+</div></div>
+<div class="day"><div class="wrap">
+<section>
+  <h2>What each number means</h2>
+  <dl class="rows">
+    <div><dt>V1</dt><dd>The decision speed. Up to V1 you can still stop on the runway. After it you take off, even if an engine has failed.</dd></div>
+    <div><dt>VR</dt><dd>The speed at which you start raising the nose.</dd></div>
+    <div><dt>V2</dt><dd>The speed to climb at if an engine fails. With both engines running you normally climb 10 to 20 knots faster than this.</dd></div>
+    <div><dt>Flex, or assumed temperature</dt><dd>A way to take off with less than full thrust when the runway is long enough. You tell the aircraft the day is hotter than it is, and the engines give only what they would on that hot day. Airbus calls it flex, Boeing calls it assumed temperature.</dd></div>
+  </dl>
+</section>
+<section>
+  <h2>How the day changes them</h2>
+  <p>The same A320neo on the same 7,002 ft runway, with one thing changed each time.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Takeoff speeds in different conditions"><table>
+    <thead><tr><th scope="col">Conditions</th><th scope="col">V1</th><th scope="col">VR</th><th scope="col">V2</th><th scope="col">Flaps</th><th scope="col">Thrust</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Dry, 10 kt headwind</th><td>133</td><td>136</td><td>140</td><td>3</td><td>Flex 50 °C</td></tr>
+      <tr><th scope="row">Wet runway</th><td>125</td><td>136</td><td>140</td><td>3</td><td>Flex 39 °C</td></tr>
+      <tr><th scope="row">10 kt tailwind</th><td>134</td><td>140</td><td>144</td><td>2</td><td>Full (TOGA)</td></tr>
+      <tr><th scope="row">10,000 kg lighter</th><td>137</td><td>138</td><td>140</td><td>1+F</td><td>Flex 59 °C</td></tr>
+    </tbody>
+  </table></div>
+  <p>A wet runway brings V1 down because stopping takes longer, so you have to decide sooner. The tailwind uses up so much runway that there is none left to trade for less thrust.</p>
+  <p>The result often shows only a little runway to spare. That is on purpose: the calculator keeps lowering the thrust until the runway is nearly used up.</p>
+</section>
+<section>
+  <h2>Putting them in the aircraft</h2>
+  <dl class="rows">
+    <div><dt>Airbus A320 family</dt><dd>On the MCDU, open <b>PERF</b> and go to the take off page. V1, VR and V2 go on the left, flaps and the flex temperature on the right. Take off with the thrust levers in the FLX/MCT detent.</dd></div>
+    <div><dt>Boeing 737</dt><dd>On the FMC, the assumed temperature goes on the <b>N1 LIMIT</b> page. The flaps and speeds go on <b>TAKEOFF REF</b>.</dd></div>
+  </dl>
+  <p>Add-on aircraft can differ a little, so check the manual that came with yours.</p>
+</section>
+<section>
+  <h2>Getting yours from Stratos</h2>
+  <ol>
+    <li>Open <b>Performance</b> in the Stratos EFB and choose your aircraft.</li>
+    <li>Type the airport and choose the runway. Stratos fills in its length and elevation, and the latest weather report for the airport.</li>
+    <li>Type your takeoff weight. The speeds, flaps and flex temperature appear with the takeoff drawn on the runway.</li>
+  </ol>
+  <p>The <b>Landing</b> tab does the same for your approach speed and how far you need to stop with each autobrake setting.</p>
+  <p>It covers the A319, A320, A320neo, A321, A321neo, A330-900, A340-600, A350-900, A380-800, 737-800, 737 MAX 8, 777-200ER, 777-200LR, 777-300ER and 787-9.</p>
+</section>
+<section>
+  <h2>How accurate is it?</h2>
+  <p>It is an estimate, worked out from published weights and reference speeds for each type. It is not the manufacturer's data, and it won't match a real airline's figures to the knot. If your add-on aircraft has its own calculator, use that one for that aircraft. Stratos is for the ones that don't.</p>
+</section>
+</div></div>
+</main>
+<footer><div class="wrap">
+    <nav aria-label="More guides">
+      <a href="/">What Stratos is</a>
+      <a href="/guides/obs-overlay">Live flight overlay for OBS</a>
+      <a href="/guides/real-airline-routes">Real airline flights to fly</a>
+      <a href="/guides/virtual-airline-pirep">Virtual airline PIREPs</a>
+      <a href="https://discord.gg/cVD8H3YVGq" target="_blank" rel="noopener">Discord</a>
+    </nav>
+    <p class="legal">For flight simulation only. Never use Stratos for real-world navigation or performance. Stratos is not affiliated with Microsoft, Laminar Research, SimBrief, OBS or any airline or aircraft maker named here.</p>
+</div></footer>
+</body>
+</html>

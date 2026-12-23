@@ -38,7 +38,7 @@
       },
       "source": {
         "name": "FAA Aircraft Characteristics Database",
-        "record": "A321",
+        "record": "A321; maximum takeoff weight from the ToLiss A321 manual",
         "release": "FY2024",
         "retrieved": "2026-10-28",
         "url": "https://www.faa.gov/airports/engineering/aircraft_char_database/aircraft_data",
@@ -51,13 +51,13 @@
         "speed": "kt"
       },
       "limits": {
-        "mtowKg": 91000,
+        "mtowKg": 93000,
         "mlwKg": 77800
       },
       "operatingRange": {
         "weightKg": [
           0,
-          91000
+          93000
         ],
         "pressureAltitudeFt": [
           -1000,

@@ -103,9 +103,10 @@ test('robots.txt points at the sitemap and keeps private account screens out', (
   assert.doesNotMatch(robots, /Disallow: \/\s*$/m, 'the whole site is not blocked');
 });
 
-test('the sitemap lists only the landing page, where every search should land', () => {
+test('the sitemap lists only the landing page and the guides, never an app page', () => {
   assert.match(sitemap, /<loc>https:\/\/www\.stratos-tracker\.com\/<\/loc>/);
-  assert.equal((sitemap.match(/<url>/g) || []).length, 1, 'no app page competes with the homepage');
+  const others = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]).filter(url => !/^https:\/\/www\.stratos-tracker\.com\/(guides\/[a-z-]+)?$/.test(url));
+  assert.deepEqual(others, [], 'no app page competes with the homepage');
   assert.doesNotMatch(sitemap, /vercel\.app/);
   assert.doesNotMatch(sitemap, /login\.html|signup\.html|account\.html/, 'private screens are not advertised');
 });

@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sign in · Stratos</title>
 <meta name="description" content="Sign in to Stratos to see your logbook, aircraft and live flight on every device.">
-<meta name="theme-color" content="#0c141c">
+<meta name="theme-color" content="#101113">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
 <link rel="stylesheet" href="stratos-ui.css">
 <link rel="stylesheet" href="account.css">
 </head>
@@ -15,7 +16,7 @@
 <header class="acct-top">
   <a class="acct-brand" href="index.html">
     <span data-brand-mark aria-hidden="true"></span>
-    <span>STRATOS<small>ACCOUNT</small></span>
+    <span>Stratos</span>
   </a>
   <nav class="acct-top__nav">
     <a href="privacy.html">Privacy</a>

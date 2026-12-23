@@ -415,8 +415,8 @@ function nameFor(categoryId, stops, regions, rand, effectiveCategory, used = new
   if (fresh) return fresh;
   // Airports are never reused inside one set, so this is only a guard.
   let n = 2;
-  let fallback = `${candidates[0]} · ${stops[0].id}`;
-  while (used.has(fallback)) fallback = `${candidates[0]} · ${stops[0].id} ${n++}`;
+  let fallback = `${candidates[0]}, ${stops[0].id}`;
+  while (used.has(fallback)) fallback = `${candidates[0]}, ${stops[0].id} ${n++}`;
   return fallback;
 }
 
@@ -437,10 +437,10 @@ function explain(reco) {
   if (regions.length) {
     const names = regions.map(region => region.name);
     const last = names.pop();
-    parts.push(`The track runs through ${names.length ? `${names.join(', ')} and ${last}` : last} — ${regions[regions.length - 1].phrase}.`);
+    parts.push(`The track runs through ${names.length ? `${names.join(', ')} and ${last}` : last}: ${regions[regions.length - 1].phrase}.`);
   } else {
     parts.push({
-      short: 'Nothing dramatic under the track — the appeal is the pair itself and a sector short enough to fly in one sitting.',
+      short: 'Nothing dramatic under the track: the appeal is the pair itself and a sector short enough to fly in one sitting.',
       night: 'The draw is the arrival: a large, well-lit field and city lights on the approach.',
       longhaul: 'A long, steady sector; the appeal is the length of the flight and the arrival at the far end.',
       challenging: 'The work is in the arrival rather than the cruise, so plan the descent before you brief the approach.',
@@ -469,7 +469,7 @@ function highlightsFor(reco) {
   if (reco.regions.some(region => REGION_MOUNTAINS.has(region.id))) list.push('Mountain terrain');
   if (reco.regions.some(region => REGION_ISLANDS.has(region.id))) list.push('Island scenery');
   if (reco.stops.some(isIsland)) list.push('Island destination');
-  if (Number(destination.elev) >= 1500) list.push(`Elevated field · ${Number(destination.elev).toLocaleString()} ft`);
+  if (Number(destination.elev) >= 1500) list.push(`Elevated field, ${Number(destination.elev).toLocaleString()} ft`);
   const shortest = shortestRunway(destination);
   if (shortest !== null && shortest < 4000) list.push('Short field');
   if ((longestRunway(destination) || 0) >= 10000) list.push('Long runway');

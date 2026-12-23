@@ -41,96 +41,74 @@ async function installInApp(desktop, release) {
 
 const CSS = `
 .su-backdrop{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
-  padding:24px;background:rgba(3,7,12,.68);backdrop-filter:blur(3px)}
-.su-modal{width:min(620px,100%);max-height:min(86vh,780px);overflow:auto;box-sizing:border-box;
-  background:#131d27;color:#e7eef7;border:1px solid rgba(138,154,168,.22);border-radius:10px;
-  box-shadow:0 28px 70px rgba(0,0,0,.55);font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
-.su-head{padding:22px 24px 0}
-.su-eyebrow{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.16em;
-  text-transform:uppercase;color:#7f95ab}
-.su-eyebrow i{width:7px;height:7px;border-radius:50%;background:#e58ae0;flex:0 0 auto}
-.su-eyebrow.is-important i{background:#e9c05e}
-.su-eyebrow.is-critical i{background:#f0736a}
-.su-modal h2{margin:8px 0 6px;font-size:22px;letter-spacing:.005em;line-height:1.2}
-.su-sub{margin:0;color:#9db0c3;font-size:13px;line-height:1.55}
-.su-versions{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:14px 16px;
-  background:rgba(255,255,255,.035);border:1px solid rgba(138,154,168,.14);border-radius:8px}
-.su-version{display:flex;flex-direction:column;gap:2px;min-width:0}
-.su-version span{font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7f95ab}
-.su-version b{font-size:17px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
-.su-version.is-new b{color:#e58ae0}
-.su-arrow{flex:0 0 auto;color:#61748a;font-size:15px}
-.su-meta{margin-left:auto;text-align:right;font-size:11px;color:#8397ac;line-height:1.5}
-.su-meta b{display:block;color:#e7eef7;font-size:11.5px}
-.su-severity{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:3px 9px;border-radius:999px;
-  font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  border:1px solid rgba(138,154,168,.24);color:#9db0c3}
-.su-severity.is-important{color:#e9c05e;border-color:rgba(233,192,94,.34);background:rgba(233,192,94,.08)}
-.su-severity.is-critical{color:#f0736a;border-color:rgba(240,115,106,.36);background:rgba(240,115,106,.08)}
-.su-reason{margin:14px 0 0;padding:11px 13px;border-left:2px solid #f0736a;background:rgba(240,115,106,.07);
-  border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.55;color:#e7c3bf}
-.su-body{padding:16px 24px 0}
-.su-group{margin:0 0 14px}
-.su-group h3{margin:0 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#7f95ab}
-.su-group ul{margin:0;padding:0;list-style:none}
-.su-group li{position:relative;padding:3px 0 3px 15px;font-size:12.5px;line-height:1.55;color:#c3d1df}
-.su-group li::before{content:"";position:absolute;left:2px;top:11px;width:4px;height:4px;border-radius:50%;background:#e58ae0}
-.su-empty{margin:0;color:#8397ac;font-size:12.5px}
-.su-more{align-self:flex-start;background:none;border:0;padding:2px 0;color:#e58ae0;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
-.su-more:hover{color:#f3b4ef}
-.su-progress{margin:16px 0 0;padding:12px 14px;border:1px solid rgba(138,154,168,.16);border-radius:10px;background:rgba(255,255,255,.025)}
-.su-progress-row{display:flex;align-items:baseline;gap:10px;font-size:11.5px;color:#9db0c3}
-.su-progress-row b{margin-left:auto;color:#e7eef7;font-variant-numeric:tabular-nums}
-.su-bar{height:5px;margin-top:9px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
-.su-bar span{display:block;height:100%;width:0;background:#e58ae0;border-radius:3px;transition:width .2s ease}
-.su-progress.is-error{border-color:rgba(240,115,106,.34)}
-.su-progress.is-error .su-bar span{background:#f0736a}
-.su-progress-note{margin:7px 0 0;font-size:11.5px;line-height:1.5;color:#9db0c3}
-.su-progress.is-error .su-progress-note{color:#f0a9a3}
+  padding:24px;background:rgba(0,0,0,.55)}
+.su-modal{width:min(600px,100%);max-height:min(86vh,780px);overflow:auto;box-sizing:border-box;
+  background:var(--ui);color:var(--txt);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--lift);font-family:var(--face,Inter,"Segoe UI",system-ui,sans-serif)}
+.su-head{padding:24px 26px 0}
+.su-kind{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--mut)}
+.su-kind.is-important{color:var(--warn)}
+.su-kind.is-critical{color:var(--red)}
+.su-modal h2{margin:0 0 6px;font-size:22px;font-weight:680;line-height:1.2;letter-spacing:-.012em}
+.su-sub{margin:0;color:var(--mut);font-size:14.5px;line-height:1.5}
+.su-versions{display:flex;align-items:flex-start;gap:32px;margin:20px 0 0}
+.su-version span{display:block;font-size:13.5px;color:var(--mut)}
+.su-version b{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.su-meta{flex:1;font-size:13.5px;color:var(--mut);line-height:1.5}
+.su-meta b{display:block;color:var(--txt);font-size:14px;font-weight:600}
+.su-reason{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--red) 13%,var(--ui));
+  font-size:14px;line-height:1.5}
+.su-body{padding:20px 26px 0}
+.su-group{margin:0 0 16px}
+.su-group h3{margin:0 0 6px;font-size:15px;font-weight:640}
+.su-group ul{margin:0;padding:0 0 0 18px}
+.su-group li{padding:3px 0;font-size:14px;line-height:1.5}
+.su-group li::marker{color:var(--mut)}
+.su-empty{margin:0;color:var(--mut);font-size:14px}
+.su-more{background:none;border:0;padding:6px 0;color:var(--acc);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.su-more:hover{text-decoration:underline;text-underline-offset:3px}
+.su-progress{margin:16px 0 0}
+.su-progress-row{display:flex;align-items:baseline;gap:10px;font-size:14px;color:var(--mut)}
+.su-progress-row b{margin-left:auto;color:var(--txt);font-variant-numeric:tabular-nums}
+.su-bar{height:5px;margin-top:9px;border-radius:3px;background:var(--track);overflow:hidden}
+.su-bar span{display:block;height:100%;width:0;background:var(--acc);border-radius:3px;transition:width .2s ease}
+.su-progress.is-error .su-bar span{background:var(--red)}
+.su-progress-note{margin:7px 0 0;font-size:13.5px;line-height:1.5;color:var(--mut)}
+.su-progress.is-error .su-progress-note{color:var(--red)}
 .su-foot{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  padding:14px 24px 16px;margin-top:6px;background:#131d27;
-  border-top:1px solid rgba(138,154,168,.12)}
+  padding:16px 26px;margin-top:6px;background:var(--ui)}
 .su-foot .su-spacer{flex:1 1 auto}
-.su-btn{height:34px;padding:0 14px;border-radius:6px;border:1px solid rgba(138,154,168,.22);
-  background:rgba(255,255,255,.04);color:#e7eef7;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;
-  transition:background-color .12s ease,border-color .12s ease}
-.su-btn:hover:not(:disabled){background:rgba(255,255,255,.08);border-color:rgba(138,154,168,.34)}
-.su-btn.primary{background:#eef2f5;border-color:#eef2f5;color:#0c141c}
-.su-btn.primary:hover:not(:disabled){background:#fff}
-.su-btn.ghost{background:none;border-color:transparent;color:#9db0c3}
-.su-btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.05);color:#e7eef7}
-.su-btn:disabled{opacity:.55;cursor:default}
-.su-btn:focus-visible,.su-more:focus-visible,.su-release:focus-visible{outline:2px solid #e58ae0;outline-offset:2px}
-.su-note{margin:0;padding:0 24px 18px;font-size:11px;line-height:1.5;color:#6f8498}
+.su-btn{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--edge);
+  background:var(--ui);color:var(--ink);font:500 14px/1.2 var(--face,inherit);cursor:pointer;transition:background-color .16s ease}
+.su-btn:hover:not(:disabled){background:var(--ui2)}
+.su-btn.primary{background:var(--pri);border-color:var(--pri);color:var(--on-pri);font-weight:600}
+.su-btn.primary:hover:not(:disabled){background:color-mix(in srgb,var(--pri) 88%,var(--mut))}
+.su-btn:disabled{opacity:.45;cursor:default}
+.su-btn:focus-visible,.su-more:focus-visible,.su-release:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.su-note{margin:0;padding:0 26px 20px;font-size:13px;line-height:1.5;color:var(--mut)}
 
 /* Settings centre */
 .su-centre{display:flex;flex-direction:column;gap:18px}
 .su-centre-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
-.su-fact span,.su-fact small{display:block;font-size:13px;color:var(--mut,#93a3b0)}
+.su-fact span,.su-fact small{display:block;font-size:13.5px;color:var(--mut)}
 .su-fact b{display:block;margin:2px 0;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
-.su-new{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 0;border-block:1px solid var(--line,rgba(255,255,255,.08))}
+.su-new{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 0;border-block:1px solid var(--line)}
 .su-new .su-fact{flex:1 1 240px}
 .su-actions{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
-.su-centre .su-btn{height:auto;min-height:36px;border-color:var(--coast,#33444f);background:var(--ui2,#1b2833);color:var(--txt,#eef2f5)}
-.su-centre .su-btn:hover:not(:disabled){border-color:var(--acc,#e58ae0);background:var(--ui2,#1b2833)}
-.su-centre .su-btn.primary,.su-centre .su-btn.primary:hover:not(:disabled){background:var(--pri,#eef2f5);border-color:var(--pri,#eef2f5);color:var(--on-pri,#0c141c)}
-.su-centre .su-progress{margin:0;border-color:var(--line,rgba(255,255,255,.08));background:none}
-.su-centre .su-progress-row,.su-centre .su-progress-note{color:var(--mut,#93a3b0)}
-.su-centre .su-progress-row b{color:var(--txt,#eef2f5)}
-.su-centre .su-bar{background:var(--line,rgba(255,255,255,.08))}
-.su-status{font-size:13px;color:var(--mut,#93a3b0);line-height:1.5}
-.su-status b{color:var(--txt,#eef2f5)}
-.su-status.is-error{color:var(--red,#f26b6b)}
-.su-history h3{margin:0;padding-bottom:10px;font-size:14px;font-weight:650}
+.su-centre .su-progress{margin:0}
+.su-status{font-size:14px;color:var(--mut);line-height:1.5}
+.su-status b{color:var(--txt)}
+.su-status.is-error{color:var(--red)}
+.su-history h3{margin:0;padding-bottom:10px;font-size:15px;font-weight:640}
 .su-release{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:44px;
-  padding:8px 0;border:0;border-top:1px solid var(--line,rgba(255,255,255,.08));background:none;
-  color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
-.su-release:hover span{color:var(--txt,#eef2f5);text-decoration:underline;text-underline-offset:3px}
+  padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;
+  color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.su-release:hover span{color:var(--txt);text-decoration:underline;text-underline-offset:3px}
 .su-release b{font-weight:600;font-variant-numeric:tabular-nums}
-.su-release span{color:var(--mut,#93a3b0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.su-release em{font-style:normal;font-size:13px;color:var(--mut,#93a3b0)}
-.su-release.is-latest em{color:var(--txt,#eef2f5);font-weight:600}
-.su-centre-empty{margin:0;font-size:13px;color:var(--mut,#93a3b0)}
+.su-release span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.su-release em{font-style:normal;font-size:13.5px;color:var(--mut)}
+.su-release.is-latest em{color:var(--txt);font-weight:600}
+.su-centre-empty{margin:0;font-size:14px;color:var(--mut)}
 @media (max-width:560px){
   .su-centre-top{grid-template-columns:1fr}
   .su-modal h2{font-size:19px}
@@ -232,9 +210,7 @@ export function showChangelogDialog(release, { installedVersion = APP_VERSION } 
   const { modal, close } = mountDialog({ label: `Stratos ${release.version} release notes` });
   modal.innerHTML = `
     <div class="su-head">
-      <div class="su-eyebrow ${release.severity === 'critical' ? 'is-critical' : release.severity === 'important' ? 'is-important' : ''}">
-        <i></i><span>${esc(SEVERITY_LABEL[release.severity] || 'Release')}</span>
-      </div>
+      ${release.severity === 'critical' || release.severity === 'important' ? `<p class="su-kind is-${release.severity}">${esc(SEVERITY_LABEL[release.severity])}</p>` : ''}
       <h2>Stratos ${esc(release.version)}</h2>
       <p class="su-sub">${esc(release.summary || 'Release notes for this build.')}</p>
       <div class="su-versions">
@@ -287,14 +263,11 @@ export function showUpdateDialog({
 
   modal.innerHTML = `
     <div class="su-head">
-      <div class="su-eyebrow ${kind === 'critical' ? 'is-critical' : kind === 'important' ? 'is-important' : ''}">
-        <i></i><span>${esc(SEVERITY_LABEL[kind] || 'Update available')}</span>
-      </div>
+      ${kind === 'critical' || kind === 'important' ? `<p class="su-kind is-${kind}">${esc(SEVERITY_LABEL[kind])}</p>` : ''}
       <h2>A new version of Stratos is available</h2>
       <p class="su-sub">Update Stratos to get the latest improvements, features, and bug fixes.</p>
       <div class="su-versions">
         <div class="su-version"><span>Installed</span><b>v${esc(installedVersion)}</b></div>
-        <span class="su-arrow" aria-hidden="true">→</span>
         <div class="su-version is-new"><span>Available</span><b>v${esc(release.version)}</b></div>
         <div class="su-meta"><b>${esc(formatDate(release.releasedAt) || 'Date not published')}</b>${esc(release.summary || '')}</div>
       </div>
@@ -702,9 +675,9 @@ export function initAppUpdates({ desktop = null, installedVersion = APP_VERSION,
       autoBanner.setAttribute('role', 'status');
       Object.assign(autoBanner.style, {
         position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', zIndex: '110',
-        maxWidth: 'min(560px, calc(100vw - 24px))', padding: '10px 14px', background: '#0b1621', color: '#e7eef7',
-        border: '1px solid rgba(122,160,205,.26)', borderRadius: '11px', boxShadow: '0 16px 40px rgba(0,0,0,.45)',
-        font: '12.5px/1.45 "Bahnschrift","Segoe UI Variable","Segoe UI",system-ui,sans-serif',
+        maxWidth: 'min(560px, calc(100vw - 24px))', padding: '10px 14px', background: 'var(--ui)', color: 'var(--txt)',
+        border: '1px solid var(--edge)', borderRadius: '14px', boxShadow: 'var(--lift)',
+        font: '13px/1.45 var(--face, system-ui, sans-serif)',
       });
       document.body.appendChild(autoBanner);
     }
@@ -736,15 +709,15 @@ export function initAppUpdates({ desktop = null, installedVersion = APP_VERSION,
       position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)',
       zIndex: '110', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap',
       maxWidth: 'min(680px, calc(100vw - 24px))', padding: '10px 12px 10px 14px',
-      background: '#0b1621', color: '#e7eef7', border: '1px solid rgba(122,160,205,.26)',
-      borderRadius: '11px', boxShadow: '0 16px 40px rgba(0,0,0,.45)',
-      font: '12.5px/1.45 "Bahnschrift","Segoe UI Variable","Segoe UI",system-ui,sans-serif',
+      background: 'var(--ui)', color: 'var(--txt)', border: '1px solid var(--edge)',
+      borderRadius: '14px', boxShadow: 'var(--lift)',
+      font: '13px/1.45 var(--face, system-ui, sans-serif)',
     });
     for (const button of banner.querySelectorAll('button')) {
       Object.assign(button.style, {
-        height: '28px', padding: '0 10px', borderRadius: '7px', cursor: 'pointer',
-        border: '1px solid rgba(122,160,205,.28)', background: 'rgba(255,255,255,.05)', color: '#e7eef7',
-        font: 'inherit', fontWeight: '650',
+        height: '34px', padding: '0 12px', borderRadius: '10px', cursor: 'pointer',
+        border: '1px solid var(--edge)', background: 'var(--ui2)', color: 'var(--txt)',
+        font: 'inherit', fontWeight: '600',
       });
     }
     banner.querySelector('[data-reload]').addEventListener('click', async () => {

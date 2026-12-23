@@ -1,4 +1,4 @@
-import { initTheme, bindThemeToggle, toast, esc, fmtDateTime, $ } from './ui.js';
+import { initTheme, toast, esc, fmtDateTime, $ } from './ui.js';
 import { getFlights, getSetting, setSetting, deleteFlight } from './lib/store.js';
 import { computeCareer } from './lib/stats.js';
 import { summarizeLandings, loadThresholdOverrides } from './lib/landing.js';
@@ -41,7 +41,6 @@ let healthTimer = null;
 let mounted = null;   // what the open section's mount() returned
 
 initTheme();
-bindThemeToggle($('#theme-toggle'));
 
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -55,7 +54,7 @@ function parseHash() {
 function renderNav() {
   document.querySelectorAll('[data-section]').forEach(button => {
     const active = button.dataset.section === state.route;
-    if (active) button.setAttribute('aria-current', 'page');
+    if (active) { button.setAttribute('aria-current', 'page'); button.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }
     else button.removeAttribute('aria-current');
   });
 }
@@ -79,7 +78,7 @@ function setBridgePill() {
         : state.bridgeError ? 'Bridge needs attention' : 'Bridge offline';
   el.innerHTML = `<i class="dot dot-${stateName}"></i><span>${esc(label)}</span>`;
   el.title = state.health
-    ? `Bridge ${state.health.version} · ${state.health.simulator.source || 'no simulator'} · ${state.health.simulator.connected ? 'receiving telemetry' : 'no telemetry'}`
+    ? `Bridge ${state.health.version}, ${state.health.simulator.source || 'no simulator'}, ${state.health.simulator.connected ? 'receiving telemetry' : 'no telemetry'}`
     : state.bridgeError || 'Desktop bridge not reachable';
 }
 
@@ -214,7 +213,7 @@ async function route() {
     const result = await module.mount(view, ctx);
     cleanup = result && typeof result.destroy === 'function' ? result.destroy : null;
     mounted = result || null;
-    document.title = `${section.label} · Stratos`;
+    document.title = `${section.label}, Stratos`;
   } catch (error) {
     console.error(error);
     view.innerHTML = `<div class="notice bad"><div><strong>${esc(section.label)} could not load.</strong><br>${esc(error.message)}</div>
@@ -281,12 +280,12 @@ function showFlightDialog(flight) {
       <dt>Date</dt><dd>${esc(fmtDateTime(flight.startTime))}</dd>
       <dt>Duration</dt><dd>${duration ? `${Math.floor(duration / 3600)}h ${Math.round((duration % 3600) / 60)}m` : 'not recorded'}</dd>
       <dt>Distance</dt><dd>${flight.distanceNm != null ? `${Math.round(flight.distanceNm)} nm` : 'not recorded'}</dd>
-      <dt>Aircraft</dt><dd>${esc(flight.aircraft || 'Unknown')}${flight.registration ? ` · ${esc(flight.registration)}` : ''}</dd>
+      <dt>Aircraft</dt><dd>${esc(flight.aircraft || 'Unknown')}${flight.registration ? `, ${esc(flight.registration)}` : ''}</dd>
       <dt>Simulator</dt><dd>${esc(flight.sim || 'Unknown')}</dd>
       <dt>Max altitude</dt><dd>${flight.maxAlt ? `${Math.round(flight.maxAlt).toLocaleString()} ft` : '—'}</dd>
       <dt>Track</dt><dd>${Array.isArray(flight.track) ? `${flight.track.length} recorded samples` : 'no recorded track'}</dd>
-      <dt>Landing</dt><dd>${landing && landing.vsFpm != null ? `${landing.vsFpm} fpm${landing.runway ? ` · runway ${esc(landing.runway.id)}` : ''}` : (flight.landingVS != null ? `${flight.landingVS} fpm` : 'no recorded landing data')}</dd>
-      <dt>Record source</dt><dd>${esc(flight.recordedBy || 'browser')}${flight.recovered ? ' · recovered after an interrupted session' : ''}</dd>
+      <dt>Landing</dt><dd>${landing && landing.vsFpm != null ? `${landing.vsFpm} fpm${landing.runway ? `, runway ${esc(landing.runway.id)}` : ''}` : (flight.landingVS != null ? `${flight.landingVS} fpm` : 'no recorded landing data')}</dd>
+      <dt>Record source</dt><dd>${esc(flight.recordedBy || 'browser')}${flight.recovered ? ', recovered after an interrupted session' : ''}</dd>
     </dl>
     ${flight.incomplete ? '<div class="notice warn" style="margin-top:12px">This flight was not completed normally. It is kept for reference and excluded from career totals.</div>' : ''}
     <div class="btn-row" style="margin-top:16px">

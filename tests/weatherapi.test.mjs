@@ -32,3 +32,15 @@ test('a METAR request that fails is not kept as "no report", an empty answer is'
     assert.equal(calls, 0, 'a station that publishes nothing is remembered');
   } finally { globalThis.fetch = real; }
 });
+
+test('the briefing reads the weather service reply, whose decoded fields have other names', async () => {
+  const { readWeather } = await import('../app/js/pilot/briefing.js');
+  const read = readWeather({
+    metar: 'METAR KSFO 231756Z 13008G18KT 10SM SCT200 09/M02 A3037 RMK AO2',
+    decoded: { temp_c: 9.4, wind_dir: 130, visibility_sm: '10+', flight_category: 'VFR', sky_conditions: [] },
+  });
+  assert.deepEqual(read.wind, { direction: 130, speedKt: 8, gustKt: 18 });
+  assert.deepEqual([read.clouds, read.visibility, read.temperatureC, read.dewpointC, read.altimeter, read.flight_category], [['SCT200'], '10+ sm', 9, -2, 30.37, 'VFR']);
+  assert.deepEqual(readWeather({ metar: 'METAR EGLL 231820Z 26018KT 9999 BKN031 12/08 Q1019 NOSIG' }).clouds, ['BKN031'], 'a reply with no decoded part still reads');
+  assert.equal(readWeather({ metar: null, taf: 'TAF KSFO' }), null);
+});

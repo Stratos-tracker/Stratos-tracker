@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My Stratos · Account</title>
+<title>Account · Stratos</title>
 <meta name="description" content="Your Stratos dashboard: live flight, logbook totals, aircraft and account settings.">
-<meta name="theme-color" content="#0c141c">
+<meta name="theme-color" content="#101113">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
 <link rel="stylesheet" href="stratos-ui.css">
 <link rel="stylesheet" href="account.css">
 </head>
@@ -17,7 +18,7 @@
 <header class="acct-top">
   <a class="acct-brand" href="index.html">
     <span data-brand-mark aria-hidden="true"></span>
-    <span>STRATOS<small>ACCOUNT</small></span>
+    <span>Stratos</span>
   </a>
   <nav class="acct-top__nav">
     <a href="index.html">Flight Deck</a>
@@ -224,10 +225,8 @@
 
         <div>
           <h3 class="set-heading">Signed-in devices</h3>
-          <div class="panel panel__body--flush" style="border-radius:10px">
-            <div class="rows" id="sessions-body">
-              <div class="row"><div class="row__main"><span>Loading…</span></div></div>
-            </div>
+          <div class="rows" id="sessions-body">
+            <div class="row"><div class="row__main"><span>Loading…</span></div></div>
           </div>
           <div class="set-actions" style="margin-top:12px">
             <button class="btn btn--sm btn--danger" id="signout-all" type="button">Sign out everywhere</button>
@@ -239,8 +238,8 @@
   </section>
 
   <div class="dash-foot">
-    <span>Stratos account · <span data-api-host></span></span>
-    <span><a href="index.html">Flight Deck</a> · <a href="efb.html">EFB</a> · <a href="#settings">Settings</a></span>
+    <span data-api-host></span>
+    <span class="links"><a href="index.html">Flight Deck</a><a href="efb.html">EFB</a><a href="#settings">Settings</a></span>
   </div>
 </main>
 

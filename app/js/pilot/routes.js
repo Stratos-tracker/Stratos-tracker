@@ -200,6 +200,7 @@ export async function mount(root, ctx) {
       try {
         const canvas = document.createElement('canvas');
         planMap = new MiniMap(canvas, {
+          emptyText: '',
           padding: 30,
           onSelect(hit) {
             if (!hit) { select(null); return; }
@@ -315,11 +316,11 @@ export async function mount(root, ctx) {
     const dep = points[0].id;
     const arr = points[points.length - 1].id;
     const totals = plannedTotals();
-    return `${dep} to ${arr} · ${num(totals.distanceNm, 1)} nm · ${totals.legs.length} leg${totals.legs.length === 1 ? '' : 's'}. Estimates use the cruise speed above, no wind and no ATC routing.`;
+    return `${dep} to ${arr}, ${num(totals.distanceNm, 1)} nm, ${totals.legs.length} leg${totals.legs.length === 1 ? '' : 's'}. Estimates use the cruise speed above, no wind and no ATC routing.`;
   }
 
   function waypointTitle(point) {
-    return point.name && point.name !== point.id ? `${point.id} · ${point.name}` : point.id;
+    return point.name && point.name !== point.id ? `${point.id}, ${point.name}` : point.id;
   }
 
   // SimBrief gives each fix its planned altitude in `elev`; airports carry field elevation.
@@ -350,7 +351,7 @@ export async function mount(root, ctx) {
     const leg = legs[index];
     if (!leg) return '<div class="plan-inspector-empty">That leg no longer exists.</div>';
     const magnetic = leg.magneticCourse == null
-      ? `<span class="muted">Not available — no magnetic variation was supplied for these waypoints</span>`
+      ? `<span class="muted">Not available: no magnetic variation was supplied for these waypoints</span>`
       : `${courseText(leg.magneticCourse)} <span class="muted">(${leg.variationSource}, ${leg.variationDeg > 0 ? 'east' : 'west'} ${Math.abs(leg.variationDeg).toFixed(1)}°)</span>`;
     return `<div class="plan-inspector-head">
         <div><span class="plan-eyebrow">Leg ${leg.index} of ${legs.length}</span>
@@ -380,8 +381,8 @@ export async function mount(root, ctx) {
     const outLeg = legs[index];
     const along = legs.slice(0, index).reduce((sum, leg) => sum + leg.distanceNm, 0);
     const adjacent = [
-      inLeg ? `<li><button class="plan-link" data-leg="${inLeg.index - 1}">From ${esc(inLeg.from.id)}</button> · ${num(inLeg.distanceNm, 1)} nm · ${courseText(inLeg.trueCourse)} T</li>` : '',
-      outLeg ? `<li><button class="plan-link" data-leg="${outLeg.index - 1}">To ${esc(outLeg.to.id)}</button> · ${num(outLeg.distanceNm, 1)} nm · ${courseText(outLeg.trueCourse)} T</li>` : '',
+      inLeg ? `<li><button class="plan-link" data-leg="${inLeg.index - 1}">From ${esc(inLeg.from.id)}</button>, ${num(inLeg.distanceNm, 1)} nm, ${courseText(inLeg.trueCourse)} T</li>` : '',
+      outLeg ? `<li><button class="plan-link" data-leg="${outLeg.index - 1}">To ${esc(outLeg.to.id)}</button>, ${num(outLeg.distanceNm, 1)} nm, ${courseText(outLeg.trueCourse)} T</li>` : '',
     ].filter(Boolean).join('');
     return `<div class="plan-inspector-head">
         <div><span class="plan-eyebrow">Waypoint ${index + 1} of ${points.length}</span>
@@ -477,7 +478,7 @@ export async function mount(root, ctx) {
     const cross = components.crosswindKt === 0
       ? 'no crosswind'
       : `${Math.abs(components.crosswindKt)} kt ${components.crosswindKt > 0 ? 'right' : 'left'}`;
-    return `${head} · ${cross}`;
+    return `${head}, ${cross}`;
   }
 
   function weatherBody() {
@@ -501,17 +502,17 @@ export async function mount(root, ctx) {
         <td>${row.flightCategory
           ? tag(row.flightCategory, row.flightCategory === 'VFR' ? 'good' : row.flightCategory === 'MVFR' ? 'warn' : 'bad')
           : tag('unknown', 'warn')}</td>
-        <td class="num">${esc(Number.isFinite(row.courseDeg) ? `${String(Math.round(row.courseDeg)).padStart(3, '0')}° · ${componentText(row.components)}` : componentText(row.components))}</td>
+        <td class="num">${esc(Number.isFinite(row.courseDeg) ? `${String(Math.round(row.courseDeg)).padStart(3, '0')}°, ${componentText(row.components)}` : componentText(row.components))}</td>
       </tr>`).join('');
     const challenges = routeWeather.challenges.length
       ? `<ul class="small" style="margin:10px 0 0;padding-left:18px">${routeWeather.challenges.map(challenge => `<li>${esc(challenge.text)}</li>`).join('')}</ul>`
       : '<p class="help" style="margin-top:10px">No IFR, gust, crosswind or tailwind challenge was derived from these reports. That is not a go/no-go assessment.</p>';
     const fetched = routeWeather.fetchedAt ? `Fetched ${fmtDateTime(routeWeather.fetchedAt)}. ` : '';
     return `<div class="table-wrap" style="border:0"><table class="data" style="min-width:0">
-        <thead><tr><th>Station</th><th>Wind</th><th>Visibility</th><th>Ceiling</th><th>Category</th><th style="white-space:normal">Course · surface component</th></tr></thead>
+        <thead><tr><th>Station</th><th>Wind</th><th>Visibility</th><th>Ceiling</th><th>Category</th><th style="white-space:normal">Course, surface component</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
       <div style="padding:0 16px 16px">${challenges}
-        <p class="help" style="margin-top:10px">Real-world METAR from NOAA at the airports on this route. Surface wind only — this is not winds aloft and not simulator weather. ${esc(fetched)}Cached for 5 minutes.</p>
+        <p class="help" style="margin-top:10px">Real-world METAR from NOAA at the airports on this route. Surface wind only, not winds aloft and not the simulator's weather. ${esc(fetched)}Cached for 5 minutes.</p>
       </div>`;
   }
 
@@ -575,7 +576,7 @@ export async function mount(root, ctx) {
       : '';
     const body = rows.map(row => `<tr>
         <td>${esc(row.from)} → ${esc(row.to)}</td>
-        <td>${row.station ? `${esc(row.station)} · ${num(row.stationDistanceNm)} nm` : '—'}</td>
+        <td>${row.station ? `${esc(row.station)}, ${num(row.stationDistanceNm)} nm` : '—'}</td>
         <td class="num">${row.ft == null ? '—' : `${num(row.ft)} ft`}</td>
         <td style="white-space:nowrap">${row.speedKt == null ? '—' : row.variable ? 'light &amp; variable' : `${String(row.dirDeg).padStart(3, '0')}° ${row.speedKt} kt`}</td>
         <td class="num">${row.tempC == null ? '—' : `${row.tempC > 0 ? '+' : ''}${row.tempC} °C`}</td>
@@ -689,7 +690,7 @@ export async function mount(root, ctx) {
     const profile = routeProfile(validateRoute(points).points, { cruiseKts, cruiseAlt });
     if (!profile) return '<p class="muted small" style="padding:0 16px 16px">Add a destination to draw the profile.</p>';
     return `<div class="profile-wrap">${profileSvg(profile)}</div>
-      <p class="help" style="padding:0 16px 14px">TOC ${num(profile.tocNm, 0)} nm · TOD ${num(profile.todNm, 0)} nm · cruise ${num(profile.cruiseAlt)} ft. Climb and descent are estimate gradients at the cruise speed above. Terrain is not drawn because no terrain source is bundled.</p>`;
+      <p class="help" style="padding:0 16px 14px">TOC ${num(profile.tocNm, 0)} nm, TOD ${num(profile.todNm, 0)} nm, cruise ${num(profile.cruiseAlt)} ft. Climb and descent are estimate gradients at the cruise speed above. Terrain is not drawn because no terrain source is bundled.</p>`;
   }
 
   /* ── import, save, export ────────────────────────────────────────── */
@@ -786,7 +787,7 @@ export async function mount(root, ctx) {
       // The normalised OFP carries the SID, STAR and planned runways, so the
       // Flight Deck card can show them without a second import there.
       if (ofp) saveOfp(localStorage, ofp, entered);
-      const procs = ofp ? [ofp.origin.sid ? `SID ${ofp.origin.sid}` : '', ofp.destination.star ? `STAR ${ofp.destination.star}` : ''].filter(Boolean).join(' · ') : '';
+      const procs = ofp ? [ofp.origin.sid ? `SID ${ofp.origin.sid}` : '', ofp.destination.star ? `STAR ${ofp.destination.star}` : ''].filter(Boolean).join(', ') : '';
       if (imported.length < 2) {
         // Detailed Navlog off: no fixes, but the plan still names the
         // procedures, so they are imported and the current route is kept.
@@ -889,7 +890,7 @@ export async function mount(root, ctx) {
             <span aria-hidden="true">${sidebarOpen ? '‹' : '☰'}</span><span class="plan-side-toggle-label">Plan</span>
           </button>
           <div class="plan-ident">
-            <span class="plan-eyebrow">${esc(dirty ? 'Flight plan · unsaved' : currentId ? 'Flight plan · saved' : 'Flight plan · new')}</span>
+            <span class="plan-eyebrow">${esc(dirty ? 'Flight plan, unsaved' : currentId ? 'Flight plan, saved' : 'Flight plan, new')}</span>
             <h1><span class="plan-ident-airport">${esc(dep)}</span><span class="plan-arrow">→</span><span class="plan-ident-airport">${esc(arr)}</span></h1>
             <div class="plan-name-line"><button class="plan-link" id="plan-name-edit" title="Rename this route">${esc(name)}</button></div>
           </div>
@@ -924,7 +925,7 @@ export async function mount(root, ctx) {
                   <label class="plan-field" style="flex:0 1 100px"><span>Cruise ft</span>
                     <input class="input" id="route-alt" type="number" min="1000" max="60000" step="1000" value="${cruiseAlt}"></label>
                 </div>
-                <label class="plan-field" style="margin-top:10px"><span>Add waypoint — airport, navaid, or latitude,longitude</span>
+                <label class="plan-field" style="margin-top:10px"><span>Add an airport, navaid or latitude,longitude</span>
                   <input class="input" id="route-add" placeholder="KSFO, SFO, or 37.62,-122.38" autocomplete="off" spellcheck="false"></label>
                 <div class="plan-btn-row">
                   <button class="plan-btn" id="import-simbrief">SimBrief</button>
@@ -941,7 +942,7 @@ export async function mount(root, ctx) {
                   ${points.map((point, index) => `<li class="plan-wp${selection && selection.kind === 'waypoint' && selection.index === index ? ' is-selected' : ''}" data-wp="${index}" role="option" aria-selected="${selection && selection.kind === 'waypoint' && selection.index === index}" tabindex="0">
                     <span class="plan-wp-index">${index + 1}</span>
                     <span class="plan-wp-main"><b>${esc(point.id)}</b><span>${esc(point.name || '')}</span></span>
-                    <span class="plan-wp-meta">${legs[index - 1] ? `${num(legs[index - 1].distanceNm, 0)} nm · ${courseText(legs[index - 1].trueCourse)}` : 'departure'}</span>
+                    <span class="plan-wp-meta">${legs[index - 1] ? `${num(legs[index - 1].distanceNm, 0)} nm, ${courseText(legs[index - 1].trueCourse)}` : 'departure'}</span>
                   </li>`).join('')}
                 </ol>
                 <div class="plan-legs">
@@ -950,7 +951,7 @@ export async function mount(root, ctx) {
                     ${legs.length ? legs.map(leg => `<li class="plan-leg${selection && selection.kind === 'leg' && selection.index === leg.index - 1 ? ' is-selected' : ''}" data-leg="${leg.index - 1}" role="option" aria-selected="${selection && selection.kind === 'leg' && selection.index === leg.index - 1}" tabindex="0">
                       <span class="plan-leg-n">${leg.index}</span>
                       <span class="plan-leg-main">${esc(leg.from.id)} → ${esc(leg.to.id)}</span>
-                      <span class="plan-leg-meta">${num(leg.distanceNm, 0)} nm · ${courseText(leg.trueCourse)} · ${minutesText(leg.eteMinutes)}</span>
+                      <span class="plan-leg-meta">${num(leg.distanceNm, 0)} nm, ${courseText(leg.trueCourse)}, ${minutesText(leg.eteMinutes)}</span>
                     </li>`).join('') : '<li class="plan-empty-row">Legs appear once there are two waypoints.</li>'}
                   </ol>
                 </div>
@@ -982,7 +983,7 @@ export async function mount(root, ctx) {
                 <div class="plan-panel-head"><h2>Saved routes</h2><span class="spacer"></span><span class="plan-count">${savedRoutes.length}</span></div>
                 ${savedRoutes.length ? `<div class="plan-saved-list">
                   ${savedRoutes.map(route => `<div class="plan-saved">
-                    <div class="plan-saved-main"><b>${esc(route.name)}</b><span>${route.points.length} waypoints · ${esc(fmtDate(route.updatedAt || route.createdAt))}${route.id === currentId ? ' · open' : ''}</span></div>
+                    <div class="plan-saved-main"><b>${esc(route.name)}</b><span>${route.points.length} waypoints, ${esc(fmtDate(route.updatedAt || route.createdAt))}${route.id === currentId ? ', open' : ''}</span></div>
                     <div class="plan-btn-row">
                       <button class="plan-btn" data-load="${esc(route.id)}">Load</button>
                       <button class="plan-btn" data-copy="${esc(route.id)}">Copy</button>
@@ -1101,7 +1102,7 @@ export async function mount(root, ctx) {
     if (addInput) {
       const cleanupSearch = wireSearch(addInput, {
         getItems: combinedItems,
-        renderItem: item => `<span class="route-id">${esc(item.id)}</span> ${esc(item.name || '')}<span class="sub">${esc(item.kind === 'nav' || item.type ? (item.type || 'navaid') : 'airport')}${item.elev ? ` · ${Math.round(item.elev)} ft` : ''}</span>`,
+        renderItem: item => `<span class="route-id">${esc(item.id)}</span> ${esc(item.name || '')}<span class="sub">${esc(item.kind === 'nav' || item.type ? (item.type || 'navaid') : 'airport')}${item.elev ? `, ${Math.round(item.elev)} ft` : ''}</span>`,
         onPick: item => addPoint({ ...item, kind: item.type ? 'nav' : 'apt', elev: Number(item.elev) || 0 }),
         emptyText: 'No airport or navaid matched. You can also type latitude,longitude.',
       });

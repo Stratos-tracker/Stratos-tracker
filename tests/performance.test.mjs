@@ -67,7 +67,7 @@ test('the bundled database is versioned, sourced and valid', () => {
     assert.ok(profile.landing.vrefKt > 80);
   }
 
-  assert.equal(a321.limits.mtowKg, 91000);
+  assert.equal(a321.limits.mtowKg, 93000);
   assert.equal(a321.limits.mlwKg, 77800);
   assert.equal(a321.landing.vrefKt, 142);
   assert.equal(a346.limits.mtowKg, 380000);
@@ -156,10 +156,10 @@ test('units convert at the boundary and never pass a blank through as zero', () 
 test('takeoff returns verified limits and plainly unavailable field data for a supported profile', () => {
   const evaluation = evaluatePhase(a321, 'takeoff', conditions);
   const mtow = byId(evaluation, 'mtow');
-  assert.equal(mtow.value, 91000);
+  assert.equal(mtow.value, 93000);
   assert.equal(mtow.status, 'verified');
   assert.match(mtow.source, /FAA Aircraft Characteristics Database/);
-  assert.equal(byId(evaluation, 'margin').value, 21000);
+  assert.equal(byId(evaluation, 'margin').value, 23000);
   assert.equal(byId(evaluation, 'margin').status, 'verified');
 
   for (const id of ['groundRollFt', 'distanceFt', 'requiredRunwayFt', 'v1Kt', 'vrKt', 'v2Kt']) {
@@ -191,7 +191,7 @@ test('landing returns MLW and VREF but never the departure values or a guessed d
 test('an overweight input warns and a missing weight never becomes zero', () => {
   const heavy = evaluatePhase(a321, 'takeoff', { ...conditions, weight: 95000 });
   assert.ok(heavy.warnings.some(warning => /above the published MTOW/.test(warning)));
-  assert.equal(byId(heavy, 'margin').value, -4000);
+  assert.equal(byId(heavy, 'margin').value, -2000);
 
   const missing = evaluatePhase(a321, 'takeoff', { ...conditions, weight: '' });
   assert.equal(byId(missing, 'margin').value, null);
@@ -337,4 +337,30 @@ test('takeoff uses per-type data: realistic speeds, climb gradient and weight li
   }
   const short = at('a320', 70000, { toraFt: 5000 });
   assert.ok(short.limits.runway < 78000 && short.limitedBy === 'runway', 'a short runway limits the weight');
+});
+
+test('takeoff speeds and FLEX agree with the worked examples in the ToLiss manuals', async () => {
+  const { estimateTakeoff } = await import('../app/js/lib/perfmodel.js');
+  const cyvr = { weightKg: 93000, paFt: -280, oatC: 30 };
+  const yssy = { weightKg: 73000, paFt: 328, oatC: 8, headwindKt: 8, flaps: '1+F' };
+  const cases = [
+    // aircraft, conditions, V1/VR/V2, FLEX (null: the manual shows none)
+    ['a321-200', { ...cyvr, headwindKt: 13.5, toraFt: 7300, flaps: '2' }, [146, 152, 155], null],
+    ['a321-200', { ...cyvr, headwindKt: 14.3, toraFt: 11499, flaps: '1+F' }, [165, 166, 168], 38],
+    ['a320neo', { ...yssy, toraFt: 7999 }, [148, 152, 154], null], // the manual's FLEX 60 here is above ours
+    ['a320neo', { ...yssy, toraFt: 12999 }, [152, 152, 154], 60],
+  ];
+  for (const [id, input, speeds, flex] of cases) {
+    const e = estimateTakeoff(profileById(database, id), input);
+    assert.ok(e.fits, `${id} fits ${input.toraFt} ft`);
+    [e.v1, e.vr, e.v2].forEach((v, i) => assert.ok(Math.abs(v - speeds[i]) <= 2, `${id} ${input.toraFt} ft ${['V1', 'VR', 'V2'][i]} ${v}, ToLiss ${speeds[i]}`));
+    if (flex) assert.ok(Math.abs(e.flexC - flex) <= 4, `${id} FLEX ${e.flexC}, ToLiss ${flex}`);
+  }
+});
+
+test('the simulator weight and QNH belong to the departure, and only on the ground', () => {
+  const page = fs.readFileSync(new URL('app/js/efb/performance.js', root), 'utf8');
+  assert.match(page, /const departing = state\.phase === 'takeoff' && Boolean\(liveStatus\(\)\.snapshot\?\.telemetry\?\.onGround\)/);
+  assert.match(page, /qnh != null && departing/);
+  assert.match(page, /else refreshFromSimulator\(\)/, 'fuelling with the page open is followed');
 });

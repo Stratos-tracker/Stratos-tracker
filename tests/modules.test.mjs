@@ -181,3 +181,14 @@ test('bridge runtime state cannot be committed again', () => {
   // a tracked file after a bridge run.
   assert.ok(!fs.existsSync(path.join(root, 'bridge_token.txt')), 'no stray pairing token in the repository');
 });
+
+test('the package carries every Python file the bridge imports', () => {
+  const read = file => fs.readFileSync(path.resolve(ROOT, '..', '..', file), 'utf8');
+  const config = read('electron-builder.config.cjs');
+  const seen = new Set(['stratos_bridge.py']);
+  for (const file of seen) {
+    assert.ok(config.includes(`{ from: '${file}', to: 'bridge/${file}' }`), `${file} is packaged for a PC that runs the bridge with its own Python`);
+    for (const [, name] of read(file).matchAll(/^\s*(?:from|import) ((?:stratos|bridge)_\w+)/gm)) seen.add(`${name}.py`);
+  }
+  assert.ok(seen.size > 3, 'the imports were read');
+});

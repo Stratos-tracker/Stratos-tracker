@@ -139,7 +139,7 @@ export function airportResultHtml(airport) {
     airport.elev != null ? `${Math.round(airport.elev)} ft` : null,
     airport.rw && airport.rw.length ? `RWY ${airport.rw.slice(0, 3).map(n => String(n).padStart(2, '0')).join('/')}` : null,
     airport.distanceNm != null ? `${Math.round(airport.distanceNm)} nm` : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
   return `<span class="route-id">${esc(airport.id)}</span> ${esc(airport.name)}<span class="sub">${esc(extra)}</span>`;
 }
 
@@ -150,7 +150,7 @@ export function flightRow(flight, extra = '') {
   return `<div class="list-item">
     <div class="main">
       <div class="title"><span class="route-id">${esc(flight.depAirport || '????')}</span><span class="route-arrow">→</span><span class="route-id">${esc(flight.arrAirport || '????')}</span></div>
-      <div class="sub">${esc(fmtDate(flight.startTime))} · ${esc(flight.aircraft || 'Unknown aircraft')} · ${hours}${flight.incomplete ? ' · incomplete' : ''}</div>
+      <div class="sub">${esc(fmtDate(flight.startTime))}, ${esc(flight.aircraft || 'Unknown aircraft')}, ${hours}${flight.incomplete ? ', incomplete' : ''}</div>
     </div>
     ${extra || `<span class="muted small nowrap">${flight.distanceNm ? `${Math.round(flight.distanceNm)} nm` : ''}</span>`}
   </div>`;

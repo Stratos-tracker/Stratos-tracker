@@ -5,9 +5,9 @@
  *
  *  1. Logo artwork. A profile may name one file under `images/airlines/`, and
  *     that file is bundled with the app rather than hotlinked. Every bundled
- *     mark came from Wikimedia Commons where the file is published as public
- *     domain; `images/airlines/ATTRIBUTION.md` records the source and licence
- *     of each one. The marks remain the trademarks of their airlines and are
+ *     mark but MEA's came from Wikimedia Commons where the file is published as
+ *     public domain; `images/airlines/ATTRIBUTION.md` records the source and
+ *     licence of each one, and why MEA's is different. The marks remain the trademarks of their airlines and are
  *     used only to identify the operator whose designator the flight plan
  *     filed. An airline without a bundled file is drawn as a typographic
  *     roundel instead — never as an imitation of a logo.
@@ -65,6 +65,7 @@ export const AIRLINES = Object.freeze([
   { icao: 'ETD', iata: 'EY', name: 'Etihad Airways', accent: '#e8bb4e', ink: '#7a5c12', deep: '#2b2103', logo: 'images/airlines/ETD.svg' },
   { icao: 'QTR', iata: 'QR', name: 'Qatar Airways', accent: '#d76a9f', ink: '#5c0632', deep: '#2b0416', logo: 'images/airlines/QTR.svg' },
   { icao: 'SVA', iata: 'SV', name: 'Saudia', accent: '#4ce08b', ink: '#006341', deep: '#04261a', logo: 'images/airlines/SVA.svg' },
+  { icao: 'MEA', iata: 'ME', name: 'Middle East Airlines', accent: '#4ce08b', ink: '#007b5e', deep: '#04261a', logo: 'images/airlines/MEA.svg' },
   { icao: 'SIA', iata: 'SQ', name: 'Singapore Airlines', accent: '#ffc247', ink: '#00266b', deep: '#33230a', logo: 'images/airlines/SIA.svg' },
   { icao: 'CPA', iata: 'CX', name: 'Cathay Pacific', accent: '#3dd6c0', ink: '#005d63', deep: '#032622', logo: 'images/airlines/CPA.svg' },
   { icao: 'JAL', iata: 'JL', name: 'Japan Airlines', accent: '#ff5c5c', ink: '#bf0000', deep: '#330404', logo: 'images/airlines/JAL.svg' },

@@ -1,17 +1,15 @@
-// Stratos application shell: the sidebar rail, the top bar and the UTC clock.
+// Stratos application shell: the side menu, and the slim bar that names the page.
 //
 // The chrome is deliberately thin and reports real state only. The bridge's
 // /health endpoint decides whether the simulator is live, so a disconnected
-// simulator can never be shown as connected. On the Flight Deck the page owns
-// the connection line and the search box (it knows about the traffic feed and
-// the airport database), so the shell moves those nodes into the bar instead of
-// duplicating them: one search, one status line, one place to look.
+// simulator can never be shown as connected.
 //
-// The rail is the page's own navigation, group-and-iconised here so every page
-// keeps one language. The Flight Deck opens as an icon rail; the choice to
-// expand it is remembered per browser, and the tooltips carry the names.
+// Every page has the same side menu. The Flight Deck writes its own markup (two
+// of its entries are map panels, and it has no bar); this file builds the menu
+// on the other pages from NAV. It opens as an icon rail; the choice to expand
+// it is remembered per browser.
 
-import { RESOURCE_MODES, detectResourceMode } from './lib/telemetry.js';
+import { initTheme, setTheme, currentTheme } from './ui.js';
 
 /** One consistent stroke set, so the sidebar reads as a single family. */
 const SVG = (body, fill) => `<svg viewBox="0 0 24 24" ${fill
@@ -28,43 +26,25 @@ const ICON = {
   home: SVG('<path d="M4 20v-7M10 20V5M16 20v-9M22 20H2"/>'),
   flight: SVG('<path d="M3 20.5h18"/><path d="m4.2 14.6 2.3 2.1 13.2-4.3c1.1-.4 1.6-1.6 1-2.5-.5-.7-1.4-1-2.2-.7l-3.9 1.3-6.1-5-2 .7 3.6 5.6-3.9 1.3-2-1.6-1.5.5z"/>'),
   discover: SVG('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
-  live: SVG('<path d="M3 12h3l2.5-6 3.5 12 3-8 2 2h4"/>'),
-  charts: SVG('<path d="M4 5h11v14H5a1 1 0 0 1-1-1z"/><path d="M15 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4"/><path d="M8 9h4M8 13h4"/>'),
   route: SVG('<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 0 8H9a4 4 0 0 0 0 4h8"/>'),
-  weather: SVG('<path d="M7 16h9a3.5 3.5 0 0 0 .4-6.97A5 5 0 0 0 7.2 10.2A3.4 3.4 0 0 0 7 16z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>'),
-  data: SVG('<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>'),
   logbook: SVG('<path d="M5 4h9a2 2 0 0 1 2 2v14H6a1 1 0 0 1-1-1z"/><path d="M16 6h3v14H6"/><path d="M8 8h4M8 12h4"/>'),
-  airports: SVG('<path d="M4 20h16"/><path d="M12 20V9"/><path d="M12 13l5-2.5v-2L12 10 7 8.5v2z"/><path d="M10 20V6a2 2 0 0 1 4 0v14"/>'),
-  stats: SVG('<path d="M4 19V5M4 19h16"/><rect x="7" y="11" width="3" height="5" rx="1"/><rect x="12.5" y="7" width="3" height="9" rx="1"/><rect x="18" y="13" width="0" height="0"/><path d="M18 16v-3"/>'),
-  progress: SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/>'),
-  checklist: SVG('<path d="M6 3h10a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2z"/><path d="M8 8l1.6 1.6L12 7M8 13l1.6 1.6L12 12M14 9h2M14 14h2"/>'),
-  phone: SVG('<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 5.5h2M10.5 18.5h3"/>'),
   user: SVG('<circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4.1 3.6-6.5 8-6.5s8 2.4 8 6.5"/>'),
-  // The EFB is a second product, not a sixth destination: it gets its own
-  // control in the bar so it is one press from every page without changing the
-  // five-tab navigation the tracker is built around.
-  efb: SVG('<rect x="3.5" y="4" width="17" height="13" rx="2"/><path d="M7.5 8h3.5M7.5 11.5h5.5M2.5 20h19"/>'),
+  day: SVG('<circle cx="12" cy="12" r="4"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'),
+  night: SVG('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'),
   // Rail links to the two other products: a tablet for the EFB, a crown for Pro.
   efbTablet: SVG('<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 7h6M9 10.5h6M9 14h3.5M11 18.5h2"/>'),
   pro: SVG('<path d="M4 8.5l4.2 3.6L12 6l3.8 6.1L20 8.5l-1.7 9.5H5.7z"/><path d="M6 21h12"/>'),
 };
 
-/** Sidebar icon for a destination, keyed by its id or its link. */
+/** Side menu icon for a destination, keyed by its id or its link. */
 function iconFor(item) {
-  if (item.id === 'bMap') return ICON.home;
-  if (item.id === 'bLive') return ICON.live;
-  if (item.id === 'bCh') return ICON.charts;
-  if (item.id === 'bRoute') return ICON.route;
-  if (item.id === 'bWx') return ICON.weather;
-  if (item.id === 'bData') return ICON.data;
   const href = item.getAttribute('href') || '';
+  if (item.id === 'bMap' || href === 'index.html') return ICON.home;
+  if (item.id === 'bRoute' || href.includes('#plan')) return ICON.route;
   if (href.includes('#/briefing')) return ICON.flight;
   if (href.startsWith('discover')) return ICON.discover;
   if (href.startsWith('logbook')) return ICON.logbook;
-  if (href.includes('#airports')) return ICON.airports;
-  if (href.includes('#career')) return ICON.stats;
-  if (href.includes('#settings')) return ICON.settings;
-  return ICON.progress;
+  return ICON.settings;
 }
 
 const PAGE_TITLE = {
@@ -72,33 +52,47 @@ const PAGE_TITLE = {
   discover: 'Explore',
   logbook: 'Logbook',
   weather: 'Weather',
-  live: 'Live Tracking',
   stats: 'Profile',
 };
 
 /**
- * The five destinations. Every page shows the same five, in the same order:
- * the sidebar rail on the Flight Deck, the bar on the pages that have no rail.
+ * The destinations, in the order the Flight Deck's own menu lists them.
  * Anything that used to have its own tab lives one step inside Flight Deck
  * (the map's tools) or Explore (weather, airports, charts, statistics).
  */
 const NAV = [
-  { href: 'index.html', label: 'Flight Deck', page: 'home' },
-  { href: 'index.html#plan', label: 'Flight Planning', page: 'plan' },
-  { href: 'logbook.html', label: 'Logbook', page: 'logbook' },
-  { href: 'discover.html', label: 'Explore', page: 'explore' },
-  { href: 'pilot.html#settings', label: 'Profile', page: 'profile' },
+  { href: 'index.html', label: 'Flight Deck', page: 'home', group: 'Fly' },
+  { href: 'efb.html#/briefing', label: 'Flight', page: 'flight', group: 'Fly' },
+  { href: 'index.html#plan', label: 'Flight Planning', page: 'plan', group: 'Fly' },
+  { href: 'logbook.html', label: 'Logbook', page: 'logbook', group: 'Fly' },
+  { href: 'discover.html', label: 'Explore', page: 'explore', group: 'Explore' },
 ];
+const PROFILE = { href: 'pilot.html#settings', label: 'Profile', page: 'profile', group: 'Account' };
 
-/** Which of the five a page belongs to, for the bar's current-page marker. */
+/** Which destination a page belongs to, for the menu's current-page marker. */
 function navPage(page) {
-  if (page === 'discover') return 'explore';
-  if (page === 'logbook') return 'logbook';
+  if (page === 'discover' || page === 'weather' || page === 'live') return 'explore';
   if (page === 'stats' || page === 'checklists') return 'profile';
   return page;
 }
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+/** The side menu for a page that has none of its own. */
+function buildRail(shell) {
+  const tab = item => {
+    const here = item.page === navPage(S.page);
+    return `<a class="tab${here ? ' act' : ''}" href="${item.href}" data-group="${item.group}" data-label="${item.label}"${here ? ' aria-current="page"' : ''}><b></b><span>${item.label}</span></a>`;
+  };
+  const rail = document.createElement('nav');
+  rail.id = 'tabs';
+  rail.setAttribute('aria-label', 'Sections');
+  rail.innerHTML = `${NAV.map(tab).join('')}
+    <a class="rail-product" href="efb.html" aria-label="Open Stratos EFB"><b></b><span><i>Stratos </i>EFB<small>Briefing and charts</small></span></a>
+    <a class="rail-product rail-pro" href="pro.html" aria-label="Get Stratos Pro"><b></b><span><i>Stratos </i>Pro<small>From $4.99/month</small></span></a>
+    <button class="tab rail-toggle" data-rail-toggle type="button"><b></b><span>Collapse</span></button>
+    ${tab(PROFILE)}`;
+  shell.prepend(rail);
+  return rail;
+}
 
 const S = {
   root: null,
@@ -106,8 +100,6 @@ const S = {
   health: null,
   timer: null,
   clock: null,
-  live: null,
-  pageStatus: null,
   utc: true,
 };
 
@@ -117,91 +109,33 @@ function esc(value) {
   ));
 }
 
-function readMode() {
-  try {
-    const saved = localStorage.getItem('stratos.resourceMode');
-    if (saved && RESOURCE_MODES[saved]) return saved;
-  } catch (_) { /* private mode */ }
-  try { return detectResourceMode(); } catch (_) { return 'normal'; }
-}
-
 /** Simulator state from the bridge, never from optimism. */
 function simulatorState() {
   const health = S.health;
-  if (!health) return { cls: 'is-off', text: 'Simulator offline', title: 'No bridge answered on this address' };
+  if (!health) return { state: 'off', text: 'Simulator offline', title: 'Stratos is not running on this PC, or this is not the PC' };
   const sim = health.simulator || {};
-  if (sim.connected) {
-    return { cls: 'is-live', text: sim.source ? `Live from ${sim.source}` : 'Simulator live', title: `Receiving telemetry${sim.source ? ` from ${sim.source}` : ''}` };
-  }
-  return {
-    cls: 'is-wait',
-    text: 'Waiting for simulator',
-    title: sim.source ? `Bridge ${health.version || ''} sees ${sim.source} but no telemetry yet` : 'Bridge ready, no telemetry yet',
-  };
+  if (sim.connected) return { state: 'live', text: sim.source ? `Live from ${sim.source}` : 'Simulator live', title: 'Receiving your flight' };
+  return { state: 'wait', text: 'Waiting for simulator', title: 'Stratos is running. Start your simulator to connect' };
 }
 
-function liveState() {
-  const health = S.health;
-  const live = S.live === true || (health && health.simulator && health.simulator.connected);
-  return live
-    ? { cls: 'is-live', text: 'Live tracking', title: 'Live position data is arriving' }
-    : { cls: 'is-off', text: 'No live data', title: 'Open Stratos from the bridge or start the simulator for live tracking' };
-}
-
-/**
- * Paint the status: the pills on pages that show them, and the line under the
- * brand either way. The page's own status node wins when it has one — the map
- * knows about the traffic feed, which /health cannot see.
- */
 function renderStatus() {
-  const sim = S.root?.querySelector('[data-status="sim"]');
-  const live = S.root?.querySelector('[data-status="live"]');
-  const state = simulatorState();
-  const liveS = liveState();
-  if (sim) {
-    sim.className = `status ${state.cls}`;
-    sim.title = state.title;
-    sim.innerHTML = `<i></i><span>${esc(state.text)}</span>`;
-  }
-  if (live) {
-    live.className = `status ${liveS.cls}`;
-    live.title = liveS.title;
-    live.innerHTML = `<i></i><span>${esc(liveS.text)}</span>`;
-  }
-  const brand = S.root?.querySelector('[data-brand-state]');
-  if (!brand) return;
-  brand.title = `${state.title}. ${liveS.title}`;
-  brand.dataset.state = state.cls.replace(/^is-/, '');
-  const page = S.pageStatus;
-  if (!page) {
-    brand.textContent = state.text;
-    return;
-  }
-  // The page writes its own text every frame; only fill an empty line so the
-  // bar never shows a blank state before the first frame lands.
-  if (!page.textContent.trim()) page.textContent = state.text;
+  const el = S.root?.querySelector('[data-status]');
+  if (!el) return;
+  const { state, text, title } = simulatorState();
+  el.dataset.state = state;
+  el.title = title;
+  el.querySelector('span').textContent = text;
 }
 
-/** HHMMZ over the date, in UTC or in the pilot's own zone. Text only. */
-function stamp(utc) {
-  const d = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  const hh = utc ? d.getUTCHours() : d.getHours();
-  const mm = utc ? d.getUTCMinutes() : d.getMinutes();
-  const day = utc ? d.getUTCDate() : d.getDate();
-  const mon = MONTHS[(utc ? d.getUTCMonth() : d.getMonth())] || '';
-  return { time: `${pad(hh)}${pad(mm)}${utc ? 'Z' : ''}`, date: `${day} ${mon}` };
-}
-
+/** The time in UTC, or in the pilot's own zone after a click. */
 function paintClock() {
   const el = S.root?.querySelector('[data-clock]');
   if (!el) return;
-  const now = stamp(S.utc);
-  const time = el.querySelector('b');
-  const date = el.querySelector('small');
-  if (time && time.textContent !== now.time) time.textContent = now.time;
-  if (date && date.textContent !== now.date) date.textContent = now.date;
-  el.title = S.utc ? 'UTC — click for local time' : 'Local time — click for UTC';
+  const now = new Date();
+  const time = [S.utc ? now.getUTCHours() : now.getHours(), S.utc ? now.getUTCMinutes() : now.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+  const html = `<b>${time}</b> ${S.utc ? 'UTC' : 'local'}`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  el.title = S.utc ? 'Show local time' : 'Show UTC';
 }
 
 /** The support page is the project's own link; nothing is sold from the app. */
@@ -346,94 +280,38 @@ function accountButton() {
   try { signedIn = Boolean(localStorage.getItem('stratos.account.token')); } catch (_) { /* private mode */ }
   const href = signedIn ? 'account.html' : 'login.html';
   const label = signedIn ? 'My Stratos account' : 'Sign in to Stratos';
-  return `<a class="tb-btn" href="${href}" title="${label}" aria-label="${label}">${ICON.user}</a>`;
+  return `<a class="tb-btn tb-account" href="${href}" title="${label}" aria-label="${label}">${ICON.user}</a>`;
 }
 
-function buildBar(bar, { theme = false, rail = false, search = null, status = null } = {}) {
-  const mode = readMode();
-  const title = bar.dataset.title || PAGE_TITLE[S.page] || 'Stratos';
-  const context = bar.dataset.context || '';
+function buildBar(bar) {
+  // The logbook and the weather page have no heading of their own.
+  const tag = S.page === 'logbook' || S.page === 'weather' ? 'h1' : 'b';
   bar.innerHTML = `
-    <a class="tb-brand" href="index.html" title="Stratos home">
-      <span class="tb-mark" aria-hidden="true"></span>
-      <span class="tb-name">STRATOS<small class="tb-state" data-brand-state>${status ? '' : esc(context ? `${title} · ${context}` : title)}</small></span>
-    </a>
-    <div class="tb-search" data-search-slot></div>
-    ${rail ? "" : `<nav class="tb-nav" aria-label="Sections">
-      ${NAV.map(item => `<a href="${item.href}" data-page="${item.page}">${esc(item.label)}</a>`).join('')}
-    </nav>`}
-    <span class="tb-gap"></span>
-    ${status ? '' : `<div class="tb-status" data-status-host>
-      <div class="status is-off" data-status="sim" title="Simulator status"><i></i><span>No connection</span></div>
-      <div class="status is-off" data-status="live" title="Live tracking status"><i></i><span>No live data</span></div>
-    </div>`}
-    <a class="tb-btn tb-efb" href="efb.html" title="Stratos EFB — electronic flight bag" aria-label="Open Stratos EFB">${ICON.efb}<span>EFB</span></a>
-    ${supportUrl() ? `<button class="tb-support" data-support type="button" title="Stratos is free — support it if you like it">
-      <span>Free app</span><b>${ICON.heart}Support Stratos</b>
-    </button>` : ''}
-    <button class="tb-clock" data-clock type="button" title="UTC">
-      <b>--:--Z</b><small>--</small>
-    </button>
-    <div class="tb-actions">
-      ${theme ? '<button class="tb-btn" id="shell-theme" type="button">Night mode</button>' : ''}
-      <label class="tb-perf-wrap" title="Resource profile: ${esc((RESOURCE_MODES[mode] || {}).description || '')}">
-        <select class="tb-perf" aria-label="Resource profile">
-          ${Object.values(RESOURCE_MODES).map(profile => `<option value="${esc(profile.key)}"${profile.key === mode ? ' selected' : ''}>${esc(profile.name)}</option>`).join('')}
-        </select>
-      </label>
-      <a class="tb-btn" href="pilot.html#settings?panel=phone" title="Connect a phone" aria-label="Connect a phone">${ICON.phone}</a>
+    <${tag} class="tb-title">${esc(PAGE_TITLE[S.page] || 'Stratos')}</${tag}>
+    <div class="tb-right">
+      <span class="tb-conn" data-status data-state="off"><i aria-hidden="true"></i><span>Simulator offline</span></span>
+      <button class="tb-btn tb-clock" data-clock type="button"></button>
+      ${supportUrl() ? `<button class="tb-btn" data-support type="button">${ICON.heart}Support Stratos</button>` : ''}
+      <button class="tb-btn" data-theme-toggle type="button"></button>
       ${accountButton()}
-      <a class="tb-btn" href="pilot.html#settings" title="Settings" aria-label="Settings">${ICON.settings}</a>
     </div>`;
 
-  // Only the rail pages have room to centre the search on the bar itself;
-  // the others carry a nav next to the brand and keep the flex layout.
-  bar.classList.toggle('tb--rail', Boolean(rail));
-
-  // The Flight Deck's own search box and connection line move into the bar, so
-  // there is one of each and their listeners come along with the nodes.
-  const slot = bar.querySelector('[data-search-slot]');
-  if (slot && search) slot.appendChild(search);
-  const state = bar.querySelector('[data-brand-state]');
-  if (state && status) state.appendChild(status);
-
-  bar.querySelectorAll('.tb-nav a').forEach(link => {
-    if (link.dataset.page === navPage(S.page)) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  });
+  const theme = bar.querySelector('[data-theme-toggle]');
+  const syncTheme = () => {
+    const next = currentTheme() === 'day' ? 'night' : 'day';
+    theme.innerHTML = ICON[next];
+    theme.title = `${next === 'day' ? 'Day' : 'Night'} colours`;
+    theme.setAttribute('aria-label', theme.title);
+  };
+  theme.addEventListener('click', () => { setTheme(currentTheme() === 'day' ? 'night' : 'day'); syncTheme(); });
+  syncTheme();
 
   bar.querySelector('[data-support]')?.addEventListener('click', openSupport);
-  bar.querySelector('[data-clock]')?.addEventListener('click', () => {
+  bar.querySelector('[data-clock]').addEventListener('click', () => {
     S.utc = !S.utc;
     try { localStorage.setItem('stratos.clock', S.utc ? 'utc' : 'local'); } catch (_) { /* private mode */ }
     paintClock();
   });
-
-  bar.querySelector('.tb-perf')?.addEventListener('change', async event => {
-    const next = event.target.value;
-    if (!RESOURCE_MODES[next]) return;
-    try { localStorage.setItem('stratos.resourceMode', next); } catch (_) { /* private mode */ }
-    try {
-      const store = await import('./lib/store.js');
-      await store.setSetting('resourceMode', next);
-    } catch (_) { /* storage unavailable, the preference still applies next load */ }
-    try { window.StratosPilot?.setResourceMode?.(next); } catch (_) { /* not the pilot page */ }
-    bar.querySelector('.tb-perf-wrap').title = `Resource profile: ${RESOURCE_MODES[next].description || ''}`;
-    // The map page reads its profile once at start-up; tell the user when the
-    // change takes effect there instead of silently doing nothing.
-    if (S.page === 'home' && !window.StratosPilot) {
-      const host = bar.querySelector('[data-status-host]') || bar.querySelector('.tb-actions');
-      if (host) {
-        const note = bar.querySelector('[data-perf-note]') || document.createElement('span');
-        note.dataset.perfNote = '1';
-        note.className = 'status is-wait';
-        note.textContent = `${RESOURCE_MODES[next].name} applies on reload`;
-        host.appendChild(note);
-        setTimeout(() => note.remove(), 4000);
-      }
-    }
-  });
-  paintClock();
   renderStatus();
 }
 
@@ -449,33 +327,20 @@ async function pollHealth() {
 }
 
 /**
- * Mount the shared chrome. Pages provide an empty `<header id="appbar">` and
- * may mark the nodes the shell should adopt: `[data-shell-search]` moves into
- * the centred search slot and `[data-shell-status]` becomes the line under the
- * brand. The shell owns neither of them, so the page keeps writing to them.
+ * Mount the shared chrome. A page provides an empty `<header id="appbar">` and
+ * `class="app-shell"` on its body; the Flight Deck has neither and brings its
+ * own menu.
  */
-export function mountShell({ page = 'home', theme = false } = {}) {
+export function mountShell({ page = 'home' } = {}) {
   S.page = page;
-  S.root = document.querySelector('.app-shell') || document.body;
-
+  const shell = S.root = document.querySelector('.app-shell') || document.body;
   const bar = document.getElementById('appbar');
-  const search = document.querySelector('[data-shell-search]');
-  const status = document.querySelector('[data-shell-status]');
-  S.pageStatus = status;
-  if (bar) buildBar(bar, { theme, rail: Boolean(S.root.querySelector('#tabs')), search, status });
-
-  const shell = S.root;
-  const rail = shell.querySelector('#tabs');
-  if (rail) decorateRail(rail);
-
-  // Pages that use the shared theme switch keep it available from the bar.
-  if (theme && bar) {
-    import('./ui.js').then(({ initTheme, bindThemeToggle }) => {
-      initTheme();
-      const button = bar.querySelector('#shell-theme');
-      if (button) bindThemeToggle(button);
-    }).catch(() => { /* theme stays as the page set it */ });
+  if (bar) {
+    initTheme();
+    buildBar(bar);
   }
+  const rail = shell.querySelector('#tabs') || buildRail(shell);
+  decorateRail(rail);
 
   let railTips = null;
   if (shell.classList.contains('app-shell')) {
@@ -494,7 +359,7 @@ export function mountShell({ page = 'home', theme = false } = {}) {
       tips?.hide();
       // Expanded rows show their own label, so the native title is their tip;
       // icon rows use the focus-aware tooltip instead of a duplicate title.
-      for (const item of rail ? rail.querySelectorAll('.tab') : []) {
+      for (const item of rail.querySelectorAll('.tab')) {
         if (collapsed) item.removeAttribute('title');
         else if (item.dataset.label) item.setAttribute('title', item.dataset.label);
       }
@@ -523,14 +388,16 @@ export function mountShell({ page = 'home', theme = false } = {}) {
     if (localStorage.getItem('stratos.clock') === 'local') S.utc = false;
   } catch (_) { /* private mode */ }
 
-  pollHealth();
   if (S.timer) clearInterval(S.timer);
-  S.timer = setInterval(() => { if (!document.hidden) pollHealth(); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollHealth(); });
-  // A minute-resolution clock: the timer only writes when the text changes.
   if (S.clock) clearInterval(S.clock);
-  S.clock = setInterval(paintClock, 1000);
-  paintClock();
+  if (bar) {
+    pollHealth();
+    S.timer = setInterval(() => { if (!document.hidden) pollHealth(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pollHealth(); });
+    // A minute-resolution clock: the timer only writes when the text changes.
+    S.clock = setInterval(paintClock, 1000);
+    paintClock();
+  }
 
   // Check the published release manifest and watch for a waiting service
   // worker once per page. Both are background work: neither delays the first
@@ -540,10 +407,6 @@ export function mountShell({ page = 'home', theme = false } = {}) {
     .catch(() => { /* the Settings update centre still works on demand */ });
 
   window.StratosShell = {
-    refresh: () => pollHealth(),
-    setLive: value => { S.live = Boolean(value); renderStatus(); },
-    health: () => S.health,
-    clock: () => stamp(S.utc),
     destroy: () => {
       if (S.timer) clearInterval(S.timer);
       if (S.clock) clearInterval(S.clock);

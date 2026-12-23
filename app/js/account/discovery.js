@@ -148,8 +148,8 @@ function chip() {
   element.style.cssText = [
     'position:fixed', 'left:50%', 'bottom:18px', 'transform:translateX(-50%)',
     'z-index:99999', 'max-width:calc(100vw - 32px)', 'padding:8px 13px',
-    'border:1px solid #33444f', 'border-radius:8px',
-    'background:#131d27', 'color:#eef2f5', 'font:600 12px/1.3 system-ui,sans-serif',
+    'border:1px solid var(--edge,#34393f)', 'border-radius:10px',
+    'background:var(--ui,#17191c)', 'color:var(--txt,#f1f2f3)', 'font:600 12px/1.3 Inter,system-ui,sans-serif',
     'box-shadow:0 8px 24px rgba(0,0,0,.35)', 'text-align:center', 'pointer-events:none',
   ].join(';');
   document.body.appendChild(element);
@@ -158,7 +158,7 @@ function chip() {
 
 const STATUS_TEXT = {
   searching: 'Searching for your PC…',
-  connecting: 'Found your PC — opening the live map…',
+  connecting: 'Found your PC. Opening the live map…',
   'not-found': '',
   choose: 'Choose the PC to connect',
 };
@@ -182,8 +182,8 @@ function chooser(bridges, open) {
   card.style.cssText = [
     'position:fixed', 'left:50%', 'bottom:60px', 'transform:translateX(-50%)',
     'z-index:99999', 'width:min(360px,calc(100vw - 32px))', 'padding:14px',
-    'border:1px solid #33444f', 'border-radius:8px',
-    'background:#131d27', 'color:#eef2f5', 'font:14px/1.4 system-ui,sans-serif',
+    'border:1px solid var(--edge,#34393f)', 'border-radius:10px',
+    'background:var(--ui,#17191c)', 'color:var(--txt,#f1f2f3)', 'font:14px/1.4 Inter,system-ui,sans-serif',
     'box-shadow:0 12px 36px rgba(0,0,0,.45)',
   ].join(';');
   const title = document.createElement('b');
@@ -195,10 +195,10 @@ function chooser(bridges, open) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn btn--primary btn--wide';
-    button.style.cssText = 'display:block;width:100%;margin:6px 0;padding:9px 11px;text-align:left;border-radius:6px;border:1px solid #33444f;background:#1b2833;color:#eef2f5;font:600 13px system-ui,sans-serif;cursor:pointer';
+    button.style.cssText = 'display:block;width:100%;margin:6px 0;padding:9px 11px;text-align:left;border-radius:6px;border:1px solid var(--edge,#34393f);background:var(--ui2,#24272b);color:inherit;font:600 14px Inter,system-ui,sans-serif;cursor:pointer';
     const name = String(bridge.name || `Stratos PC ${index + 1}`).slice(0, 60);
     const simulator = String(bridge.simulator || '').slice(0, 40);
-    button.textContent = simulator ? `${name} · ${simulator}` : name;
+    button.textContent = simulator ? `${name}, ${simulator}` : name;
     button.addEventListener('click', () => open(bridge));
     card.appendChild(button);
   });

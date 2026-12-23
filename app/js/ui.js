@@ -33,7 +33,7 @@ export function fmtTime(ms) {
 
 export function fmtDateTime(ms) {
   if (!ms) return '—';
-  return `${fmtDate(ms)} · ${fmtTime(ms)}`;
+  return `${fmtDate(ms)}, ${fmtTime(ms)}`;
 }
 
 export function relTime(ms) {
@@ -61,38 +61,24 @@ export function durationText(seconds) {
 
 export { formatHours };
 
+const THEMES = ['night', 'day', 'contrast'];
+
 export function setTheme(theme) {
-  const value = theme === 'day' ? 'day' : 'night';
+  const value = THEMES.includes(theme) ? theme : 'night';
   document.documentElement.dataset.theme = value;
   try { localStorage.setItem('dl.theme', value); } catch (_) {}
 }
 
 export function currentTheme() {
-  return document.documentElement.dataset.theme === 'day' ? 'day' : 'night';
+  const theme = document.documentElement.dataset.theme;
+  return THEMES.includes(theme) ? theme : 'night';
 }
 
 export function initTheme() {
   let theme = 'night';
-  try {
-    const stored = localStorage.getItem('dl.theme');
-    if (stored === 'day' || stored === 'night' || stored === 'contrast') theme = stored === 'contrast' ? 'night' : stored;
-  } catch (_) {}
+  try { theme = localStorage.getItem('dl.theme'); } catch (_) {}
   setTheme(theme);
-  return theme;
-}
-
-export function bindThemeToggle(button) {
-  if (!button) return;
-  const sync = () => {
-    const next = currentTheme() === 'night' ? 'day' : 'night';
-    button.textContent = next === 'day' ? 'Day mode' : 'Night mode';
-    button.setAttribute('aria-label', `Switch to ${next} theme`);
-  };
-  sync();
-  button.addEventListener('click', () => {
-    setTheme(currentTheme() === 'night' ? 'day' : 'night');
-    sync();
-  });
+  return currentTheme();
 }
 
 let toastTimer = null;

@@ -44,8 +44,8 @@ export async function mount(root, ctx) {
       <div class="grid grid-4">
         ${statTile('Landings analysed', num(summary.count), `${summary.skipped.noRecord} flights without landing data`)}
         ${statTile('Average', summary.averageFpm != null ? `${summary.averageFpm} fpm` : '—', 'Across all aircraft classes')}
-        ${statTile('Best', summary.best ? `${summary.best.vsFpm} fpm` : '—', summary.best ? `${esc(summary.best.aircraft)} · ${esc(fmtDate(summary.best.at))}` : 'No data', 'good')}
-        ${statTile('Most recent', summary.landings[0] ? `${summary.landings[0].vsFpm} fpm` : '—', summary.landings[0] ? `${esc(summary.landings[0].airport || summary.landings[0].departure || 'Unknown airport')} · ${esc(fmtDate(summary.landings[0].at))}` : 'No data')}
+        ${statTile('Best', summary.best ? `${summary.best.vsFpm} fpm` : '—', summary.best ? `${esc(summary.best.aircraft)}, ${esc(fmtDate(summary.best.at))}` : 'No data', 'good')}
+        ${statTile('Most recent', summary.landings[0] ? `${summary.landings[0].vsFpm} fpm` : '—', summary.landings[0] ? `${esc(summary.landings[0].airport || summary.landings[0].departure || 'Unknown airport')}, ${esc(fmtDate(summary.landings[0].at))}` : 'No data')}
       </div>
 
       ${editing ? thresholdEditor(ctx.thresholds) : ''}

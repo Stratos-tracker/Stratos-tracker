@@ -148,17 +148,17 @@ function cardHtml(reco, index) {
     </div>
     <div class="route-track">${stops}</div>
     <div class="route-metrics">
-      <div><b>${esc(hoursText(reco.hours))}</b><span>estimated</span></div>
-      <div><b>${esc(nmText(reco.nm))}</b><span>distance</span></div>
-      <div><b>${esc(reco.aircraft.label)}</b><span>aircraft</span></div>
-      <div><b>${esc(difficultyText(reco.difficulty))}</b><span>difficulty</span></div>
+      <div><b>${esc(hoursText(reco.hours))}</b><span>Estimated time</span></div>
+      <div><b>${esc(nmText(reco.nm))}</b><span>Distance</span></div>
+      <div><b>${esc(reco.aircraft.label)}</b><span>Aircraft</span></div>
+      <div><b>${esc(difficultyText(reco.difficulty))}</b><span>Difficulty</span></div>
     </div>
     <p class="route-why">${esc(reco.explanation)}</p>
     ${highlights ? `<div class="route-highlights">${highlights}</div>` : ''}
     <div class="route-actions">
-      <button class="btn" type="button" data-act="view" data-index="${index}">View Route</button>
-      <button class="btn" type="button" data-act="fly" data-index="${index}">Fly This Route</button>
-      <button class="btn" type="button" data-act="save" data-index="${index}">Save Route</button>
+      <button class="btn" type="button" data-act="view" data-index="${index}">View route</button>
+      <button class="btn" type="button" data-act="fly" data-index="${index}">Fly this route</button>
+      <button class="btn" type="button" data-act="save" data-index="${index}">Save route</button>
     </div>
   </article>`;
 }
@@ -187,7 +187,7 @@ function renderResults() {
   host.innerHTML = `
     ${limitations}
     <div class="result-head">
-      <h2>${esc(category.label)} · ${esc(band.label)}</h2>
+      <h2>${esc(category.label)}, ${esc(band.label)}</h2>
       <span class="hint">Estimates assume ${esc(result.aircraft.note)}, no wind, and include ground time.</span>
       <span class="spacer"></span>
       <button class="btn ghost" type="button" id="again">Show me different ideas</button>
@@ -211,9 +211,9 @@ function updateMapMeta() {
   if (!reco) { meta.innerHTML = ''; return; }
   meta.innerHTML = `
     <b>${esc(reco.name)}</b>
-    <span>${esc(routeLabel(reco))} · ${esc(nmText(reco.nm))} · ${esc(hoursText(reco.hours))} · ${esc(stopsText(reco.stops))}</span>
-    <span>Estimated values; tiles © Esri, HERE, Garmin · © OpenStreetMap contributors.</span>
-    <span class="legend"><span><i></i>Route line</span><span><i style="background:#f6c453"></i>Airports</span></span>`;
+    <span>${esc(routeLabel(reco))}, ${esc(nmText(reco.nm))}, ${esc(hoursText(reco.hours))}, ${esc(stopsText(reco.stops))}</span>
+    <span>Times are estimates. Map © Esri, HERE, Garmin, OpenStreetMap contributors.</span>
+    <span class="legend"><span><i style="background:#34d399"></i>Departure</span><span><i style="background:#f17b89"></i>Destination</span></span>`;
 }
 
 function initMap() {
@@ -384,7 +384,7 @@ function bindControls() {
 }
 
 async function boot() {
-  mountShell({ page: 'discover', theme: true });
+  mountShell({ page: 'discover' });
   readPrefs();
   renderCategories();
   renderDurations();
@@ -401,8 +401,8 @@ async function boot() {
   const note = document.getElementById('db-note');
   if (note) {
     note.textContent = state.airports.length
-      ? `${directoryLabel()} · ${state.airports.length.toLocaleString()} airports`
-      : 'Airport database unavailable — connect the Stratos bridge for the worldwide list.';
+      ? `${state.airports.length.toLocaleString()} airports from ${directoryLabel()}`
+      : 'The airport database did not load. Open Stratos on your PC for the worldwide list.';
   }
 }
 

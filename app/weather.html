@@ -5,256 +5,126 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0c141c">
+<meta name="theme-color" content="#101113">
 <title>Stratos — Weather Center</title>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
+<link rel="stylesheet" href="stratos-ui.css">
 <style>
-:root {
-  box-sizing: border-box;
-  padding-top: env(safe-area-inset-top,0px);
-  padding-bottom: env(safe-area-inset-bottom,0px);
-}
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 *, *::before, *::after { box-sizing: inherit; }
-html, body {
-  margin: 0; height: 100%; background: var(--bg); color: var(--txt);
-  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  overscroll-behavior: none;
-}
-a { color: var(--acc); text-decoration: none; }
-a:hover { text-decoration: underline; }
-
-/* ── Layout ──────────────────────────────────────────────────────── */
+html, body { margin: 0; height: 100%; font: 14.5px/1.45 var(--face); overscroll-behavior: none; }
 #app { display: flex; flex-direction: column; min-height: 100dvh; }
+#search-wrap, #recent-strip, #main { width: 100%; max-width: var(--page); padding-inline: var(--gut); }
+#main { flex: 1; padding-block: 18px 32px; }
 
-/* ── Topbar ──────────────────────────────────────────────────────── */
-#topbar {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 14px 10px;
-  padding-top: calc(10px + env(safe-area-inset-top,0px));
-  background: var(--ui); border-bottom: 1px solid var(--ui2);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  position: sticky; top: 0; z-index: 10;
-}
-#topbar a.home {
-  font-size: 20px; font-weight: 800; letter-spacing: .03em;
-  color: var(--txt); text-decoration: none; white-space: nowrap;
-}
-#topbar a.home span { color: var(--acc); }
-#topbar h1 {
-  font-size: 13px; font-weight: 600; color: var(--mut);
-  margin: 0; letter-spacing: .04em; text-transform: uppercase;
-  border-left: 1px solid var(--ui2); padding-left: 10px;
-}
-.spacer { flex: 1; }
+/* ── Look up one airport ── */
+#search-wrap { display: flex; gap: 8px; padding-block: 4px 0; }
+#icao-input { flex: 0 1 360px; min-width: 0; min-height: 44px; font-size: 16px; }
+#search-wrap .s-btn { min-height: 44px; }
+#recent-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
+#recent-strip:empty { display: none; }
+.rec-chip { padding: 0 12px; min-height: 34px; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.rec-chip:hover { background: var(--ui2); }
 
-/* ── Search bar ──────────────────────────────────────────────────── */
-#search-wrap {
-  background: var(--ui2); border-bottom: 1px solid var(--coast);
-  padding: 12px 14px; display: flex; gap: 8px; align-items: center;
-}
-#icao-input {
-  /* Without this the long placeholder sets the input's intrinsic width and
-     pushes the Search button off a phone screen. */
-  flex: 1; min-width: 0; background: var(--land); border: 1px solid var(--coast);
-  border-radius: 6px; color: var(--txt); font: inherit; font-size: 16px;
-  padding: 10px 14px; outline: none; text-transform: uppercase;
-  letter-spacing: .06em;
-}
-#icao-input::placeholder { text-transform: none; letter-spacing: 0; color: var(--mut); }
-#icao-input:focus { border-color: var(--acc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 15%, transparent); }
-#search-btn {
-  background: var(--pri); color: var(--on-pri); border: none; border-radius: 6px;
-  font: inherit; font-size: 14px; font-weight: 700; padding: 10px 18px;
-  cursor: pointer; white-space: nowrap;
-}
-#search-btn:hover { filter: brightness(1.1); }
-@media (max-width: 480px) {
-  #search-wrap { padding: 10px; gap: 6px; }
-  #search-btn { padding: 10px 12px; font-size: 13px; }
-}
-#recent-strip {
-  display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px;
-  background: var(--ui2); border-bottom: 1px solid var(--coast);
-}
-.rec-chip {
-  background: var(--land); border: 1px solid var(--coast); border-radius: 999px;
-  padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
-  color: var(--mut); letter-spacing: .05em;
-}
-.rec-chip:hover { border-color: var(--acc); color: var(--acc); }
+#empty-state, #loading-state, #error-state { padding: 26px 0; color: var(--mut); }
+:is(#empty-state, #loading-state, #error-state) p { margin: 0 0 4px; }
+:is(#empty-state, #loading-state, #error-state) b { font-size: 18px; font-weight: 640; color: var(--txt); }
 
-/* ── Main content ────────────────────────────────────────────────── */
-#main {
-  flex: 1; padding: 14px; max-width: 900px; width: 100%; margin: 0 auto;
-}
+/* ── Flight category: the standard colours, dark enough to read by day ── */
+.cat-badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--cat); background: color-mix(in srgb, var(--cat) 15%, transparent); }
+.cat-VFR { --cat: var(--grn); }
+.cat-MVFR { --cat: #7db4ff; }
+.cat-IFR { --cat: var(--red); }
+.cat-LIFR { --cat: var(--mag); }
+:root[data-theme="day"] .cat-MVFR { --cat: #1f5fae; }
+.mini-cat { padding: 2px 9px; font-size: 13px; }
 
-/* ── States ──────────────────────────────────────────────────────── */
-#empty-state, #loading-state, #error-state {
-  text-align: center; padding: 60px 20px; color: var(--mut);
-}
-#empty-state .icon, #loading-state .icon, #error-state .icon {
-  font-size: 48px; margin-bottom: 12px;
-}
-#loading-state .spin {
-  display: inline-block; animation: spin 1s linear infinite; font-size: 36px;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-#error-state p { color: var(--red); margin: 8px 0 0; }
-
-/* ── Flight category badge ───────────────────────────────────────── */
-.cat-badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  border-radius: 999px; padding: 5px 14px;
-  font-size: 13px; font-weight: 800; letter-spacing: .06em;
-}
-.cat-VFR  { background: rgba(52,211,153,.18); color: #34d399; border: 1px solid rgba(52,211,153,.35); }
-.cat-MVFR { background: rgba(96,165,250,.18); color: #60a5fa; border: 1px solid rgba(96,165,250,.35); }
-.cat-IFR  { background: rgba(248,113,113,.18); color: #f87171; border: 1px solid rgba(248,113,113,.35); }
-.cat-LIFR { background: rgba(192,132,252,.18); color: #c084fc; border: 1px solid rgba(192,132,252,.35); }
-
-/* ── Airport header card ─────────────────────────────────────────── */
-#apt-header {
-  background: var(--ui2); border: 1px solid var(--coast);
-  border-radius: 10px; padding: 16px; margin-bottom: 12px;
-  display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap;
-}
-.apt-id { font-size: 38px; font-weight: 800; letter-spacing: .03em; line-height: 1; }
-.apt-meta { flex: 1; min-width: 160px; }
-.apt-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
-.apt-extra { font-size: 12px; color: var(--mut); margin-bottom: 4px; }
-.apt-sub { font-size: 12px; color: var(--mut); }
+/* ── The airport ── */
+#apt-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; margin-bottom: 14px; padding: 18px 20px; }
+.apt-id { font-size: 34px; font-weight: 680; letter-spacing: -.02em; line-height: 1; }
+.apt-name { font-size: 17px; font-weight: 600; }
+.apt-extra, .apt-sub, .obs-time { font-size: 13.5px; color: var(--mut); }
+.apt-extra:empty { display: none; }
 .apt-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.obs-time { font-size: 11px; color: var(--mut); }
 
-/* ── Section cards ───────────────────────────────────────────────── */
-.wx-section {
-  background: var(--ui2); border: 1px solid var(--coast);
-  border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;
-}
-.wx-section h2 {
-  margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
-  color: var(--mut); text-transform: uppercase;
-}
+.wx-section { margin-bottom: 14px; padding: 18px 20px; }
+.wx-section h2 { margin: 0 0 12px; }
+.wx-section p { margin: 0; }
+.wx-section h2 + p { margin-bottom: 10px; }
+.raw-metar { margin-bottom: 12px; padding: 12px 14px; font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.decoded-row { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+.dec-label { min-width: 130px; font-size: 14px; color: var(--mut); }
+.dec-val { font-size: 14.5px; font-weight: 600; }
+.dec-unit { font-size: 13.5px; color: var(--mut); }
+.notice { margin-top: 12px; font-size: 13.5px; color: var(--mut); }
+.is-alert { margin-top: 10px; padding: 10px 13px; border-radius: var(--s-radius-sm); background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); font-weight: 600; }
 
-/* ── METAR / TAF raw ─────────────────────────────────────────────── */
-.raw-metar {
-  background: var(--land); border-radius: 8px; padding: 10px 12px;
-  font: 12px/1.6 ui-monospace, "SF Mono", Consolas, monospace;
-  color: var(--acc); word-break: break-all; margin-bottom: 10px;
-}
-.decoded-row {
-  display: flex; gap: 8px; align-items: baseline; padding: 5px 0;
-  border-bottom: 1px solid rgba(138, 154, 168, .4);
-}
-.decoded-row:last-child { border-bottom: none; }
-.dec-label { font-size: 11px; color: var(--mut); min-width: 100px; }
-.dec-val { font-size: 14px; font-weight: 600; }
-.dec-unit { font-size: 11px; color: var(--mut); }
+#wind-section { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; }
+#wind-compass { display: block; width: 124px; height: 124px; }
+#wind-stats { flex: 1; min-width: 200px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.wstat { padding: 11px 14px; }
+.wstat b { display: block; font-size: 21px; font-weight: 640; line-height: 1.25; }
+.wstat span { font-size: 13px; color: var(--mut); }
 
-/* ── Wind indicator ──────────────────────────────────────────────── */
-#wind-section { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-#wind-compass-wrap { flex-shrink: 0; }
-#wind-compass { width: 120px; height: 120px; display: block; }
-#wind-stats { flex: 1; min-width: 160px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.wstat { background: var(--land); border-radius: 8px; padding: 10px 12px; }
-.wstat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.wstat span { font-size: 11px; color: var(--mut); letter-spacing: .04em; }
-
-/* ── Visibility / Cloud ──────────────────────────────────────────── */
-.cloud-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
-.cloud-icon { font-size: 20px; }
+.cloud-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.cloud-icon:empty { display: none; }
+.cloud-icon { font-size: 19px; }
 .cloud-info { flex: 1; }
-.cloud-info b { display: block; font-size: 14px; }
-.cloud-info span { font-size: 11px; color: var(--mut); }
-.cloud-bar-wrap { width: 60px; height: 8px; background: var(--land); border-radius: 4px; overflow: hidden; }
-.cloud-bar { height: 100%; border-radius: 4px; background: var(--acc); }
+.cloud-info b { display: block; font-size: 14.5px; font-weight: 600; }
+.cloud-info span { font-size: 13.5px; color: var(--mut); }
+.cloud-bar-wrap { width: 72px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.cloud-bar { height: 100%; border-radius: 3px; background: var(--ink); }
 
-/* ── TAF timeline ────────────────────────────────────────────────── */
-.taf-period {
-  border-left: 2px solid var(--coast); padding: 8px 0 8px 12px; margin-bottom: 6px;
-  position: relative;
-}
-.taf-period::before {
-  content: ''; position: absolute; left: -5px; top: 14px;
-  width: 8px; height: 8px; border-radius: 50%; background: var(--coast);
-}
+.taf-period { position: relative; margin-left: 5px; padding: 8px 0 8px 18px; border-left: 2px solid var(--line); }
+.taf-period::before { content: ""; position: absolute; left: -6px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--track); }
 .taf-period.active { border-color: var(--acc); }
 .taf-period.active::before { background: var(--acc); }
-.taf-time { font-size: 11px; font-weight: 700; color: var(--mut); letter-spacing: .05em; }
-.taf-cond { font-size: 13px; margin-top: 3px; }
-.taf-raw { font: 11px/1.5 ui-monospace, monospace; color: var(--mut); margin-top: 4px; word-break: break-all; }
+.taf-time { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.taf-cond { font-size: 14px; }
+.taf-raw { margin-top: 3px; font-size: 13.5px; line-height: 1.5; color: var(--mut); overflow-wrap: anywhere; }
 
-/* ── Runway wind ─────────────────────────────────────────────────── */
-.rwy-row {
-  display: grid; grid-template-columns: 60px 1fr 1fr; gap: 8px;
-  align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(138, 154, 168, .4);
-}
-.rwy-row:last-child { border-bottom: none; }
-.rwy-id { font-weight: 700; font-size: 16px; }
-.rwy-comp { font-size: 13px; font-weight: 600; }
+.rwy-row { display: grid; grid-template-columns: 60px 1fr 1fr; gap: 8px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.rwy-id { font-size: 16px; font-weight: 640; }
+.rwy-comp { font-weight: 600; }
 .rwy-comp.head { color: var(--grn); }
 .rwy-comp.tail { color: var(--red); }
-.rwy-cross { font-size: 13px; color: var(--mut); }
+.rwy-cross { color: var(--mut); }
 
-/* ── Departure / Arrival panels ──────────────────────────────────── */
-#dep-arr {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
-}
-.dep-arr-card {
-  background: var(--ui2); border: 1px solid var(--coast); border-radius: 8px;
-  padding: 12px 14px;
-}
-.dep-arr-card h3 { margin: 0 0 8px; font-size: 11px; color: var(--mut); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.dep-arr-input {
-  width: 100%; background: var(--land); border: 1px solid var(--coast);
-  border-radius: 6px; color: var(--txt); font: inherit; font-size: 15px;
-  padding: 8px 10px; outline: none; text-transform: uppercase;
-  letter-spacing: .05em; margin-bottom: 8px;
-}
-.dep-arr-input:focus { border-color: var(--acc); }
-.mini-cat { font-size: 11px; font-weight: 700; }
-.mini-metar { font: 11px ui-monospace, monospace; color: var(--mut); margin-top: 4px; word-break: break-all; }
-.mini-dec { font-size: 12px; margin-top: 4px; color: var(--txt); }
+/* ── Departure and destination, side by side ── */
+#dep-arr { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.dep-arr-card { padding: 16px 20px 18px; }
+.dep-arr-card h3 { margin: 0 0 10px; }
+.dep-arr-card .s-field { margin-bottom: 10px; }
+.mini-metar { font-size: 14px; color: var(--mut); overflow-wrap: anywhere; }
+.mini-dec { margin-top: 4px; font-size: 14px; }
 
-/* ── Notice ──────────────────────────────────────────────────────── */
-.notice {
-  background: color-mix(in srgb, var(--acc) 6%, transparent); border: 1px solid color-mix(in srgb, var(--acc) 20%, transparent);
-  border-radius: 8px; padding: 10px 12px; font-size: 12px; color: var(--mut);
-  margin-top: 10px;
-}
-
-/* ── Bottom nav ──────────────────────────────────────────────────── */
-
-@media (max-width: 480px) {
+/* ── Watchlist ── */
+#watch .watch-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+#watch .watch-head h2 { margin: 0; }
+#watch .watch-stamp { font-size: 13px; color: var(--mut); }
+#watch .watch-add { display: flex; gap: 8px; margin: 0 0 12px; }
+#watch .watch-add .s-field { max-width: 230px; }
+#watch .watch-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+#watch .watch-empty { color: var(--mut); }
+#watch .watch-row-actions { text-align: right; }
+#watch table.s-table :is(th, td) { padding-inline: 0 16px; white-space: nowrap; }
+.muted { color: var(--mut); }
+@media (max-width: 560px) {
+  #icao-input { flex: 1; }
   #dep-arr { grid-template-columns: 1fr; }
-  .apt-id { font-size: 28px; }
+  #apt-header { grid-template-columns: auto minmax(0, 1fr); }
+  .apt-right { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  #watch .watch-add .s-field { max-width: none; flex: 1; }
 }
-/* Watchlist */
-#watch .watch-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
-#watch .watch-head h2 { border-bottom:0; padding-bottom:0; margin:0; }
-#watch .watch-stamp { font-size:11px; color:var(--mut); font-variant-numeric:tabular-nums; }
-#watch .watch-add { display:flex; gap:8px; margin:0 0 12px; }
-#watch .watch-add .s-field { max-width:190px; min-height:32px; font-size:13px; }
-#watch .watch-scroll { overflow-x:auto; overscroll-behavior-x:contain; }
-#watch .watch-empty { color:var(--mut); font-size:13px; margin:0; line-height:1.55; }
-#watch .watch-row-actions { display:flex; gap:6px; justify-content:flex-end; }
-#watch table.s-table td { white-space:nowrap; }
-@media (max-width:560px) {
-  #watch .watch-add .s-field { max-width:none; flex:1 1 auto; }
-  #watch .watch-head { gap:6px; }
-}
-/* Embedded in the map page's METAR panel: the panel owns the frame and title. */
-html[data-embed="1"] #appbar { display:none; }
-html[data-embed="1"] body, html[data-embed="1"] #app { background:transparent; }
-html[data-embed="1"] #main { padding:10px 0 0; max-width:none; }
-html[data-embed="1"] #search-wrap { width:100%; margin-top:0; }
-html[data-embed="1"] #recent-strip { width:100%; }
+/* Inside the map's METAR panel: the panel owns the frame and the title. */
+html[data-embed="1"] :is(body, #app) { background: transparent; }
+html[data-embed="1"] :is(#search-wrap, #recent-strip, #main) { max-width: none; padding-inline: 0; }
+html[data-embed="1"] #main { padding-block: 12px 0; }
 </style>
-<link rel="stylesheet" href="stratos-ui.css">
 <link rel="stylesheet" href="shell.css">
 <script src="js/account/gate.js"></script><link rel="stylesheet" href="mobile.css">
 </head>
-<body data-mobile-section="weather">
+<body class="app-shell" data-collapsed="1" data-mobile-section="weather">
 <div id="app">
 
 <!-- Topbar -->
@@ -262,13 +132,29 @@ html[data-embed="1"] #recent-strip { width:100%; }
 
 <!-- Search -->
 <div id="search-wrap">
-  <input id="icao-input" type="text" maxlength="4" placeholder="ICAO code — e.g. KJFK, CYUL, EGLL" autocomplete="off" autocorrect="off" spellcheck="false">
-  <button id="search-btn" onclick="doSearch()">Get Weather</button>
+  <input id="icao-input" class="s-field is-code" type="text" maxlength="4" placeholder="ICAO code, e.g. KJFK" aria-label="Airport ICAO code" autocomplete="off" autocorrect="off" spellcheck="false">
+  <button id="search-btn" class="s-btn s-btn--primary" onclick="doSearch()">Get weather</button>
 </div>
 <div id="recent-strip"></div>
 
-<!-- Departure / Arrival quick panels -->
 <div id="main">
+
+  <!-- State containers -->
+  <div id="empty-state">
+    <p><b>Look up an airport</b></p>
+    <p>Type its ICAO code above to see the METAR, TAF and wind on each runway.</p>
+    <p>Data: <a href="https://aviationweather.gov/data/api/" target="_blank" rel="noopener">NOAA Aviation Weather Center</a></p>
+  </div>
+  <div id="loading-state" style="display:none">
+    <p>Fetching weather…</p>
+  </div>
+  <div id="error-state" style="display:none">
+    <p><b id="error-msg">Unable to retrieve weather data.</b></p>
+    <p>Check the ICAO code and try again. Small airports often have no weather station.</p>
+  </div>
+
+  <!-- Weather output -->
+  <div id="wx-output" style="display:none"></div>
 
   <!-- Watchlist: many stations at once -->
   <section id="watch" class="wx-section" aria-labelledby="watch-title">
@@ -277,11 +163,11 @@ html[data-embed="1"] #recent-strip { width:100%; }
       <span class="spacer"></span>
       <span class="watch-stamp" id="watch-stamp"></span>
       <button type="button" class="s-btn s-btn--sm" id="watch-refresh">Refresh</button>
-      <button type="button" class="s-btn s-btn--sm" id="watch-auto" aria-pressed="false">Auto 5 min</button>
+      <button type="button" class="s-btn s-btn--sm" id="watch-auto" aria-pressed="false">Refresh every 5 min</button>
     </div>
     <div class="watch-add">
-      <input id="watch-input" class="s-field" maxlength="5" placeholder="Add an ICAO, e.g. EGLL" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Add an airport to the watchlist">
-      <button type="button" class="s-btn s-btn--sm s-btn--primary" id="watch-add-btn">Add</button>
+      <input id="watch-input" class="s-field is-code" maxlength="5" placeholder="Add an ICAO, e.g. EGLL" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Add an airport to the watchlist">
+      <button type="button" class="s-btn" id="watch-add-btn">Add</button>
     </div>
     <div id="watch-body"></div>
   </section>
@@ -289,33 +175,15 @@ html[data-embed="1"] #recent-strip { width:100%; }
   <div id="dep-arr">
     <div class="dep-arr-card">
       <h3>Departure</h3>
-      <input class="dep-arr-input" id="dep-input" maxlength="4" placeholder="ICAO" autocorrect="off" spellcheck="false" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')fetchMini('dep')">
-      <div id="dep-result"><div class="mini-metar" style="color:var(--mut)">Enter an ICAO code above.</div></div>
+      <input class="s-field is-code" id="dep-input" maxlength="4" placeholder="ICAO code" aria-label="Departure ICAO code" autocorrect="off" spellcheck="false" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')fetchMini('dep')">
+      <div id="dep-result"></div>
     </div>
     <div class="dep-arr-card">
       <h3>Destination</h3>
-      <input class="dep-arr-input" id="arr-input" maxlength="4" placeholder="ICAO" autocorrect="off" spellcheck="false" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')fetchMini('arr')">
-      <div id="arr-result"><div class="mini-metar" style="color:var(--mut)">Enter an ICAO code above.</div></div>
+      <input class="s-field is-code" id="arr-input" maxlength="4" placeholder="ICAO code" aria-label="Destination ICAO code" autocorrect="off" spellcheck="false" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')fetchMini('arr')">
+      <div id="arr-result"></div>
     </div>
   </div>
-
-  <!-- State containers -->
-  <div id="empty-state">
-    <p style="font-size:16px;font-weight:600;margin:0 0 6px">Look up an airport</p>
-    <p style="margin:0;font-size:13px">Type its ICAO code above to see the METAR, TAF and wind on each runway.</p>
-    <p style="margin:10px 0 0;font-size:11px">Data: <a href="https://aviationweather.gov/data/api/" target="_blank" rel="noopener">NOAA Aviation Weather Center</a></p>
-  </div>
-  <div id="loading-state" style="display:none">
-    <div class="icon"><span class="spin">⟳</span></div>
-    <p style="margin:8px 0 0;font-size:14px">Fetching weather…</p>
-  </div>
-  <div id="error-state" style="display:none">
-    <p id="error-msg">Unable to retrieve weather data.</p>
-    <p style="margin:6px 0 0;font-size:12px;color:var(--mut)">Check the ICAO code and try again. Small airports often have no weather station.</p>
-  </div>
-
-  <!-- Weather output -->
-  <div id="wx-output" style="display:none"></div>
 
 </div><!-- /main -->
 
@@ -336,7 +204,7 @@ function saveRecent(id) {
 function renderRecents() {
   const el = document.getElementById('recent-strip');
   el.innerHTML = recents.map(id =>
-    `<span class="rec-chip" onclick="searchFor('${id}')">${id}</span>`
+    `<button type="button" class="rec-chip" onclick="searchFor('${id}')">${id}</button>`
   ).join('');
 }
 renderRecents();
@@ -380,7 +248,7 @@ async function fetchWeather(id) {
       fetchTaf(id)
     ]);
     if (!metar) {
-      showError(`No METAR found for ${id}. Verify the ICAO code — NOAA covers most airports worldwide.`);
+      showError(`No METAR found for ${id}. Check the code: NOAA covers most airports worldwide.`);
       return;
     }
     saveRecent(id);
@@ -515,7 +383,7 @@ async function loadAirportMeta(id) {
   if (meta.city) bits.push(meta.city);
   if (meta.country) bits.push(meta.country);
   if (typeof meta.elev === 'number') bits.push('elev ' + Math.round(meta.elev).toLocaleString() + ' ft');
-  extraEl.textContent = bits.join(' · ');
+  extraEl.textContent = bits.join(', ');
   nameEl.classList.add('apt-name-loaded');
 }
 
@@ -624,7 +492,7 @@ function renderWeather(id, metarRaw, tafRaw) {
     <div class="apt-meta">
       <div class="apt-name" id="apt-name">${id}</div>
       <div class="apt-extra" id="apt-extra"></div>
-      <div class="apt-sub">METAR · Updated ${age}</div>
+      <div class="apt-sub">METAR updated ${age}</div>
     </div>
     <div class="apt-right">
       ${cat ? `<span class="cat-badge cat-${cat}">${cat}</span>` : ''}
@@ -638,7 +506,7 @@ function renderWeather(id, metarRaw, tafRaw) {
     <div class="raw-metar">${metarRaw}</div>
     ${decodeMETAR(m)}
     ${sigwxLine(m)}
-    <div class="notice">Data: <a href="https://aviationweather.gov/" target="_blank" rel="noopener">NOAA Aviation Weather Center</a> · Not for navigation · ${age}</div>
+    <div class="notice">Data: <a href="https://aviationweather.gov/" target="_blank" rel="noopener">NOAA Aviation Weather Center</a>, ${age}. Not for navigation.</div>
   </div>`;
 
   // ── Wind section
@@ -654,14 +522,14 @@ function renderWeather(id, metarRaw, tafRaw) {
 
   // ── Clouds / Visibility
   if (m.clouds.length || m.vis) {
-    html += `<div class="wx-section"><h2>Sky & Visibility</h2>${skyVis(m)}</div>`;
+    html += `<div class="wx-section"><h2>Sky and visibility</h2>${skyVis(m)}</div>`;
   }
 
   // ── Runway wind components
   const rwys = guessRunways(id);
   if (rwys.length && m.windSpd !== undefined && m.windDir !== null && m.windDir !== undefined) {
-    html += `<div class="wx-section"><h2>Runway Wind Components</h2>
-      <p style="font-size:12px;color:var(--mut);margin:0 0 10px">Based on available runway headings. Wind: ${fmtWind(m)}. Not for operational use.</p>
+    html += `<div class="wx-section"><h2>Wind on each runway</h2>
+      <p class="muted">Wind ${fmtWind(m)}, against the runway headings we have. Not for real operations.</p>
       ${rwyTable(rwys, m)}
     </div>`;
   }
@@ -670,7 +538,7 @@ function renderWeather(id, metarRaw, tafRaw) {
   if (tafRaw) {
     html += `<div class="wx-section"><h2>TAF</h2>${renderTAF(tafRaw)}</div>`;
   } else {
-    html += `<div class="wx-section"><h2>TAF</h2><p style="color:var(--mut);font-size:13px;margin:0">No TAF available for ${id}.</p></div>`;
+    html += `<div class="wx-section"><h2>TAF</h2><p class="muted">No TAF available for ${id}.</p></div>`;
   }
 
   document.getElementById('wx-output').innerHTML = html;
@@ -704,8 +572,8 @@ function decodeMETAR(m) {
 
 function sigwxLine(m) {
   if (!m.sigwx || !m.sigwx.length) return '';
-  return `<div style="margin-top:8px;padding:8px 10px;background:rgba(248,113,113,.1);border-radius:8px;border:1px solid rgba(248,113,113,.25)">
-    <span style="font-size:12px;font-weight:700;color:var(--red)">${m.sigwx.join(' · ')}</span>
+  return `<div class="is-alert">
+    ${m.sigwx.join(', ')}
   </div>`;
 }
 
@@ -749,12 +617,10 @@ function windStats(m) {
   const spd = m.windSpd !== undefined ? m.windSpd + ' kt' : '–';
   const gust = m.windGust ? m.windGust + ' kt' : '–';
   const dir = m.windDir === null ? 'VRB' : m.windDir !== undefined ? String(m.windDir).padStart(3,'0')+'°' : '–';
-  const eff = m.windGust ? m.windGust + ' kt' : (m.windSpd !== undefined ? m.windSpd + ' kt' : '–');
   return `
-    <div class="wstat"><b>${dir}</b><span>DIRECTION</span></div>
-    <div class="wstat"><b>${spd}</b><span>SPEED</span></div>
-    <div class="wstat"><b>${gust}</b><span>GUSTS</span></div>
-    <div class="wstat"><b>${eff}</b><span>EFFECTIVE</span></div>`;
+    <div class="wstat"><b>${dir}</b><span>Direction</span></div>
+    <div class="wstat"><b>${spd}</b><span>Speed</span></div>
+    <div class="wstat"><b>${gust}</b><span>Gusts</span></div>`;
 }
 
 function skyVis(m) {
@@ -772,12 +638,12 @@ function skyVis(m) {
       <span class="cloud-icon">${coverSymbol(frac)}</span>
       <div class="cloud-info">
         <b>${coverLabel[c.cover] || c.cover} ${c.height.toLocaleString()} ft ${c.type}</b>
-        <span>${c.cover} — ${Math.round(frac*8)}/8 sky coverage</span>
+        <span>${c.cover}, ${Math.round(frac*8)}/8 of the sky</span>
       </div>
       <div class="cloud-bar-wrap"><div class="cloud-bar" style="width:${frac*100}%"></div></div>
     </div>`;
   });
-  if (!m.clouds.length && !m.vis) html = '<p style="color:var(--mut);font-size:13px;margin:0">No sky condition data.</p>';
+  if (!m.clouds.length && !m.vis) html = '<p class="muted">No sky condition data.</p>';
   return html;
 }
 
@@ -818,7 +684,7 @@ function renderTAF(raw) {
     const mParsed = parseMETAR(line);
     const cat = flightCat(mParsed);
     html += `<div class="taf-period ${i===0 ? 'active' : ''}">
-      <div class="taf-time">${timeLabel}${cat ? ' <span class="cat-badge cat-'+cat+'" style="font-size:10px;padding:2px 8px">'+cat+'</span>' : ''}</div>
+      <div class="taf-time">${timeLabel}${cat ? ' <span class="cat-badge mini-cat cat-'+cat+'">'+cat+'</span>' : ''}</div>
       <div class="taf-cond">${tafCondSummary(mParsed)}</div>
     </div>`;
   });
@@ -836,7 +702,7 @@ function tafCondSummary(m) {
     parts.push(m.clouds.map(c => c.cover + ' ' + c.height.toLocaleString() + 'ft').join(' '));
   }
   if (m.ceiling) parts.push('Ceiling ' + m.ceiling.toLocaleString() + 'ft');
-  return parts.join(' · ') || '—';
+  return parts.join(', ') || '—';
 }
 
 function fmtWind(m) {
@@ -873,7 +739,7 @@ function guessRunways(id) {
 function rwyTable(rwys, m) {
   const wind = m.windDir;
   const spd  = Math.max(m.windSpd || 0, m.windGust || 0);
-  if (wind === null || wind === undefined) return '<p style="color:var(--mut);font-size:13px;margin:0">Variable wind — no component calculable.</p>';
+  if (wind === null || wind === undefined) return '<p class="muted">The wind is variable, so there is no headwind or crosswind to work out.</p>';
 
   // Group into pairs
   const seen = new Set();
@@ -911,7 +777,7 @@ async function fetchMini(side) {
   const result = document.getElementById(side + '-result');
   const id = input.value.trim().toUpperCase();
   if (!id) return;
-  result.innerHTML = '<div style="color:var(--mut);font-size:12px">Loading…</div>';
+  result.innerHTML = '<div class="muted">Loading…</div>';
   const metar = await fetchMetar(id);
   if (!metar) {
     result.innerHTML = `<div class="mini-metar" style="color:var(--red)">No METAR for ${id}</div>`;
@@ -937,7 +803,7 @@ function decodeMETARInline(m) {
   if (m.temp !== undefined) parts.push(m.temp + '°C');
   if (m.altim) parts.push(m.altim);
   if (m.qnh) parts.push(m.qnh);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 /* ── Helpers ─────────────────────────────────────────────────────── */
@@ -996,7 +862,7 @@ function watchRowHtml(id) {
     <td>${m.windDir === undefined ? '—' : fmtWind(m)}</td>
     <td>${vis}</td>
     <td>${m.ceiling ? m.ceiling.toLocaleString() + ' ft' : '<span class="muted">—</span>'}</td>
-    <td>${tempDew}${pressure ? ' · ' + pressure : ''}</td>
+    <td>${tempDew}${pressure ? ', ' + pressure : ''}</td>
     ${watchActions(id)}</tr>`;
 }
 

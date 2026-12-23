@@ -6,6 +6,9 @@ const fs = require('node:fs');
 const extraResources = [
   { from: 'stratos_bridge.py', to: 'bridge/stratos_bridge.py' },
   { from: 'stratos_cifp.py', to: 'bridge/stratos_cifp.py' },
+  { from: 'stratos_navdata.py', to: 'bridge/stratos_navdata.py' },
+  { from: 'stratos_cabin.py', to: 'bridge/stratos_cabin.py' },
+  { from: 'stratos_ground.py', to: 'bridge/stratos_ground.py' },
   { from: 'bridge_logbook_addon.py', to: 'bridge/bridge_logbook_addon.py' },
   // The bundled SID/STAR dataset, read by stratos_cifp when the simulator has
   // no procedure data of its own.

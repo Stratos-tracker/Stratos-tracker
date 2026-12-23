@@ -1,4 +1,4 @@
-// Full-screen flight dashboard, opened from the live tracking card. The Flight
+// Full-screen flight dashboard, opened from the flight panel. The Flight
 // Deck pushes a snapshot with update(); this module owns the clock, the sky and
 // the drawing. Every value shown is real or a dash.
 import { sunTimes, sunElevation } from './lib/sun.js';
@@ -18,22 +18,22 @@ const CSS = `
 #fdash .fd-top{display:flex;align-items:center;gap:14px;min-width:0}
 #fdash .fd-mark{width:34px;height:34px;flex:0 0 auto;background:#e8f2ff;-webkit-mask:url(images/stratos-wing.png) center/contain no-repeat;mask:url(images/stratos-wing.png) center/contain no-repeat}
 #fdash .fd-id{display:flex;flex-direction:column;min-width:0}
-#fdash .fd-id b{font-size:clamp(18px,2.2vw,26px);font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fdash .fd-id b{font-size:clamp(18px,2.2vw,26px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fdash .fd-id span{font-size:13px;color:rgba(225,236,250,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fdash .fd-live{margin-left:6px;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.14em;background:rgba(74,222,128,.12);color:#86efac;border:1px solid rgba(74,222,128,.35)}
+#fdash .fd-live{margin-left:6px;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(74,222,128,.12);color:#86efac;border:1px solid rgba(74,222,128,.35)}
 #fdash .fd-live i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:fdPulse 2s infinite}
 @keyframes fdPulse{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
 #fdash .fd-sp{flex:1}
 #fdash .fd-x{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(8,14,30,.45);color:#e6eef8;font:600 13px 'Inter',var(--s-font,system-ui);cursor:pointer;backdrop-filter:blur(10px)}
 #fdash .fd-x:hover{background:rgba(255,255,255,.12)}
 #fdash .fd-x:focus-visible{outline:2px solid #e58ae0;outline-offset:2px}
-#fdash .fd-x kbd{font:600 11px var(--s-font-mono,monospace);padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.12)}
+#fdash .fd-x kbd{font:600 11px 'Inter',system-ui;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.12)}
 #fdash .fd-hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:end;gap:clamp(16px,3vw,48px);min-height:0}
-#fdash .fd-lbl{display:block;font-size:12px;font-weight:700;letter-spacing:.2em;color:rgba(214,229,247,.66);text-transform:uppercase;margin-bottom:6px}
+#fdash .fd-lbl{display:block;font-size:12px;font-weight:700;color:rgba(214,229,247,.66);margin-bottom:6px}
 #fdash .fd-clock{font-size:clamp(64px,11vw,176px);font-weight:200;line-height:.92;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #fdash .fd-clock small{font-size:.36em;font-weight:300;color:rgba(214,229,247,.7);margin-left:.12em}
-#fdash .fd-clock em{font-style:normal;font-size:.3em;font-weight:600;color:#e58ae0;margin-left:.15em;letter-spacing:.04em}
-#fdash .fd-date{margin-top:12px;font-size:clamp(15px,1.6vw,22px);font-weight:500;letter-spacing:.08em;color:rgba(230,239,250,.86)}
+#fdash .fd-clock em{font-style:normal;font-size:.3em;font-weight:600;color:#e58ae0;margin-left:.15em;}
+#fdash .fd-date{margin-top:12px;font-size:clamp(15px,1.6vw,22px);font-weight:500;color:rgba(230,239,250,.86)}
 #fdash .fd-over{display:flex;align-items:center;gap:14px;margin-top:clamp(14px,2.2vh,26px);min-width:0}
 #fdash .fd-over svg{width:clamp(30px,2.6vw,40px);height:auto;flex:0 0 auto;color:#e58ae0}
 #fdash .fd-over>div{min-width:0}
@@ -48,7 +48,7 @@ const CSS = `
 #fdash .fd-route{position:relative}
 #fdash .fd-route svg{display:block;width:100%;height:auto;max-height:30vh;overflow:visible}
 #fdash .fd-ends{display:flex;justify-content:space-between;align-items:flex-end;margin-top:-6px;gap:16px}
-#fdash .fd-end b{display:block;font-size:clamp(28px,3.6vw,52px);font-weight:700;letter-spacing:.06em;line-height:1}
+#fdash .fd-end b{display:block;font-size:clamp(28px,3.6vw,52px);font-weight:700;line-height:1}
 #fdash .fd-end span{display:block;margin-top:4px;font-size:13px;color:rgba(214,229,247,.7);max-width:32vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fdash .fd-end.r{text-align:right}
 #fdash .fd-mid{text-align:center;font-variant-numeric:tabular-nums}
@@ -63,7 +63,7 @@ const CSS = `
 #fdash .fd-rise .fd-ico{color:#fbbf68}#fdash .fd-set .fd-ico{color:#fb8f5a}
 #fdash .fd-sun svg{display:block;width:100%;height:auto;max-height:84px;margin-top:2px}
 #fdash .fd-sun .fd-s{text-align:center}
-#fdash .fd-apt .fd-v{letter-spacing:.06em}
+#fdash .fd-apt .fd-v{}
 #fdash .fd-plane{transition:transform 1s linear}
 /* Theme toggle: the icon of the current theme, a moon on black and a sun on white. */
 #fdash .fd-theme{position:relative;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
@@ -101,6 +101,7 @@ const CSS = `
 #fdash.fd-light [data-k="glow"]{opacity:.3}
 @media (max-width:900px){#fdash .fd-hero{grid-template-columns:1fr}#fdash .fd-eta{justify-self:start;text-align:left}#fdash .fd-cards{grid-template-columns:1fr 1fr}#fdash{grid-template-rows:auto auto auto auto;overflow:auto}}
 /* Portrait screens (vertical monitors, phones): one column, everything sized off the width. */
+@media (max-width:600px){#fdash .fd-x kbd{display:none}#fdash .fd-theme{flex:none}#fdash .fd-over span[data-k]{white-space:normal}}
 @media (max-aspect-ratio:1/1){#fdash{grid-template-rows:auto auto 1fr auto;gap:clamp(16px,2.4vh,44px)}#fdash .fd-hero{grid-template-columns:1fr;gap:clamp(24px,4vh,72px)}#fdash .fd-eta{justify-self:start;text-align:left}#fdash .fd-clock{font-size:clamp(72px,19vw,280px)}#fdash .fd-date{font-size:clamp(15px,2.6vw,34px)}#fdash .fd-over b{font-size:clamp(22px,4.6vw,60px)}#fdash .fd-over span[data-k],#fdash .fd-eta p{font-size:clamp(13px,2.1vw,26px)}#fdash .fd-over svg{width:clamp(30px,5vw,64px)}#fdash .fd-eta .fd-big{font-size:clamp(52px,12vw,180px)}#fdash .fd-lbl{font-size:clamp(12px,1.5vw,18px)}#fdash .fd-route{align-self:center}#fdash .fd-route svg{max-height:none}#fdash .fd-end b{font-size:clamp(28px,6vw,84px)}#fdash .fd-end span,#fdash .fd-mid span,#fdash .fd-card .fd-s,#fdash .fd-id span{font-size:clamp(13px,1.9vw,24px)}#fdash .fd-end span{max-width:40vw}#fdash .fd-mid b{font-size:clamp(22px,4vw,56px)}#fdash .fd-cards{grid-template-columns:1fr 1fr}#fdash .fd-card .fd-v{font-size:clamp(26px,5.4vw,72px)}#fdash .fd-sun svg{max-height:150px}#fdash .fd-ico{width:clamp(22px,2.6vw,34px);height:clamp(22px,2.6vw,34px)}}
 @media (prefers-reduced-motion:reduce){#fdash,#fdash .fd-live i{animation:none}#fdash .fd-plane,#fdash .fd-sky i,#fdash .fd-theme img{transition:none}#fdash .fd-wash{display:none}}
 `;
@@ -132,7 +133,7 @@ function build() {
   root.id = 'fdash'; root.hidden = true;
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Flight dashboard');
   root.innerHTML = `<div class="fd-sky" aria-hidden="true"><i class="fd-night"></i><i class="fd-dusk"></i><i class="fd-day"></i><i class="fd-stars"></i></div><span class="fd-wash" aria-hidden="true"></span>
-  <header class="fd-top"><span class="fd-mark" aria-hidden="true"></span><div class="fd-id"><b data-k="callsign">—</b><span data-k="sub"></span></div><span class="fd-live"><i></i>LIVE</span><span class="fd-sp"></span>
+  <header class="fd-top"><span class="fd-mark" aria-hidden="true"></span><div class="fd-id"><b data-k="callsign">—</b><span data-k="sub"></span></div><span class="fd-live"><i></i>Live</span><span class="fd-sp"></span>
     <button type="button" class="fd-theme" data-fd-theme><img class="fd-i-moon" src="images/fd-moon.png" alt=""><img class="fd-i-sun" src="images/fd-sun.png" alt=""></button>
     <button type="button" class="fd-x" data-fd-close>Exit <kbd>Esc</kbd></button></header>
   <section class="fd-hero"><div><span class="fd-lbl">Zulu time</span><div class="fd-clock" data-k="clock">--:--</div><div class="fd-date" data-k="date"></div>
@@ -178,9 +179,9 @@ function paint() {
   if (!root || root.hidden) return;
   const now = Date.now(), d = new Date(now), has = Number.isFinite(data.lat) && Number.isFinite(data.lon);
   html('clock', `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}<small>${pad(d.getUTCSeconds())}</small><em>Z</em>`);
-  set('date', d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).toUpperCase() + '  ·  YOUR TIME ' + loc(now));
+  set('date', d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })+ ', ' + loc(now) + ' your time');
   set('callsign', data.callsign || 'Your aircraft');
-  set('sub', [data.aircraft, data.alt != null && data.alt !== '' ? data.alt + ' ft' : '', data.gs ? data.gs + ' kt' : '', data.hdg ? 'HDG ' + String(data.hdg).replace(/°$/, '') + '°' : ''].filter(Boolean).join('  ·  '));
+  set('sub', [data.aircraft, data.alt != null && data.alt !== '' ? data.alt + ' ft' : '', data.gs ? data.gs + ' kt' : '', data.hdg ? 'heading ' + String(data.hdg).replace(/°$/, '') + '°' : ''].filter(Boolean).join(', '));
 
   const ete = eteMs(data.ete);
   if (ete != null) {
@@ -188,14 +189,14 @@ function paint() {
     html('eta', esc(z(at)) + '<em>Z</em>');
     // Arrival airport time needs the destination's UTC offset (from the SimBrief plan); without it we don't guess.
     const tz = Number.isFinite(data.arrTz) ? data.arrTz : null;
-    html('etaSub', `<b>${dur(ete)}</b> to go  ·  ${esc(loc(at))} your time` + (tz == null ? '' : `<br>Arrival airport time <b>${esc(z(at + tz * 3600000))}</b>  ·  ${esc(utcOff(tz))}`));
+    html('etaSub', `<b>${dur(ete)}</b> to go, ${esc(loc(at))} your time` + (tz == null ? '' : `<br>Arrival airport time <b>${esc(z(at + tz * 3600000))}</b>, ${esc(utcOff(tz))}`));
   } else { html('eta', '--:--<em>Z</em>'); set('etaSub', 'No destination to time yet'); }
 
   set('dep', data.dep || '—'); set('arr', data.arr || '—');
   set('depName', data.depName || ''); set('arrName', data.arrName || '');
   const pct = Number.isFinite(data.pct) ? Math.max(0, Math.min(100, data.pct)) : null;
   set('pct', pct == null ? '—' : Math.round(pct) + '%');
-  set('nm', data.leftNm != null ? `${Math.round(data.leftNm).toLocaleString()} nm to go` + (Number.isFinite(data.totalNm) && data.totalNm > data.leftNm ? `  ·  ${Math.round(data.totalNm - data.leftNm).toLocaleString()} flown` : '') : 'No route loaded');
+  set('nm', data.leftNm != null ? `${Math.round(data.leftNm).toLocaleString()} nm to go` + (Number.isFinite(data.totalNm) && data.totalNm > data.leftNm ? `, ${Math.round(data.totalNm - data.leftNm).toLocaleString()} flown` : '') : 'No route loaded');
   const p = pct == null ? 0 : pct;
   $k('prog').setAttribute('stroke-dasharray', `${p} 100`);
   $k('glow').setAttribute('stroke-dasharray', `${p} 100`);
@@ -227,8 +228,8 @@ function paint() {
     $k('sunDot').style.opacity = up ? '1' : '.35';
     $k('sunTrail').setAttribute('d', up ? `M20 84 A130 70 0 0 1 ${cx.toFixed(1)} ${cy.toFixed(1)}` : '');
     set('sunTxt', s.polar ? (s.polar === 'day' ? 'Midnight sun' : 'Polar night')
-      : up ? `${dur(s.set - now)} of daylight left · sun ${Math.round(el)}° up`
-      : now < s.rise ? `Sun rises in ${dur(s.rise - now)} · ${dur(s.set - s.rise)} of daylight` : `Sun set ${dur(now - s.set)} ago · ${Math.round(-el)}° below`);
+      : up ? `${dur(s.set - now)} of daylight left, sun ${Math.round(el)}° up`
+      : now < s.rise ? `Sun rises in ${dur(s.rise - now)}, ${dur(s.set - s.rise)} of daylight` : `Sun set ${dur(now - s.set)} ago, ${Math.round(-el)}° below`);
   } else {
     ['rise', 'set'].forEach(k => set(k, '—')); set('riseL', 'Waiting for position'); set('setL', ''); set('sunTxt', 'Waiting for your position');
   }
@@ -239,7 +240,7 @@ function paint() {
 
   if (data.near) {
     set('apt', data.near.id);
-    set('aptSub', [data.near.name, Math.round(data.near.nm) + ' nm', data.near.brg != null ? String(Math.round(data.near.brg)).padStart(3, '0') + '°' : ''].filter(Boolean).join('  ·  '));
+    set('aptSub', [data.near.name, Math.round(data.near.nm) + ' nm', data.near.brg != null ? String(Math.round(data.near.brg)).padStart(3, '0') + '°' : ''].filter(Boolean).join(', '));
   } else { set('apt', '—'); set('aptSub', has ? 'No airport data loaded' : 'Waiting for position'); }
 }
 
@@ -266,11 +267,11 @@ function paintOver(has, now) {
   if (moved(geo, lat, lon, 0.02)) geo = { lat, lon, res: whereOver(window.STRATOS_WORLD, lat, lon) };
   const r = geo.res;
   if (!r) { set('over', '—'); set('overSub', 'Map outlines not loaded'); return; }
-  if (r.kind === 'water') { set('over', r.name); set('overSub', 'Open water  ·  ' + coords(lat, lon)); return; }
+  if (r.kind === 'water') { set('over', r.name); set('overSub', 'Open water, ' + coords(lat, lon)); return; }
   lookupCity(lat, lon, now);
   const near = city.text && !moved(city, lat, lon, 0.6);
   set('over', near ? city.text : r.country);
-  set('overSub', [near ? city.sub : '', near ? r.country : '', r.continent].filter(Boolean).join('  ·  '));
+  set('overSub', [near ? city.sub : '', near ? r.country : '', r.continent].filter(Boolean).join(', '));
 }
 
 const THEME_KEY = 'stratos.fdash.theme';
@@ -316,7 +317,7 @@ export function close() {
   if (!root || root.hidden) return;
   root.hidden = true; clearInterval(timer);
   if (city.ctrl) { city.ctrl.abort(); city.ctrl = null; city.at = 0; }
-  if (wentFull && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  const back = lastFocus, left = wentFull && document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : Promise.resolve();
   wentFull = false;
-  if (lastFocus && lastFocus.focus) lastFocus.focus();
+  left.then(() => back?.focus?.());
 }

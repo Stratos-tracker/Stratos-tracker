@@ -108,6 +108,8 @@ p{margin:0}
 .hero .lead{max-width:44em;margin-top:20px;font-size:19px;color:var(--soft)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .note{margin-top:14px;font-size:15px;color:var(--muted)}
+.touch{display:none}
+@media (pointer:coarse){.touch{display:block}.btn.touch{display:inline-flex;white-space:normal}}
 .map{margin:36px 0 0}
 .map img{width:100%;border:1px solid var(--rule);border-radius:4px}
 figcaption{margin-top:12px;font-size:15px;color:var(--muted)}
@@ -356,7 +358,9 @@ footer .line .brand{margin-right:auto}
     <div class="ctas">
       <a class="btn primary" id="pc-download" href="/download/windows">Download for Windows</a>
       <a class="btn line" id="efb-open" href="app/#demo">Watch a demo flight</a>
+      <button class="btn line touch" type="button" data-send-pc aria-live="polite">Send this to my PC</button>
     </div>
+    <p class="note touch">Tracking runs on the PC with your simulator, so send yourself this page to install it there.</p>
     <p class="note" id="download-note">Free. Also for <a href="#access">macOS, Linux, ChromeOS, tablets and phones</a>, or <a href="app/">open it in your browser</a>.</p>
     <figure class="map">
       <picture>
@@ -528,11 +532,11 @@ footer .line .brand{margin-right:auto}
       <tr><th scope="row">Logbook, replay and landing analysis</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
       <tr><th scope="row">Route planner and SimBrief import</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
       <tr><th scope="row">Tablet and phone versions</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
-      <tr><th scope="row">Performance, weight and balance, and fuel</th><td>No</td><td class="yes">Yes</td></tr>
+      <tr><th scope="row"><a href="guides/takeoff-performance">Performance</a>, weight and balance, and fuel</th><td>No</td><td class="yes">Yes</td></tr>
       <tr><th scope="row">Your aircraft shown on the charts, and offline charts</th><td>No</td><td class="yes">Yes</td></tr>
-      <tr><th scope="row">Route Finder, VATSIM controllers and pilot tools</th><td>No</td><td class="yes">Yes</td></tr>
+      <tr><th scope="row"><a href="guides/real-airline-routes">Route Finder</a>, VATSIM controllers and pilot tools</th><td>No</td><td class="yes">Yes</td></tr>
       <tr><th scope="row">Cabin announcements</th><td>No</td><td class="yes">Yes</td></tr>
-      <tr><th scope="row">Stream overlay for OBS, and PIREP export</th><td>No</td><td class="yes">Yes</td></tr>
+      <tr><th scope="row"><a href="guides/obs-overlay">Stream overlay for OBS</a>, and <a href="guides/virtual-airline-pirep">PIREP export</a></th><td>No</td><td class="yes">Yes</td></tr>
     </tbody>
     <tfoot>
       <tr><td></td><td><a class="btn primary sm" href="#access">Download</a></td><td><a class="btn line sm" href="app/pro.html">See Pro</a></td></tr>
@@ -619,7 +623,7 @@ footer .line .brand{margin-right:auto}
       <a class="brand" href="/"><img src="app/icon-192.png" alt="" width="32" height="32"><b>STRATOS</b></a>
       <a href="app/logbook.html">Logbook</a>
       <a href="app/pro.html">Stratos Pro</a>
-      <a href="SOURCES_AND_LICENSING.md">Data sources</a>
+      <a href="https://github.com/Stratos-tracker/Stratos-tracker/blob/main/SOURCES_AND_LICENSING.md" target="_blank" rel="noopener">Data sources</a>
       <a href="app/privacy.html">Privacy</a>
       <a href="app/terms.html">Terms</a>
       <a href="https://discord.gg/cVD8H3YVGq" target="_blank" rel="noopener">Discord</a>
@@ -629,6 +633,7 @@ footer .line .brand{margin-right:auto}
   </div>
 </footer>
 
+<script src="guides/send-to-pc.js" defer></script>
 <div class="mode-prompt" id="mode-prompt" role="dialog" aria-live="polite" aria-label="Phone Mode suggestion">
   <div>
     <b>You're using Stratos on a mobile device.</b>

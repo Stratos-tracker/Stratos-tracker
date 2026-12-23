@@ -111,12 +111,13 @@ export function vfrStyle() {
  * land, soft blue water, thin coastlines and borders and the main place names
  * only, so airways, fixes and airspace on top are what stands out. Low shows
  * towns and state borders; High, for the cruise, leaves them out. */
-export function ifrStyle(level = 'low', night = false) {
+export function ifrStyle(level = 'low', tone = '') {
   const low = level !== 'high';
-  // Night: the same chart in a dark cockpit palette, so traffic and route read first.
-  const c = night
-    ? { land: '#0f141b', landHi: '#0f141b', water: '#0a1722', coast: '#27445a', border: '#3a4756', state: '#26313d', towns: '#151c25', text: '#566270', halo: 'rgba(8,11,15,.9)' }
-    : { land: '#f3f3ef', landHi: '#eef1f4', water: '#d3e7f2', coast: '#8fb4ca', border: '#a3adb8', state: '#c3c9d0', towns: '#e6e1d0', text: '#6b7785', halo: 'rgba(255,255,255,.85)' };
+  // The standard map: the same chart in neutral greys, dark at night and light by day, so traffic and route read first.
+  const c = {
+    night: { land: '#1c1f22', water: '#101316', coast: '#444c53', border: '#4b5159', state: '#2f3439', towns: '#262a2e', text: '#8f969d', halo: 'rgba(16,17,19,.9)' },
+    day: { land: '#f3f4f5', water: '#ccd6dc', coast: '#93a4ae', border: '#9aa3ad', state: '#c9ced4', towns: '#e4e6ea', text: '#5a6170', halo: 'rgba(255,255,255,.9)' },
+  }[tone] || { land: '#f3f3ef', landHi: '#eef1f4', water: '#d3e7f2', coast: '#8fb4ca', border: '#a3adb8', state: '#c3c9d0', towns: '#e6e1d0', text: '#6b7785', halo: 'rgba(255,255,255,.85)' };
   const label = { 'text-color': c.text, 'text-halo-color': c.halo, 'text-halo-width': 1.2 };
   const layers = [
     { id: 'land', type: 'background', paint: { 'background-color': low ? c.land : c.landHi } },
@@ -142,10 +143,21 @@ export function ifrStyle(level = 'low', night = false) {
     });
     layers.push({ id: 'towns-names', type: 'symbol', source: 'osm', 'source-layer': 'place', minzoom: 8, filter: ['==', ['get', 'class'], 'town'], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 10.5 }, paint: label });
   }
-  return { version: 8, name: night ? 'Stratos Night' : low ? 'Stratos IFR Low' : 'Stratos IFR High', glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: { osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers };
+  return { version: 8, name: tone ? `Stratos ${tone === 'day' ? 'Day' : 'Night'}` : low ? 'Stratos IFR Low' : 'Stratos IFR High', glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: { osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers };
 }
 
-/** The style for a vector map display: 'vfr', 'ifrlo', 'ifrhi' or 'night'. */
+/* The labels the page draws itself, as invisible text above everything else:
+ * MapLibre places its top layer first, so a town name under one of them is left out. */
+const TAGS = {
+  id: 'stratos-tags', type: 'symbol', source: 'stratos-tags',
+  layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': ['get', 's'], 'text-padding': 3, 'text-allow-overlap': true },
+  paint: { 'text-color': 'rgba(0,0,0,0)' },
+};
+
+/** The style for a vector map display: 'vfr', 'ifrlo', 'ifrhi', or the standard map as 'night' or 'day'. */
 export function styleFor(kind) {
-  return kind === 'night' ? ifrStyle('low', true) : kind === 'ifrlo' ? ifrStyle('low') : kind === 'ifrhi' ? ifrStyle('high') : vfrStyle();
+  const style = kind === 'night' || kind === 'day' ? ifrStyle('low', kind) : kind === 'ifrlo' ? ifrStyle('low') : kind === 'ifrhi' ? ifrStyle('high') : vfrStyle();
+  style.sources['stratos-tags'] = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
+  style.layers.push(TAGS);
+  return style;
 }

@@ -88,3 +88,28 @@ test('on a chart not drawn to scale, the aircraft stays on the printed leg and f
   const off = placeOnChart(labels, refs, 47.25, -119, { symbols, route });
   assert.ok(!off || !off.leg, 'far off the route it does not pretend to be on a leg');
 });
+
+test('the scale bar is as long as the distance it names, whatever the map', () => {
+  const page = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
+  const source = page.match(/^function mapScale\(\)\{.*$/m)[0];
+  // A map on which one pixel is `nmPerPx` nautical miles, along a line of latitude on the equator.
+  for (const nmPerPx of [0.0004, 0.003, 0.02, 0.09, 0.4, 3, 11]) {
+    const bar = { style: {} }, txt = {};
+    new Function('document', 'V', 'W', 'H', 'unvis', 'dist', `${source};mapScale()`)(
+      { getElementById: id => (id === 'msBar' ? bar : txt) }, { z: 5 }, 1000, 600,
+      x => [x * nmPerPx / 60, 0], (a, b) => Math.abs(a.lon - b.lon) * 60);
+    const [, value, unit] = txt.textContent.match(/^([\d.]+) (NM|ft)$/), px = parseFloat(bar.style.width);
+    const named = unit === 'ft' ? value / 6076.12 : Number(value);
+    assert.ok(px >= 30 && px <= 84, `${txt.textContent} is ${px}px long`);
+    assert.ok(Math.abs(px * nmPerPx / named - 1) < 0.02, `${txt.textContent} covers ${px * nmPerPx} NM`);
+  }
+});
+
+test('aircraft from the bridge obey the traffic sources, and full screen is allowed', () => {
+  const read = file => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const page = read('app/index.html');
+  assert.match(page, /if\(trAdsb\(\)&&live\.d\.trt!==live\.trt\)\{live\.trt=live\.d\.trt;wtMerge\(/, 'OpenSky switched off, no OpenSky aircraft');
+  assert.match(page, /id=\\?"lvFol\\?"/, 'following the aircraft is a choice in Live tracking');
+  assert.match(read('electron-main.cjs'), /const allowed = new Set\(\[[^\]]*'fullscreen'/);
+  assert.match(read('app/js/efb/navigator.js'), /allow="fullscreen \*"/, 'a page opened from disk has no origin to match');
+});

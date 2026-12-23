@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { groupedSections, metaText, viewerUrl, shortChartName, routeChartfoxCharts } from '../app/js/efb/chartfoxcharts.js';
 
 /* Shapes as ChartFox's v2 API returned them for EGLL. */
@@ -71,4 +72,43 @@ test('SIDs and STARs read short, and a route picks only its georeferenced charts
   assert.deepEqual(routeChartfoxCharts(grouped, { sid: 'OSHNN5' }).map(x => x.name), ['OSHNN FIVE (RNAV)']);
   assert.deepEqual(routeChartfoxCharts(grouped, { approach: 'I25L' }), [], 'not georeferenced, not on the map');
   assert.deepEqual(routeChartfoxCharts(null, { sid: 'OSHNN5' }), []);
+});
+
+test('a chart is looked for at every address, and a failure says why', async t => {
+  const { default: handler } = await import('../api/chart.js');
+  const id = '3d32d2f9-d3d4-462f-8c42-bcd9eb693a7e';
+  const run = async answers => {
+    t.mock.method(globalThis, 'fetch', async url => (url.startsWith('https://api.chartfox.org/')
+      ? Response.json({ url: 'https://files.chartfox.org/a.pdf', source_url: 'https://publisher.example/x.pdf' }) : answers[new URL(url).hostname]()));
+    const out = { headers: {} };
+    const res = { setHeader(k, v) { out.headers[k] = v; }, status(c) { out.status = c; return res; }, json(b) { out.body = b; }, send(b) { out.body = b; } };
+    await handler({ query: { source: 'chartfox', id }, headers: { authorization: 'Bearer abc' } }, res);
+    return out;
+  };
+  const page = () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  const second = await run({ 'files.chartfox.org': page, 'publisher.example': () => new Response('%PDF-1.7') });
+  assert.equal(second.status, 200, 'a web page at the first address does not end the search');
+  assert.equal(second.body.toString(), '%PDF-1.7');
+  const none = await run({ 'files.chartfox.org': page, 'publisher.example': () => new Response('', { status: 403 }) });
+  assert.equal(none.status, 502);
+  assert.match(none.body.message, /files\.chartfox\.org did not return a PDF document \(it sent text\/html\); publisher\.example answered 403/);
+});
+
+test('the website never answers 502, whose reason Cloudflare would replace', async t => {
+  const { onRequest } = await import('../cloudflare/functions/api/[[route]].js');
+  t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 404 }));
+  const response = await onRequest({ request: new Request('https://www.stratos-tracker.com/api/chart?cycle=2612&file=00610IL22R.PDF'), env: {} });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).message, /aeronav\.faa\.gov answered 404/);
+});
+
+test('the app sees the finished ChartFox sign-in at the address the website really serves', () => {
+  const main = fs.readFileSync(new URL('../electron-main.cjs', import.meta.url), 'utf8');
+  const done = new Function(`${main.match(/const CHARTFOX_SITE = .*/)[0]}\n${main.match(/const chartfoxDone = [\s\S]*?\n};/)[0]}\nreturn chartfoxDone;`)();
+  assert.equal(done('https://www.stratos-tracker.com/app/efb?cfdone=1#/charts'), true);
+  assert.equal(done('https://www.stratos-tracker.com/app/efb.html?cfdone=1#/charts'), true);
+  assert.equal(done('https://www.stratos-tracker.com/app/auth?next=%2Fapp%2Fefb%3Fcfdone%3D1'), true, 'sent on to the Stratos sign-in');
+  assert.equal(done('https://www.stratos-tracker.com/app/auth?next=%2Fapp%2Fefb'), false);
+  assert.equal(done('https://www.stratos-tracker.com/app/chartfox-connect?back=%2Fapp%2Fefb.html%3Fcfdone%3D1'), false);
+  assert.equal(done('https://www.stratos-tracker.com.evil.example/app/efb?cfdone=1'), false);
 });

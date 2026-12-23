@@ -4,6 +4,7 @@
      * hosted PWA → outbound snapshots via the paired relay
    The phone never connects to a simulator, and no command channel exists. */
 
+import { mountShell } from './shell.js';
 import { initTheme, esc, fmtDate, fmtTime, num, setTheme, toast, tag } from './ui.js';
 import { defaultBridgeBase, claimRelay, RelayClient, TelemetryClient, bridgeHealth, forgetThisPhone } from './bridge.js';
 import {
@@ -20,6 +21,7 @@ import { resolveAirline } from './lib/airlines.js';
 import { MiniMap } from './minimap.js';
 
 initTheme();
+mountShell({ page: 'live' });
 if (location.port === '8765') setTheme('night');
 
 const STORAGE_KEY = 'stratos.phoneRelay';
@@ -222,7 +224,7 @@ function trafficSummary(target) {
   if (target.aircraft) parts.push(target.aircraft);
   if (target.dep && target.arr) parts.push(`${target.dep} → ${target.arr}`);
   parts.push(target.source === 'adsb' ? 'ADS-B' : 'VATSIM');
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function clearTrafficSelection() {
@@ -402,13 +404,13 @@ function pairingScreen(message = '', hint = '') {
       <button class="btn primary" id="pair-connect" style="width:100%;min-height:48px">Connect to Simulator</button>
       <p class="help" id="pair-progress" style="margin-top:10px">${esc(hint || (hosted ? 'Opens the page your PC serves, and pairs on arrival.' : `Looking for Stratos near ${candidates[0] || 'this network'}.`))}</p>
       <div class="notice" style="margin-top:12px"><div><strong>If it cannot find the PC</strong><br>Put both devices on the same Wi-Fi, turn off any VPN, and allow Stratos through the PC firewall.</div></div>
-      ${saved ? `<div class="row" style="margin-top:10px"><span class="muted small">Last connected to <code>${esc(saved)}</code></span><span class="spacer"></span><button class="btn small ghost" id="pair-forget">Forget</button></div>` : ''}
+      ${saved ? `<div class="row" style="margin-top:10px"><span class="muted small">Last connected to <code>${esc(saved)}</code></span><span class="spacer"></span><button class="btn small" id="pair-forget">Forget</button></div>` : ''}
       <details style="margin-top:14px"><summary class="small muted">Use my own relay (advanced)</summary>
         <p class="help" style="margin-top:10px">For people who host their own relay server. Otherwise, sign in on both devices.</p>
         <div class="field"><label for="pair-url">Relay URL</label>
           <input class="input" id="pair-url" value="${esc(suggestedUrl)}" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://your-relay.example.com"></div>
         <div class="field" style="margin-top:10px"><label for="pair-code">Pairing code</label>
-          <input class="input" id="pair-code" value="${esc(suggestedCode)}" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="8-character code" style="font-family:var(--mono);letter-spacing:.16em;font-size:20px"></div>
+          <input class="input" id="pair-code" value="${esc(suggestedCode)}" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="8-character code" style="font-size:20px"></div>
         <button class="btn" id="pair-code-connect" style="width:100%;margin-top:12px;min-height:44px">Connect through the relay</button>
       </details>
     </div>`;
@@ -586,7 +588,7 @@ async function startAccount() {
   accountFeed?.stop();
 
   view.innerHTML = '<div class="card"><div class="card-head"><h1 style="font-size:20px">Waiting for your PC</h1></div>'
-    + '<p class="muted small">Signed in to your Stratos account. The flight appears here as soon as the bridge on your PC publishes a position — no simulator or bridge is needed on this device.</p></div>';
+    + '<p class="muted small">Signed in to your Stratos account. The flight appears here as soon as the bridge on your PC sends a position. This device needs no simulator of its own.</p></div>';
   setStatus('connecting', 'Connecting…');
 
   try {
@@ -866,21 +868,21 @@ function render() {
       <div class="row">
         <span class="status-inline"><i class="dot ${stale ? 'dot-stale' : 'dot-connected'}"></i>${esc(statusText)}</span>
         <span class="spacer"></span>
-        ${tag(phase, phase === 'AIRBORNE' ? 'good' : 'muted')}
+        ${tag(phase.charAt(0) + phase.slice(1).toLowerCase().replace(/_/g, ' '), phase === 'AIRBORNE' ? 'good' : 'muted')}
       </div>
       <div class="live-route">${esc(flight?.depAirport || '????')} <span class="route-arrow">→</span> ${esc(flight?.arrAirport || '????')}</div>
-      <div class="muted small">${esc(flight?.aircraft || telemetry?.aircraft || 'Aircraft not reported')}${flight?.callsign ? ` · ${esc(flight.callsign)}` : ''}</div>
+      <div class="muted small">${esc(flight?.aircraft || telemetry?.aircraft || 'Aircraft not reported')}${flight?.callsign ? `, ${esc(flight.callsign)}` : ''}</div>
       <div class="row"><span class="muted small">Flight time</span><span class="spacer"></span><b id="live-flight-time" class="mono">0:00:00</b></div>
       ${prog ? `<div class="progress" style="margin-top:8px"><span style="width:${Math.round(prog.value * 100)}%"></span></div>
         <div class="row small muted"><span>${Math.round(prog.value * 100)}% along the direct route</span><span class="spacer"></span><span>${num(prog.remainingNm)} nm to ${esc(flight.arrAirport)}</span></div>` : '<p class="help">Progress needs known departure and destination airports.</p>'}
-      <div class="muted small" style="margin-top:4px">Updated ${esc(fmtTime(lastState.updatedAt || snapshot.ts))} · ${lastState.stale ? 'stale' : 'live'}${bridgeSource ? ' · local bridge' : ' · relay'}</div>
+      <div class="muted small" style="margin-top:4px">Updated ${esc(fmtTime(lastState.updatedAt || snapshot.ts))}${lastState.stale ? ', no newer data' : ''}, ${bridgeSource ? 'straight from your PC' : 'through the relay'}</div>
     </section>
 
     <div class="telemetry" style="margin-top:12px">
       <div class="stat"><span class="stat-label">Altitude</span><b class="stat-value">${esc(telemetry ? formatAltitude(telemetry.alt) : '—')}</b></div>
-      <div class="stat"><span class="stat-label">Ground speed</span><b class="stat-value">${telemetry ? Math.round(telemetry.gs) : '—'}<small class="muted" style="font-size:12px"> kt</small></b></div>
+      <div class="stat"><span class="stat-label">Ground speed</span><b class="stat-value">${telemetry ? Math.round(telemetry.gs) : '—'}<small class="muted" style="font-size:14px"> kt</small></b></div>
       <div class="stat"><span class="stat-label">Heading</span><b class="stat-value">${telemetry ? String(Math.round(telemetry.hdg) % 360).padStart(3, '0') + '°' : '—'}</b></div>
-      <div class="stat"><span class="stat-label">Vertical speed</span><b class="stat-value">${telemetry ? Math.round(telemetry.vs) : '—'}<small class="muted" style="font-size:12px"> fpm</small></b></div>
+      <div class="stat"><span class="stat-label">Vertical speed</span><b class="stat-value">${telemetry ? Math.round(telemetry.vs) : '—'}<small class="muted" style="font-size:14px"> fpm</small></b></div>
     </div>
 
     <div class="map-wrap live-map" id="live-map-host" style="margin-top:12px"></div>
@@ -895,16 +897,16 @@ function render() {
     </div>
 
     <div class="card" id="live-traffic" style="margin-top:12px">
-      <div class="card-head"><h2>${trafficSelected ? esc(trafficKeyOf(trafficSelected)) : 'Nearby traffic'}</h2><span class="spacer"></span>${trafficSelected ? '<button type="button" class="btn small ghost" id="traffic-clear">Clear</button>' : `<span class="muted small">${traffic.length} within ${TRAFFIC_RADIUS_NM} nm</span>`}</div>
+      <div class="card-head"><h2>${trafficSelected ? esc(trafficKeyOf(trafficSelected)) : 'Nearby traffic'}</h2><span class="spacer"></span>${trafficSelected ? '<button type="button" class="btn small" id="traffic-clear">Clear</button>' : `<span class="muted small">${traffic.length} within ${TRAFFIC_RADIUS_NM} nm</span>`}</div>
       ${trafficSelected ? `
       <div class="muted small">${esc(trafficSummary(trafficSelected))}</div>
       <div class="telemetry" style="margin-top:10px">
         <div class="stat"><span class="stat-label">Altitude</span><b class="stat-value">${Number.isFinite(Number(trafficSelected.alt)) ? esc(formatAltitude(trafficSelected.alt)) : '—'}</b></div>
-        <div class="stat"><span class="stat-label">Ground speed</span><b class="stat-value">${Number.isFinite(Number(trafficSelected.gs)) ? Math.round(Number(trafficSelected.gs)) : '—'}<small class="muted" style="font-size:12px"> kt</small></b></div>
+        <div class="stat"><span class="stat-label">Ground speed</span><b class="stat-value">${Number.isFinite(Number(trafficSelected.gs)) ? Math.round(Number(trafficSelected.gs)) : '—'}<small class="muted" style="font-size:14px"> kt</small></b></div>
         <div class="stat"><span class="stat-label">Heading</span><b class="stat-value">${Number.isFinite(Number(trafficSelected.hdg)) ? `${String(Math.round(Number(trafficSelected.hdg)) % 360).padStart(3, '0')}°` : '—'}</b></div>
-        <div class="stat"><span class="stat-label">From you</span><b class="stat-value">${Math.round(Number(trafficSelected.fromYouNm) || 0)}<small class="muted" style="font-size:12px"> nm</small></b></div>
+        <div class="stat"><span class="stat-label">From you</span><b class="stat-value">${Math.round(Number(trafficSelected.fromYouNm) || 0)}<small class="muted" style="font-size:14px"> nm</small></b></div>
       </div>
-      <p class="help" style="margin-top:8px">${trafficTrailCount > 1 ? `${trafficTrailCount} recorded positions in its trail${bridgeSource ? '' : (relayConfig ? ' from the relay' : ' on this phone')}.` : 'Trail recording starts now — the line grows as positions arrive.'}</p>
+      <p class="help" style="margin-top:8px">${trafficTrailCount > 1 ? `${trafficTrailCount} recorded positions in its trail${bridgeSource ? '' : (relayConfig ? ' from the relay' : ' on this phone')}.` : 'The trail starts now and grows as positions arrive.'}</p>
       ` : `<p class="help">${traffic.length ? 'Tap an aircraft on the map to see its track and details.' : 'No traffic within range yet. Aircraft appear as they are seen by the bridge or on VATSIM.'}</p>`}
     </div>
 
@@ -912,14 +914,14 @@ function render() {
       <div class="card-head"><h2>Recent flights</h2><span class="spacer"></span><a class="small" href="logbook.html">Logbook</a></div>
       ${recent.length ? `<div class="list">${recent.slice(0, 5).map(item => `<div class="list-item">
         <div class="main"><div class="title"><span class="route-id">${esc(item.depAirport || '????')}</span> <span class="route-arrow">→</span> ${esc(item.arrAirport || '????')}</div>
-        <div class="sub">${esc(fmtDate(item.startTime))} · ${esc(item.aircraft || 'unknown aircraft')}${item.landing && item.landing.vsFpm != null ? ` · ${item.landing.vsFpm} fpm` : ''}</div></div>
-        ${Array.isArray(item.track) && item.track.length > 1 ? `<a class="btn small ghost" href="pilot.html#/replay?flight=${encodeURIComponent(item.id)}">Replay</a>` : ''}
+        <div class="sub">${esc(fmtDate(item.startTime))}, ${esc(item.aircraft || 'unknown aircraft')}${item.landing && item.landing.vsFpm != null ? `, ${item.landing.vsFpm} fpm` : ''}</div></div>
+        ${Array.isArray(item.track) && item.track.length > 1 ? `<a class="btn small" href="pilot.html#/replay?flight=${encodeURIComponent(item.id)}">Replay</a>` : ''}
       </div>`).join('')}</div>` : '<p class="muted small">No completed flights have been synced to this phone yet.</p>'}
     </div>
 
     <div class="grid grid-2" style="margin-top:12px">
       <div class="stat"><span class="stat-label">Flights logged</span><b class="stat-value">${num(stats.flights || recent.length)}</b><span class="stat-hint">on the PC</span></div>
-      <div class="stat"><span class="stat-label">Last landing</span><b class="stat-value">${latestLanding ? `${latestLanding.landing.vsFpm}` : '—'}</b><span class="stat-hint">${latestLanding ? `fpm${latestLanding.landing.runway ? ` · ${esc(latestLanding.landing.runway.id)}` : ''}` : 'no landing data'}</span></div>
+      <div class="stat"><span class="stat-label">Last landing</span><b class="stat-value">${latestLanding ? `${latestLanding.landing.vsFpm}` : '—'}</b><span class="stat-hint">${latestLanding ? `fpm${latestLanding.landing.runway ? `, runway ${esc(latestLanding.landing.runway.id)}` : ''}` : 'no landing data'}</span></div>
     </div>
 
     <div class="card" style="margin-top:12px">
@@ -928,7 +930,7 @@ function render() {
       <div class="btn-row" style="margin-top:10px">
         <button class="btn small" id="live-refresh">Refresh</button>
         ${bridgeSource ? '<button class="btn small danger" id="live-forget">Forget this PC</button>' : '<button class="btn small danger" id="live-disconnect">Disconnect phone</button>'}
-        <a class="btn small ghost" href="pilot.html#/settings">Settings</a>
+        <a class="btn small" href="pilot.html#/settings">Settings</a>
       </div>
       <p class="help" style="margin-top:10px">iOS may suspend this web app in the background. Live data resumes when you reopen it. Stratos does not claim background tracking or guaranteed notifications.</p>
     </div>

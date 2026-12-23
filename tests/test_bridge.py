@@ -606,13 +606,51 @@ class XPlaneIdentityTests(unittest.TestCase):
         self.assertEqual(bridge.plausible_registration("MD-82"), "", "a type with a hyphen is still a type")
 
     def test_the_subscription_covers_every_character_and_numeric_row(self):
-        self.assertEqual(len(bridge.RREF_REQUESTS), 10 + 8 + 48 + 3 + len(bridge.XPLANE_POSITION_DATAREFS))
+        self.assertEqual(len(bridge.RREF_REQUESTS), 10 + 8 + 48 + 4 + len(bridge.XPLANE_POSITION_DATAREFS))
         names = [request[1] for request in bridge.RREF_REQUESTS]
         self.assertIn("sim/aircraft/view/acf_tailnum[0]", names)
         self.assertIn("sim/aircraft/view/acf_tailnum[9]", names)
-        self.assertIn("sim/weather/region/altimeter_setting_inhg", names)
+        self.assertIn("sim/weather/aircraft/qnh_pas", names)
+        self.assertIn("sim/weather/barometer_sealevel_inhg", names)
         self.assertIn("sim/flightmodel/weight/m_total", names)
         self.assertIn("sim/cockpit2/controls/flap_ratio", names)
+
+    # Copied from X-Plane 12's Resources/plugins/DataRefs.txt with the unit it
+    # gives. Add a name here only after finding it there: X-Plane never says that
+    # a name is wrong, and two invented ones shipped for months.
+    KNOWN = {
+        "sim/flightmodel/position/latitude": "degrees", "sim/flightmodel/position/longitude": "degrees",
+        "sim/flightmodel/position/elevation": "meters", "sim/flightmodel/position/y_agl": "meters",
+        "sim/flightmodel/position/groundspeed": "meters/sec", "sim/flightmodel/position/true_airspeed": "meters/sec",
+        "sim/flightmodel/position/true_psi": "degrees", "sim/flightmodel/position/mag_psi": "degrees",
+        "sim/flightmodel/position/hpath": "degrees", "sim/flightmodel/position/phi": "degrees",
+        "sim/flightmodel/position/theta": "degrees", "sim/flightmodel/position/indicated_airspeed": "kias",
+        "sim/flightmodel/position/vh_ind_fpm": "fpm", "sim/flightmodel/failures/onground_any": "boolean",
+        "sim/cockpit2/gauges/indicators/altitude_ft_pilot": "feet", "sim/flightmodel2/position/pressure_altitude": "feet",
+        "sim/weather/aircraft/wind_now_direction_degt": "degrees", "sim/weather/wind_direction_degt": "degrees",
+        "sim/cockpit2/gauges/indicators/wind_speed_kts": "knots",
+        "sim/cockpit2/temperature/outside_air_temp_degc": "degrees",
+        "AirbusFBW/BaroStdCapt": "boolean",     # ToLiss, not X-Plane
+    }
+    SCALE = {"meters": 3.28084, "meters/sec": 1.94384}
+
+    def test_every_position_dataref_exists_and_is_converted_from_its_own_unit(self):
+        for key, path, _rate, scale in bridge.XPLANE_POSITION_DATAREFS:
+            self.assertIn(path, self.KNOWN, key)
+            self.assertEqual(scale, self.SCALE.get(self.KNOWN[path], 1.0), key)
+
+    def test_altitude_is_what_the_altimeter_shows(self):
+        saved = dict(bridge._XPLANE_POSITION)
+        try:
+            bridge._XPLANE_POSITION.clear()
+            self.assertEqual(bridge.xplane_altitude(35421.0), 35421.0, "no altimeter: true height")
+            bridge._XPLANE_POSITION.update(altInd=34480.0, altPress=34000.0, baroStd=0.0)
+            self.assertEqual(bridge.xplane_altitude(35421.0), 34480.0, "on QNH")
+            bridge._XPLANE_POSITION["baroStd"] = 1.0
+            self.assertEqual(bridge.xplane_altitude(35421.0), 34000.0, "on STD: the flight level")
+        finally:
+            bridge._XPLANE_POSITION.clear()
+            bridge._XPLANE_POSITION.update(saved)
 
     def test_ground_track_is_derived_from_movement_not_heading(self):
         """A track that has not moved is unknown, and a moved one is its course."""
@@ -661,7 +699,10 @@ class XPlaneIdentityTests(unittest.TestCase):
         saved = dict(bridge._XPLANE_NUMERIC)
         saved_status = dict(bridge.xplane_performance_status)
         try:
-            bridge._XPLANE_NUMERIC.update(qnh=29.92, weight=70000.0, flap=0.5)
+            bridge._XPLANE_NUMERIC.update(qnhPa=101800.0, qnh=29.92, weight=70000.0, flap=0.5)
+            bridge.apply_xplane_performance()
+            self.assertEqual(bridge.xplane_performance_status["qnhHpa"], 1018.0, "X-Plane 12's own QNH wins")
+            bridge._XPLANE_NUMERIC.update(qnhPa=0.0)
             bridge.apply_xplane_performance()
             status = bridge.xplane_performance_status
             self.assertTrue(status["available"])
@@ -681,7 +722,7 @@ class XPlaneIdentityTests(unittest.TestCase):
         try:
             bridge.xplane_performance_status.update(
                 available=False, qnhHpa=None, weightKg=None, flapRatio=None, at=0)
-            bridge._XPLANE_NUMERIC.update(qnh=0.0, weight=0.0, flap=1.5)
+            bridge._XPLANE_NUMERIC.update(qnhPa=0.0, qnh=0.0, weight=0.0, flap=1.5)
             bridge.apply_xplane_performance()
             self.assertFalse(bridge.xplane_performance_status["available"])
             self.assertIsNone(bridge.xplane_performance_status["qnhHpa"])
@@ -1033,6 +1074,23 @@ class SigmetFeedTests(unittest.TestCase):
 
 
 class SimConnectSourceTests(unittest.TestCase):
+    def test_the_variables_it_asks_for_exist_in_the_library(self):
+        """A name the library does not know reads as missing, without an error."""
+        try:
+            from SimConnect.RequestList import AircraftRequests
+        except ImportError:
+            self.skipTest("SimConnect is not installed")
+        import inspect
+        import re
+        requests = AircraftRequests(None, _time=200)
+        source = inspect.getsource(bridge.msfs_loop)
+        names = set(re.findall(r'(?:safe_get|deg|num|requests\.get)\("([A-Z_ ]+)"', source))
+        self.assertIn("AMBIENT WIND DIRECTION", names)
+        # Not published by this library; both only add detail when present.
+        optional = {"ATC CALLSIGN", "PLANE TOUCHDOWN NORMAL VELOCITY"}
+        known = {name for group in requests.list for name in group.list}
+        self.assertEqual({n for n in names - optional if n.replace(" ", "_") not in known}, set())
+
     def test_the_reported_application_name_picks_the_source(self):
         self.assertEqual(bridge.simconnect_label("Lockheed Martin® Prepar3D® v5"), "P3D")
         self.assertEqual(bridge.simconnect_label("Microsoft Flight Simulator X"), "FSX")
@@ -1259,3 +1317,224 @@ class AccountPublishTests(unittest.TestCase):
         self.assertIsNone(bridge.load_account())
         self.assertFalse(bridge.account_status["linked"])
         self.assertFalse(bridge.account_api_allowed("http://example.com"), "a token never goes over plain HTTP")
+
+
+class FakeGsx:
+    """GSX's remote server as its manual describes it: a WebSocket on this PC, long messages in pieces."""
+
+    SERVICES = [
+        {"id": "Boarding", "state": "performing", "stateRaw": 5, "canTrigger": False, "waiting": False,
+         "operator": "Swissport", "statusText": "Boarding\n120/180 pax", "progress": {"current": 120, "total": 180, "unit": "pax"},
+         "detail": {"pax": {"done": 120, "total": 180}, "waitingFor": [],
+                    "cargo": [{"hold": "front", "unit": "ULDs", "done": 5, "total": 14, "trip": 1, "trips": 2}]}},
+        {"id": "Refueling", "state": "available", "stateRaw": 1, "canTrigger": True},
+        {"id": "Catering", "state": "completed", "stateRaw": 6, "canTrigger": False},
+        {"id": "Departure", "state": "requested", "stateRaw": 4, "canTrigger": False, "waiting": True,
+         "statusText": "Pushback\nwaiting", "detail": {"waitingFor": ["doors"]}},
+        {"id": "Lavatory", "state": "available", "canTrigger": True},
+    ]
+
+    def __init__(self):
+        import socket
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.port = self.server.getsockname()[1]
+        self.commands, self.conn = [], None
+        self.reply = {"ok": True}
+
+    def serve(self):
+        import base64, hashlib
+        self.conn, _ = self.server.accept()
+        with self.conn.makefile("rb") as stream:
+            head = b""
+            while not head.endswith(b"\r\n\r\n"):
+                head += stream.readline()
+            assert head.startswith(b"GET / HTTP/1.1\r\n"), head
+            key = head.split(b"Sec-WebSocket-Key: ")[1].split(b"\r\n")[0]
+            accept = base64.b64encode(hashlib.sha1(key + b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest())
+            self.conn.sendall(b"HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Accept: " + accept + b"\r\n\r\n")
+            self.say({"type": "hello", "protocol": 1, "sim": "MSFS", "gsxRunning": True})
+            while True:
+                start = stream.read(2)
+                if len(start) < 2 or start[0] & 15 == 8:
+                    return
+                size = start[1] & 127
+                mask = stream.read(4)
+                text = bytes(b ^ mask[i % 4] for i, b in enumerate(stream.read(size)))
+                if start[0] & 15 == 9:
+                    self.conn.sendall(b"\x8a\x00")
+                    continue
+                message = json.loads(text)
+                if message["type"] == "subscribe":
+                    self.say({"type": "result", "ok": True})
+                    # The operators' logos alone can pass 1 MB, and unknown keys are normal.
+                    self.say({"type": "snapshot", "services": self.SERVICES, "menuShown": False, "menu": {"entries": []},
+                              "message": {"text": "Set the parking brake", "visible": True}, "handlerData": "x" * 1500000})
+                    continue
+                self.commands.append((message["verb"], message["args"]))
+                if self.reply:
+                    self.say({"type": "result", "id": message["id"], **self.reply})
+
+    def say(self, message):
+        import struct
+        data = json.dumps(message).encode()
+        pieces = [data[i:i + 60000] for i in range(0, len(data), 60000)]
+        for index, piece in enumerate(pieces):
+            first = (1 if index == 0 else 0) | (0x80 if index == len(pieces) - 1 else 0)
+            size = bytes([len(piece)]) if len(piece) < 126 else struct.pack("!BH", 126, len(piece))
+            self.conn.sendall(bytes([first]) + size + piece)
+
+
+class GroundServicesTests(unittest.TestCase):
+    """The Ground page's data and requests, against a fake GSX. No real GSX has been tried."""
+
+    def setUp(self):
+        import stratos_ground
+        self.module = stratos_ground
+        self.gsx_port = stratos_ground.gsx_port
+        self.simulator = "MSFS"
+        self.gsx = FakeGsx()
+        self.ground = stratos_ground.GsxGround(bridge.GsxSocket, lambda: self.simulator)
+        for patcher in (unittest.mock.patch.object(stratos_ground, "gsx_port", lambda: self.gsx.port),
+                        unittest.mock.patch.object(stratos_ground, "RETRY_S", 0.05),
+                        unittest.mock.patch.object(stratos_ground, "ANSWER_S", 1.0),
+                        unittest.mock.patch.object(bridge, "GROUND", self.ground)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.addCleanup(self.gsx.server.close)
+
+    def connect(self):
+        import threading
+        threading.Thread(target=self.gsx.serve, daemon=True).start()
+        threading.Thread(target=self.ground.run, daemon=True).start()
+        self.addCleanup(setattr, self, "simulator", "")
+        self.until(lambda state: state["services"])
+
+    def until(self, check):
+        deadline = time.monotonic() + 5
+        while not check(self.ground.snapshot()):
+            self.assertLess(time.monotonic(), deadline, self.ground.snapshot())
+            time.sleep(0.02)
+        return self.ground.snapshot()
+
+    def test_gsx_state_reaches_the_page_in_stratos_own_words(self):
+        self.connect()
+        state = self.ground.snapshot()
+        self.assertEqual((state["provider"], state["status"], state["message"]), ("GSX", "ready", "Set the parking brake"))
+        rows = {row["id"]: row for row in state["services"]}
+        self.assertEqual(sorted(rows), ["boarding", "catering", "pushback", "refuelling"], "a service the page has no row for is left out")
+        self.assertEqual(rows["boarding"]["state"], "active")
+        self.assertEqual(rows["boarding"]["progress"], [
+            {"what": "passengers", "hold": "", "done": 120, "total": 180, "unit": ""},
+            {"what": "cargo", "hold": "front", "done": 5, "total": 14, "unit": "ULDs"}])
+        self.assertTrue(rows["refuelling"]["canRequest"])
+        self.assertEqual(rows["catering"]["state"], "done")
+        self.assertEqual((rows["pushback"]["waiting"], rows["pushback"]["waitingFor"]), (True, ["doors"]))
+        self.gsx.say({"type": "patch", "path": "/message", "value": None})
+        self.gsx.say({"type": "patch", "path": "/services", "value": [None, {"id": "Boarding", "state": "new", "progress": 7, "detail": []}]})
+        state = self.until(lambda now: len(now["services"]) == 1)
+        self.assertEqual((state["services"][0]["state"], state["message"]), ("unknown", ""), "data that makes no sense breaks nothing")
+
+    def test_a_request_names_the_service_and_reports_a_refusal(self):
+        self.connect()
+        self.ground.request("refuelling")
+        self.assertEqual(self.gsx.commands, [("service.trigger", {"service": "Refueling"})])
+        for service, status in (("boarding", 409), ("Lavatory", 400), (None, 400), ([], 400)):
+            with self.assertRaises(self.module.GroundError) as caught:
+                self.ground.request(service)
+            self.assertEqual(caught.exception.status, status)
+        self.assertEqual(len(self.gsx.commands), 1, "a request GSX would refuse is not sent")
+        self.gsx.reply = {"ok": False, "error": {"code": "not_available", "message": "no"}}
+        with self.assertRaisesRegex(self.module.GroundError, "cannot do that now"):
+            self.ground.request("refuelling")
+        self.gsx.reply = None
+        with self.assertRaisesRegex(self.module.GroundError, "did not answer"):
+            self.ground.request("refuelling")
+
+    def test_a_menu_answer_must_still_match_its_wording(self):
+        self.connect()
+        self.gsx.say({"type": "patch", "path": "/menu", "value": {
+            "title": "Select handling operator", "entries": ["Swissport", "Menzies"], "disabled": [False, True]}})
+        self.gsx.say({"type": "patch", "path": "/menuShown", "value": True})
+        question = self.until(lambda state: state["question"])["question"]
+        self.assertEqual(question["options"], [{"text": "Swissport", "disabled": False}, {"text": "Menzies", "disabled": True}])
+        for index, text in ((0, "Menzies"), (2, "Swissport"), (-1, "Menzies"), (True, "Menzies"), ("0", "Swissport"), (None, None)):
+            with self.assertRaisesRegex(self.module.GroundError, "menu has changed"):
+                self.ground.answer(index, text)
+        self.assertEqual(self.gsx.commands, [], "a line that moved is never picked by its number")
+        self.ground.answer(0, "Swissport")
+        self.assertEqual(self.gsx.commands, [("menu.pick", {"index": 0})])
+
+    def test_gsx_going_away_clears_the_page_and_ends_a_waiting_request(self):
+        import threading
+        self.connect()
+        self.gsx.say({"type": "event", "topic": "engine", "gsxRunning": False, "restarting": True})
+        state = self.until(lambda now: now["status"] == "starting")
+        self.assertEqual((state["services"], state["question"], state["message"]), ([], None, ""))
+        self.gsx.say({"type": "event", "topic": "engine", "gsxRunning": True})
+        self.until(lambda now: now["status"] == "ready")
+        self.gsx.reply = None
+        self.gsx.server.close()
+        threading.Timer(0.2, lambda: self.gsx.conn.shutdown(2)).start()
+        with self.assertRaisesRegex(self.module.GroundError, "not ready"):
+            self.ground.request("refuelling")
+        self.until(lambda now: now["status"] == "offline")
+
+    def test_without_gsx_or_msfs_nothing_is_connected_and_nothing_breaks(self):
+        import threading
+        self.gsx.server.close()
+        thread = threading.Thread(target=self.ground.run, daemon=True)
+        thread.start()
+        self.addCleanup(setattr, self, "simulator", "")
+        time.sleep(0.3)
+        self.assertEqual(self.ground.snapshot()["status"], "offline")
+        self.assertTrue(thread.is_alive())
+        with unittest.mock.patch.object(self.ground, "connect") as connect:
+            for name, status in (("X-Plane", "wrong-sim"), ("P3D", "wrong-sim"), ("", "no-sim")):
+                self.simulator = name
+                time.sleep(0.1)
+                connect.reset_mock()
+                time.sleep(0.15)
+                self.assertEqual(self.ground.snapshot()["status"], status)
+                connect.assert_not_called()
+
+    def test_the_port_comes_from_gsx_own_settings(self):
+        with tempfile.TemporaryDirectory() as folder, unittest.mock.patch.dict(os.environ, {"APPDATA": folder}):
+            self.assertEqual(self.gsx_port(), 8744)
+            path = Path(folder) / "Virtuali" / "CouatlAddons.ini"
+            path.parent.mkdir()
+            for text, port in (("[gsx]\nremote_server_port = 9001\n", 9001), ("[gsx]\nremote_server_port = x\n", 8744),
+                               ("no section", 8744), ("[gsx]\nother = 50%\n", 8744)):
+                path.write_text(text, encoding="utf-8")
+                self.assertEqual(self.gsx_port(), port, text)
+
+    def test_the_routes_answer_the_page_and_refuse_other_sites(self):
+        import http.client, threading
+        self.connect()
+        server = bridge.BridgeHTTPServer(("127.0.0.1", 0), bridge.Handler)
+        server.handle_error = lambda *args: None    # a refused body is left unread, which the server reports
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        own = "http://127.0.0.1:%d" % server.server_port
+
+        def call(method, path, body=None, origin=own):
+            connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            headers = {"Content-Type": "application/json", **({"Origin": origin} if origin else {})}
+            connection.request(method, path, None if body is None else json.dumps(body), headers)
+            answer = connection.getresponse()
+            data = json.loads(answer.read())
+            connection.close()
+            return answer.status, data
+
+        self.assertEqual(call("GET", "/ground")[1]["status"], "ready")
+        self.assertEqual(call("POST", "/ground/request", {"service": "refuelling"})[0], 200)
+        self.assertEqual(call("POST", "/ground/request", {"service": "refuelling"}, origin="")[0], 200, "the desktop app page")
+        self.assertEqual(len(self.gsx.commands), 2)
+        self.assertEqual(call("POST", "/ground/request", {"service": "refuelling"}, origin="https://evil.example")[0], 403)
+        self.assertEqual(call("POST", "/ground/request", {"service": "refuelling"}, origin="null")[0], 403, "a hidden frame on another site")
+        self.assertEqual(call("POST", "/ground/request", ["refuelling"])[0], 400)
+        self.assertEqual(call("POST", "/ground/request", {"service": "boarding"}), (409, {"ok": False, "error": "GSX cannot do that now."}))
+        self.assertEqual(call("POST", "/ground/answer", {"index": 0, "text": "x"})[0], 409)
+        with unittest.mock.patch.object(bridge.Handler, "is_loopback", return_value=False):
+            self.assertEqual(call("POST", "/ground/request", {"service": "refuelling"})[0], 401, "a phone that is not paired")
+        self.assertEqual(len(self.gsx.commands), 2)

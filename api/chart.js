@@ -146,10 +146,11 @@ export default async function handler(req, res) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
-    let response = null;
+    let buffer = null;
     const reasons = [];
+    // An address can answer with a web page instead of the document, so each is read before it counts.
     for (const url of target.urls || [target.url]) {
-      response = await fetch(url, {
+      const response = await fetch(url, {
         signal: controller.signal,
         headers: {
           'User-Agent': 'Stratos/2 (flight simulation companion; published aeronautical charts)',
@@ -157,22 +158,15 @@ export default async function handler(req, res) {
           ...(target.headers ? target.headers(url) : {}),
         },
       });
-      if (response.ok) break;
-      reasons.push(`${new URL(url).hostname} answered ${response.status}`);
+      const host = new URL(url).hostname;
+      if (!response.ok) { reasons.push(`${host} answered ${response.status}`); continue; }
+      if (Number(response.headers.get('content-length') || 0) > MAX_BYTES) { reasons.push(`${host} sent a document larger than Stratos will serve`); continue; }
+      const body = Buffer.from(await response.arrayBuffer());
+      if (body.byteLength <= MAX_BYTES && body.subarray(0, 4).toString() === '%PDF') { buffer = body; break; }
+      reasons.push(`${host} did not return a PDF document (it sent ${String(response.headers.get('content-type') || 'unknown').split(';')[0]})`);
     }
-    if (!response.ok) {
+    if (!buffer) {
       fail(res, 502, 'upstream', `The document source could not be read (${reasons.join('; ')}).`);
-      return;
-    }
-    const declared = Number(response.headers.get('content-length') || 0);
-    if (declared > MAX_BYTES) {
-      fail(res, 502, 'too-large', 'The document is larger than Stratos will serve.');
-      return;
-    }
-    const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.byteLength > MAX_BYTES || buffer.subarray(0, 4).toString() !== '%PDF') {
-      const type = String(response.headers.get('content-type') || 'unknown').split(';')[0];
-      fail(res, 502, 'not-a-pdf', `The source did not return a PDF document (it sent ${type}).`);
       return;
     }
     res.setHeader('Content-Type', 'application/pdf');

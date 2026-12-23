@@ -68,5 +68,6 @@ export async function onRequest(ctx) {
   await Promise.race([handler(req, res).then(() => done()), finished]);
   await finished;
   if (chartCors) for (const [k, v] of Object.entries(chartCors)) headers.set(k, v);
-  return new Response(body, { status: res.statusCode, headers });
+  // Cloudflare replaces the body of a 502 with its own "error code: 502", hiding the reason the page shows.
+  return new Response(body, { status: res.statusCode === 502 ? 503 : res.statusCode, headers });
 }

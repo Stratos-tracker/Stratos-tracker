@@ -40,7 +40,7 @@ export async function mount(root, ctx) {
   function flightOptions() {
     return candidates.map(f => {
       const date = fmtDate(f.startTime || f.takeoffTime);
-      const label = `${f.depAirport || '????'} → ${f.arrAirport || '????'} · ${date}`;
+      const label = `${f.depAirport || '????'} → ${f.arrAirport || '????'}, ${date}`;
       return `<option value="${esc(f.id)}" ${f.id === flight.id ? 'selected' : ''}>${esc(label)}</option>`;
     }).join('');
   }
@@ -89,7 +89,7 @@ export async function mount(root, ctx) {
     root.innerHTML = `
       <div class="page-head">
         <div><h1>Flight replay</h1>
-        <p>${esc(f.depAirport || '????')} → ${esc(f.arrAirport || '????')} · ${esc(fmtDate(f.startTime || f.takeoffTime))} · ${esc(f.aircraft || 'Unknown aircraft')}</p></div>
+        <p>${esc(f.depAirport || '????')} → ${esc(f.arrAirport || '????')}, ${esc(fmtDate(f.startTime || f.takeoffTime))}, ${esc(f.aircraft || 'Unknown aircraft')}</p></div>
         <span class="spacer"></span>
         <a class="btn small ghost" href="logbook.html">Logbook</a>
       </div>
@@ -105,7 +105,7 @@ export async function mount(root, ctx) {
             </div>
           </div>
           <div class="field"><label>Coverage</label>
-            <div class="row small muted" style="min-height:36px">ALT ${coverageLabel('alt')} · GS ${coverageLabel('gs')} · VS ${coverageLabel('vs')}</div>
+            <div class="row small muted" style="min-height:36px">ALT ${coverageLabel('alt')}, GS ${coverageLabel('gs')}, VS ${coverageLabel('vs')}</div>
           </div>
         </div>
       </div>

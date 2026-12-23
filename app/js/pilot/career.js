@@ -311,7 +311,7 @@ export async function mount(root, ctx) {
       <div class="grid grid-3">
         <div class="card"><span class="stat-label">Longest flight</span>
           <div style="font-size:18px;font-weight:700;margin-top:4px">${career.longestFlight ? `${esc(career.longestFlight.depAirport || '????')} → ${esc(career.longestFlight.arrAirport || '????')}` : '—'}</div>
-          <div class="muted small">${career.longestFlight ? `${hoursText(career.longestSeconds / 3600)} · ${esc(fmtDate(career.longestFlight.startTime))}` : 'No completed flights'}</div></div>
+          <div class="muted small">${career.longestFlight ? `${hoursText(career.longestSeconds / 3600)}, ${esc(fmtDate(career.longestFlight.startTime))}` : 'No completed flights'}</div></div>
         <div class="card"><span class="stat-label">Longest distance</span>
           <div style="font-size:18px;font-weight:700;margin-top:4px">${career.farthestFlight ? `${num(career.farthestNm)} nm` : '—'}</div>
           <div class="muted small">${career.farthestFlight ? `${esc(career.farthestFlight.depAirport || '????')} → ${esc(career.farthestFlight.arrAirport || '????')}` : 'No completed flights'}</div></div>

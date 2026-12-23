@@ -4,7 +4,7 @@ These files are the operator marks the EFB lays into the home-screen wallpaper
 and the settings preview. They are bundled with the app; nothing is hotlinked
 from a third party at runtime.
 
-Every file was downloaded from Wikimedia Commons, where its file page records it
+Every file except `MEA.svg` (see "Not freely licensed" below) was downloaded from Wikimedia Commons, where its file page records it
 as **public domain** (the artwork consists only of simple shapes and/or text,
 below the threshold of originality). The EFB renders each mark as a single-tone
 mask in that airline's accent colour, which is an adaptation of a public-domain
@@ -65,6 +65,26 @@ here — the mask shows the panel's silhouette, so the letters do not survive.
 | `UPS.svg` | UPS Airlines | [United Parcel Service logo 2014.svg](https://commons.wikimedia.org/wiki/File:United_Parcel_Service_logo_2014.svg) | Public domain |
 | `TOM.svg` | TUI Airways | [TUI Logo 2016.svg](https://commons.wikimedia.org/wiki/File:TUI_Logo_2016.svg) | Public domain |
 
+## Not freely licensed
+
+- **Middle East Airlines (`MEA.svg`, `marks/MEA.svg`)**: from Wikipedia's
+  [Middle East Airlines (logo).svg](https://en.wikipedia.org/wiki/File:Middle_East_Airlines_(logo).svg),
+  which Wikipedia hosts as a non-free logo under fair use. MEA holds the rights
+  and has not given permission. The project owner chose to include it on
+  22 December 2026; remove it if MEA objects. `../wallpapers/MEA.webp` is our own
+  render: the cedar is the one in that logo file and the bands are drawn after a
+  photograph of the A320 OD-MRR.
+- **Tail designs in the wallpapers** of Air France, British Airways, Emirates,
+  Qantas and Qatar Airways (`../wallpapers/AFR`, `BAW`, `UAE`, `QFA`, `QTR`): these
+  designs belong to the airlines, which have not given permission. The project
+  owner chose to show them on 22 December 2026; remove one if its airline objects.
+  We drew them after these Wikimedia Commons photographs, none of which is in the app:
+  [G-TTNA](https://commons.wikimedia.org/wiki/File:G-TTNA_Airbus_A320Neo_British_Airways_LHR_22.4.21.jpg),
+  [F-HTYA](https://commons.wikimedia.org/wiki/File:Airbus_A350-941_-_48548067546.jpg),
+  [A6-EXA](https://commons.wikimedia.org/wiki/File:Emirates_A350_(A6-EXA).png),
+  [VH-VXA](https://commons.wikimedia.org/wiki/File:Qantas_Boeing_737_VH-VXA_Perth_2023_(01).jpg) and
+  [A7-ANA](https://commons.wikimedia.org/wiki/File:Qatar_Airways_A7-ANA_Airbus_A350-1041_Melbourne_International_Airport_(MEL_YMML)_(51830827077).jpg).
+
 ## Trademarks
 
 Public domain status covers copyright only. Each mark is a trademark of its
@@ -101,7 +121,7 @@ the operator is still identified without copying artwork that cannot be shipped.
 
 `../wallpapers/<ICAO>.webp` are our own renders of a plain airliner, not photographs.
 Each one carries the bundled mark above on the tail or the fuselage, placed as it is,
-without redrawing it. `STRATOS.webp` carries the Stratos mark.
+without redrawing it, except `AFR`, `BAW`, `MEA`, `QFA`, `QTR` and `UAE`, whose tail paint is drawn (see "Not freely licensed"). `STRATOS.webp` carries the Stratos mark.
 
 The logo-only wallpapers show one of the marks above in white over our own render of a painted aircraft skin
 (`../wallpapers/logo/skin.webp`).

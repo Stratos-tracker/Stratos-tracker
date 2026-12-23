@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sign in · Stratos</title>
 <meta name="description" content="Sign in to Stratos, or create a free account to keep your logbook, aircraft and live flight in step across your PC, phone and tablet.">
-<meta name="theme-color" content="#0c141c">
+<meta name="theme-color" content="#101113">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
 <link rel="stylesheet" href="stratos-ui.css">
 <link rel="stylesheet" href="account.css">
 </head>
@@ -16,7 +17,7 @@
 <header class="acct-top">
   <a class="acct-brand" href="auth.html">
     <span data-brand-mark aria-hidden="true"></span>
-    <span>STRATOS<small>FLIGHT DECK</small></span>
+    <span>Stratos</span>
   </a>
   <nav class="acct-top__nav">
     <a href="privacy.html">Privacy</a>
@@ -43,7 +44,6 @@
         <b>Sign in</b>
         <span>I already have a Stratos account.</span>
       </span>
-      <span class="choice__arrow" aria-hidden="true">→</span>
     </a>
 
     <a class="choice" href="signup.html" data-next-into="signup.html">
@@ -51,7 +51,6 @@
         <b>Create account</b>
         <span>Free, and takes about a minute.</span>
       </span>
-      <span class="choice__arrow" aria-hidden="true">→</span>
     </a>
 
     <p class="landing-note">
@@ -65,7 +64,7 @@
 
 <footer class="landing-foot">
   <span>Stratos is a flight-simulator companion. Not for real-world navigation.</span>
-  <span><a href="terms.html">Terms of Service</a> · <a href="privacy.html">Privacy Policy</a></span>
+  <span class="links"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></span>
 </footer>
 
 <script type="module" src="js/account/landing.js"></script>

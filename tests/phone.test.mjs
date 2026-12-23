@@ -42,7 +42,7 @@ test('the phone gets the PC deck: chart, telemetry, controls and the rail', () =
   assert.match(tracker, /data-mobile-section="map"/, 'the page declares its phone layout');
   assert.match(tracker, /href="mobile\.css"/, 'and loads the iPhone optimisation');
   assert.match(mobileCss, /body\[data-mobile-section="map"\] #app \{ height: 100vh; height: 100dvh; \}/, 'the map fills the phone screen');
-  assert.match(mobileCss, /body\[data-mobile-section="map"\] #tabs \{ display: none !important; \}/, 'the desktop rail is replaced, not stacked in front of the map');
+  assert.match(fs.readFileSync(path.join(root, 'app/shell.css'), 'utf8'), /@media \(max-width: 767px\) \{ #tabs, \.rail-tip \{ display: none !important; \} \}/, 'the desktop rail is replaced, not stacked in front of the map');
 });
 
 test('the phone nav carries the PC destinations and the EFB', () => {

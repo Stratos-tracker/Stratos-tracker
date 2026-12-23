@@ -301,11 +301,18 @@ function liveTypes(fetchTraffic) {
   return liveIndex.promise;
 }
 
+/** An airline's route file(s): the biggest airlines (AFR, RYR, EZY, THY…) are split by the flight number's first digit. */
+async function airlineFiles(airline, fetchText) {
+  const file = part => cachedText(`${VRS}/routes/schema-01/${airline[0]}/${airline}-${part}.csv`, fetchText);
+  const all = await file('all');
+  return all === null ? Promise.all([...'0123456789'].map(file)) : [all];
+}
+
 export async function findAllRoutes({ type = '', airline = '', from = '', to = '', duration = 'any', fetchText, fetchTraffic, limit = 12, onProgress = () => {} }) {
   const wanted = String(type || '').toUpperCase();
   const typesPromise = liveTypes(fetchTraffic);
   const airlines = airline ? [String(airline).toUpperCase()] : DEFAULT_AIRLINES;
-  const files = await Promise.all(airlines.map(a => cachedText(`${VRS}/routes/schema-01/${a[0]}/${a}-all.csv`, fetchText)));
+  const files = (await Promise.all(airlines.map(a => airlineFiles(a, fetchText)))).flat();
   if (files.every(f => f === null) && !airline) throw new Error('Route data is unavailable right now.');
   const pool = files.flatMap(f => parseVrsRoutes(f)).filter(l => (!from || l.from === from) && (!to || l.to === to));
   for (let i = pool.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }

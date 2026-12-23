@@ -1,0 +1,75 @@
+/* The guides use the landing page's look (index.html keeps its own copy inline so it loads in one request). */
+@font-face{font-family:"Inter";src:url(/app/fonts/InterVariable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  color-scheme:dark;
+  --night:#0c141c;--rule:#2a3947;--text:#eef2f5;--soft:#b3c0cb;--muted:#8a9aa8;--brand:#e58ae0;
+  --paper:#fff;--ink:#14202a;--ink-soft:#485864;--paper-rule:#d3dbe1;
+  --head:"Bahnschrift","DIN Alternate","Inter",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--night);color:var(--text);font:17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--brand);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:4px}
+.wrap{width:min(1180px,100%);margin:0 auto;padding:0 28px}
+h1,h2,h3{font-family:var(--head);margin:0;overflow-wrap:break-word;font-weight:600}
+h1{font-size:clamp(34px,4.6vw,56px);line-height:1.06;max-width:16em}
+h2{font-size:clamp(26px,2.8vw,34px);line-height:1.15}
+p{margin:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 22px;border-radius:6px;font:600 16px/1.2 var(--body);text-decoration:none;border:1px solid transparent;cursor:pointer}
+.btn.primary{background:var(--text);color:var(--night)}
+.btn.primary:hover{background:#fff}
+.btn.line{border-color:#5a6b79;color:var(--text);background:none}
+.btn.line:hover{border-color:var(--text)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
+/* The tracker installs on a PC, so a phone offers to send the page there instead. */
+.touch-only{display:none}
+@media (pointer:coarse){.pc-only{display:none}.touch-only{display:inline-flex}}
+
+.top{border-bottom:1px solid var(--rule)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:66px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+.brand img{border-radius:7px}
+.brand b{font:800 18px/1 var(--body);letter-spacing:.14em}
+
+.hero{padding:52px 0 64px}
+.lead{max-width:40em;margin-top:20px;font-size:19px;color:var(--soft)}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.note{margin-top:14px;font-size:15px;color:var(--muted);max-width:44em}
+figure{margin:40px 0 0}
+figure img{border:1px solid var(--rule);border-radius:4px}
+figcaption{margin-top:12px;font-size:15px;color:var(--muted);max-width:44em}
+
+.day{background:var(--paper);color:var(--ink);--brand:#96288f;padding:72px 0 80px}
+.day section+section{margin-top:64px}
+.day p,.day ol{max-width:42em;margin-top:14px;color:var(--ink-soft)}
+.day ol{padding-left:22px;display:grid;gap:10px}
+.day b{color:var(--ink);font-weight:600}
+.rows{margin:28px 0 0;border-top:1px solid var(--paper-rule)}
+.rows>div{display:grid;grid-template-columns:230px minmax(0,1fr);gap:6px 40px;padding:20px 0;border-bottom:1px solid var(--paper-rule)}
+.rows dt{font:600 19px/1.4 var(--head)}
+.rows dd{margin:0;color:var(--ink-soft);max-width:42em}
+.scroll{overflow-x:auto;margin-top:28px}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:12px 20px 12px 0;border-bottom:1px solid var(--paper-rule);vertical-align:top;white-space:nowrap}
+thead th{font:600 17px/1.4 var(--head)}
+tbody th{font-weight:600}
+td{color:var(--ink-soft)}
+pre{margin:28px 0 0;padding:20px 22px;max-width:34em;overflow-x:auto;border:1px solid var(--paper-rule);border-radius:4px;font:15px/1.65 ui-monospace,Consolas,monospace}
+
+footer{border-top:1px solid var(--rule);padding:36px 0 44px;color:var(--muted);font-size:15px}
+footer nav{display:flex;flex-wrap:wrap;gap:12px 28px}
+footer a{color:var(--soft)}
+.legal{margin-top:22px;max-width:68em;font-size:14px}
+
+@media (max-width:767px){
+  body{font-size:16px}
+  .wrap{padding:0 18px}
+  .hero{padding:36px 0 48px}
+  .day{padding:52px 0 60px}
+  .rows>div{grid-template-columns:minmax(0,1fr)}
+  th,td{white-space:normal;padding-right:14px}
+}

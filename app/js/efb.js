@@ -39,6 +39,7 @@ import { sunElevation } from './lib/sun.js';
    in the order a flight uses it. */
 export const APPS = [
   { id: 'briefing', name: 'Flight', subtitle: 'Operational flight plan', module: './efb/briefing.js' },
+  { id: 'simbrief', name: 'SimBrief', subtitle: 'Plan a flight', module: './efb/simbrief.js' },
   { id: 'navigator', name: 'Map', subtitle: 'Moving map', module: './efb/navigator.js' },
   { id: 'charts', name: 'Charts', subtitle: 'Airport and procedure charts', module: './efb/charts.js' },
   { id: 'performance', name: 'Performance', subtitle: 'Takeoff and landing', module: './efb/performance.js' },
@@ -50,6 +51,7 @@ export const APPS = [
   { id: 'flightplan', name: 'Route Builder', subtitle: 'Build a route and send it to the map', module: './efb/flightplan.js' },
   { id: 'routes', name: 'Route Finder', subtitle: 'Real flights to fly', module: './efb/routes.js' },
   { id: 'cabin', name: 'Cabin', subtitle: 'Passenger announcements', module: './efb/cabin.js' },
+  { id: 'ground', name: 'GSX', subtitle: 'Boarding, fuel, catering and pushback', module: './efb/ground.js' },
   { id: 'online', name: 'Online', subtitle: 'VATSIM controllers and phraseology', module: './efb/online.js' },
   { id: 'tools', name: 'Tools', subtitle: 'Descent, holding, crosswind and conversions', module: './efb/tools.js' },
   { id: 'notepad', name: 'Scratchpad', subtitle: 'Kept on this device', module: './efb/notepad.js' },
@@ -60,7 +62,7 @@ export const APPS = [
 const HOME = 'home';
 const DOCK = ['briefing', 'charts', 'navigator', 'weather', 'performance'];
 /* These need the width: the list of apps folds to its icons beside them. */
-const WIDE = ['navigator', 'charts', 'flightplan'];
+const WIDE = ['navigator', 'charts', 'flightplan', 'simbrief'];
 
 /* Addresses from earlier versions: bookmarks, installed icons and phone links
    still land on the app that does that job now. */
@@ -233,6 +235,12 @@ export function setTheme(name) {
   document.documentElement.dataset.theme = theme;
   syncThemeButtons();
   window.dispatchEvent(new CustomEvent('stratos:efb-theme', { detail: theme }));
+}
+/* The desktop window itself, so it stays full screen from page to page; in a browser, this page. */
+function toggleFullscreen() {
+  if (window.stratosDesktop?.toggleFullscreen) window.stratosDesktop.toggleFullscreen();
+  else if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
 }
 function syncThemeButtons() {
   const day = document.documentElement.dataset.theme === 'day';
@@ -652,6 +660,7 @@ function bindEvents() {
       const box = open.getBoundingClientRect();
       dom.shell.style.transformOrigin = `${box.left + box.width / 2}px ${box.top + box.height / 2}px`;
     }
+    if (event.target.closest('[data-fullscreen]')) toggleFullscreen();
     if (event.target.closest('[data-theme-toggle]')) setTheme(document.documentElement.dataset.theme === 'day' ? 'night' : 'day');
     if (event.target.closest('[data-import]')) importPlan(true);
     if (event.target.closest('[data-photo-find]')) loadPhoto(true);
@@ -705,6 +714,7 @@ export async function boot() {
     actions: byId('efb-actions'), title: byId('efb-page-title'), sub: byId('efb-page-sub'), side: byId('tb-flight'),
     grid: byId('home-grid'), dock: byId('home-dock'),
   });
+  for (const el of document.querySelectorAll('[data-fullscreen]')) el.hidden = !document.fullscreenEnabled;
   for (const el of document.querySelectorAll('[data-glyph]')) el.innerHTML = glyph(el.dataset.glyph);
   state.route = loadRoute();
   state.plan = currentPlan();

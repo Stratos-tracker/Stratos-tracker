@@ -48,7 +48,7 @@ export function photoSteps({ title = '', sim = '', ofp = '', own = '' } = {}) {
 /* ── wallpaper ──────────────────────────────────────────────────────── */
 
 /** Airlines with their own aircraft picture in images/wallpapers/<ICAO>.webp. */
-export const WALLPAPER_AIRLINES = new Set(('ACA AAL BAW DAL DLH EZY KLM QFA RYR UAL AFR SWR AUA IBE AEA TAP SAS FIN NAX WZZ VLG EIN LOT AEE THY UAE ETD QTR SVA '
+export const WALLPAPER_AIRLINES = new Set(('ACA AAL BAW DAL DLH EZY KLM QFA RYR UAL AFR SWR AUA IBE AEA TAP SAS FIN NAX WZZ VLG EIN LOT AEE THY UAE ETD QTR SVA MEA '
   + 'SIA CPA JAL ANA KAL CCA CES CSN THA MAS GIA EVA AIC ETH TAM AVA AMX JBU SWA ASA WJA FDX UPS TOM').split(' '));
 
 /** What the home screen can show. The two airline choices show the airline of the flight, or `wallAirline`. */

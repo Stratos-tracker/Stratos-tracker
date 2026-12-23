@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c141c">
+<meta name="theme-color" content="#101113">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stratos">
@@ -20,8 +20,8 @@
 <style>
   /* Embedded as a plate over the map (index.html loads this page with
      embed=1): the chart viewer keeps the whole window, the pilot chrome goes. */
-  html[data-embed] #appbar, html[data-embed] .subnav { display: none !important; }
-  html[data-embed] body { background: #050b11; }
+  html[data-embed] .subnav { display: none !important; }
+  html[data-embed] body { background: var(--bg); }
   html[data-embed] .shell { padding: 0 !important; margin: 0 !important; max-width: none !important; }
   html[data-embed] .page { padding: 0 !important; margin: 0 !important; max-width: none !important; }
   html[data-embed] #view { padding: 0 !important; }
@@ -43,7 +43,7 @@
   })();
 </script>
 <script src="js/account/gate.js"></script></head>
-<body data-mobile-section="profile">
+<body class="app-shell" data-collapsed="1" data-mobile-section="profile">
 <div class="shell">
   <header id="appbar" class="tb"></header>
 
@@ -70,7 +70,7 @@
 <script type="module" src="js/pilot.js"></script>
 <script type="module">
   import { mountShell } from './js/shell.js';
-  mountShell({ page: 'stats', theme: true });
+  mountShell({ page: 'stats' });
 </script>
 <script>
   // Graceful message when opened from file:// — ES modules are blocked there by

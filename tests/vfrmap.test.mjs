@@ -47,5 +47,24 @@ test('the IFR maps are quiet: no relief or roads, High barer than Low', () => {
 test('choosing an IFR display brings its airways, and one map swaps styles', () => {
   assert.ok(page.includes("const pre={lowifr:'ifrlo',highifr:'ifrhi'}[k];"), 'IFR presets turn on their airway layer');
   assert.ok(page.includes('VB.setStyle(window.VFRSTYLE.styleFor(kind))'), 'one MapLibre map is reused across displays');
-  assert.ok(page.includes("if(!CH.on&&V.mode!=='globe'&&MS[L.style]&&MS[L.style].vec)return MS[L.style].vec!=='night';"), 'labels treat the vector displays as light maps, except the dark Night chart');
+  assert.ok(page.includes("if(!CH.on&&V.mode!=='globe'&&MS[L.style]&&MS[L.style].vec)return MS[L.style].vec!=='night'||isDay();"), 'labels treat the vector displays as light maps, except the standard map at night');
+});
+
+test('the standard map is dark at night and light by day', () => {
+  const land = kind => styleFor(kind).layers.find(l => l.id === 'land').paint['background-color'];
+  const light = hex => parseInt(hex.slice(1, 3), 16) > 128;
+  assert.ok(!light(land('night')) && light(land('day')));
+  assert.deepEqual(styleFor('day').layers.map(l => l.id), styleFor('night').layers.map(l => l.id), 'the same map in two tones');
+  assert.ok(page.includes("const kind=MS[L.style].vec==='night'&&isDay()?'day':MS[L.style].vec;"), 'the theme picks the tone');
+});
+
+test('town names give way to the labels the page draws over them', () => {
+  for (const kind of ['vfr', 'ifrlo', 'ifrhi', 'night', 'day']) {
+    const style = styleFor(kind), top = style.layers.at(-1);
+    // MapLibre places its last layer first, so everything below has to make room for it.
+    assert.equal(top.id, 'stratos-tags', kind);
+    assert.equal(top.paint['text-color'], 'rgba(0,0,0,0)', 'it takes up room without being seen');
+    assert.ok(!top.layout['text-ignore-placement'], 'it blocks the names under it');
+    assert.ok(style.sources[top.source], 'its source is part of the style');
+  }
 });

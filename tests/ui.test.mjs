@@ -394,7 +394,7 @@ test('weather center names the airport when the lookup answers and falls back to
   await settle();
   const name = window.document.getElementById('apt-name');
   assert.equal(name.textContent, 'Mexico City Benito Juárez International Airport', 'the real name replaces the bare code');
-  assert.match(window.document.getElementById('apt-extra').textContent, /Mexico City · MX · elev 7,316 ft/);
+  assert.match(window.document.getElementById('apt-extra').textContent, /Mexico City, MX, elev(ation)? 7,316 ft/);
 
   // METAR and TAF must share one station request rather than sending two.
   assert.equal(calls.filter(url => url.includes('/api/weather')).length, 1, 'one station request per search');
@@ -444,12 +444,10 @@ test('the shell reports simulator state honestly and never invents a connection'
   const offline = mountShell({ page: 'home', stats: true });
   await new Promise(resolve => setTimeout(resolve, 40));
 
-  assert.equal(document.querySelectorAll('[data-status]').length, 2, 'simulator and live status are separate');
-  const sim = document.querySelector('[data-status="sim"]');
+  assert.equal(document.querySelectorAll('[data-status]').length, 1, 'one simulator status, not two that can disagree');
+  const sim = document.querySelector('[data-status]');
   assert.match(sim.textContent, /offline/i);
-  assert.ok(!sim.className.includes('is-live'), 'an unreachable bridge is never shown as connected');
-  assert.match(document.querySelector('[data-status="live"]').textContent, /no live data/i);
-  assert.ok(document.querySelector('.tb-perf').options.length >= 3, 'the resource profile selector keeps every mode');
+  assert.equal(sim.dataset.state, 'off', 'an unreachable bridge is never shown as connected');
   // The Flight Deck is a full-bleed map now: no stat strip is injected into it.
   assert.equal(document.querySelectorAll('.stat-card').length, 0, 'the map page has no stat band');
   offline.destroy();
@@ -460,10 +458,9 @@ test('the shell reports simulator state honestly and never invents a connection'
   });
   const live = mountShell({ page: 'home', stats: false });
   await new Promise(resolve => setTimeout(resolve, 40));
-  const sim2 = document.querySelector('[data-status="sim"]');
-  assert.match(sim2.textContent, /live from xplane/i, 'the chip names the simulator it is reading');
-  assert.ok(sim2.className.includes('is-live'));
-  assert.match(document.querySelector('[data-status="live"]').textContent, /live tracking/i);
+  const sim2 = document.querySelector('[data-status]');
+  assert.match(sim2.textContent, /xplane|x-plane/i, 'the status names the simulator it is reading');
+  assert.equal(sim2.dataset.state, 'live');
   live.destroy();
 });
 
@@ -597,11 +594,10 @@ test('the expanded rail is a labelled sidebar and the focus ring stays inside it
   assert.ok(desktop, 'the rail has a desktop block');
   const rules = desktop[1];
   assert.match(rules, /--rail: 244px/, 'the expanded rail fits the longest destination');
-  assert.match(rules, /#tabs \.tab \{[^}]*flex-direction: row/, 'expanded rows put the icon beside the label');
-  assert.match(rules, /#tabs \.tab span \{[^}]*text-transform: none/, 'labels are sentence case, not stacked captions');
-  assert.match(rules, /\.app-shell\[data-collapsed="1"\] #tabs \.tab span \{ display: none; \}/, 'the icon rail hides its labels');
-  assert.match(rules, /#tabs \.tab\.on:not\(\.act\)[^{]*\{ background: none;/, 'a live feed hint is not a second current page');
-  assert.match(css, /#tabs \.tab:focus-visible \{ outline-offset: -2px; \}/, 'the rail draws its ring inside the pill');
+  assert.match(rules, /#tabs :is\(\.tab, \.rail-product\) \{[^}]*flex-direction: row/, 'expanded rows put the icon beside the label');
+  assert.doesNotMatch(css, /text-transform: uppercase/, 'labels are sentence case, not stacked captions');
+  assert.match(rules, /\[data-collapsed="1"\] #tabs :is\(\.tab, \.rail-product\) \{ flex-direction: column/, 'the narrow menu keeps a short label under each icon');
+  assert.match(css, /#tabs[^{]*:focus-visible[^{]*\{ outline[^}]*offset: -2px/, 'the rail draws its ring inside the row');
   assert.match(hud, /#qbox #sb:has\(#q:focus-visible\) \{[^}]*box-shadow:/, 'the search field shows a keyboard-focus ring, not only a border');
   assert.match(css, /\.rail-tip \{[^}]*position: fixed;/, 'the icon tooltip escapes the rail clip');
 });
@@ -615,15 +611,12 @@ test('the flight card states an arrival time and the corner badge stays short', 
   assert.ok(!/aircraft online'\):wtTxt\(\)/.test(page), 'the badge no longer prints the long feed sentence');
 });
 
-test('the rebuilt bar centres its search and the phone row stays inside the viewport', async () => {
+test('the slim bar drops the clock and account on a phone and never wraps', async () => {
   const fs = await import('node:fs');
   const css = fs.readFileSync(new URL('../app/shell.css', import.meta.url), 'utf8');
-  assert.match(css, /\.tb--rail \.tb-search \{[^}]*position:\s*absolute;[^}]*left:\s*50%/, 'the rail pages centre the search on the bar');
-  assert.match(css, /@media \(max-width: 767px\) \{[^}]*\.tb-support,[^{]*\.tb-clock,[^{]*\.tb-perf-wrap \{ display: none; \}/, 'the phone bar drops the wide controls');
-  assert.match(css, /@media \(max-width: 1024px\) \{[^}]*\.tb-support,[^{]*\.tb-perf-wrap \{ display: none; \}/, 'a narrow desktop drops the invitation and the profile before the row widens the page');
-  assert.match(css, /@media \(max-width: 1150px\) \{[^}]*\.tb-clock \{ display: none; \}/, 'the clock goes once the nav needs the room');
-  assert.match(css, /\.tb-nav a \{\s*white-space: nowrap;/, 'the five destinations never wrap onto two lines');
-  assert.match(css, /\.tb-btn \{[^}]*white-space: nowrap;/, 'a bar label never wraps into a clipped second line');
+  assert.match(css, /@media \(max-width: 767px\) \{\s*\.tb-title \{[^}]*\}\s*\.tb-clock, \.tb-account \{ display: none; \}/, 'the phone bar keeps the title, the status and the theme');
+  assert.match(css, /\.tb-title \{[^}]*text-overflow: ellipsis; white-space: nowrap;/, 'a long title never pushes the bar wider');
+  assert.match(css, /\.tb-conn \{[^}]*white-space: nowrap;/, 'the status stays on one line');
   const page = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
   assert.match(page, /grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto minmax\(0,1fr\) auto/, 'the shell column cannot be widened by its content');
 });
@@ -670,7 +663,7 @@ test('the discover page turns a mood into three cards and hands one to the plann
   const cards = document.querySelectorAll('.route-card');
   assert.equal(cards.length, 3, 'three recommendations');
   assert.ok(document.querySelector('.map-panel'), 'a map preview is present');
-  assert.ok(cards[0].textContent.includes('estimated'));
+  assert.match(cards[0].textContent, /estimated/i);
 
   const second = cards[1];
   click(second);
@@ -988,7 +981,7 @@ test('world layer: the tracker offers the style, ships the data and draws names'
   assert.ok(TRACKER_HTML.indexOf('js/data/world.js') < TRACKER_HTML.indexOf('const A='), 'the data loads before the map script');
   assert.match(TRACKER_HTML, /world:\{n:'World'/, 'a World style is offered');
   assert.match(TRACKER_HTML, /L\.style!='world'/, 'World is drawn, not tiled');
-  assert.match(TRACKER_HTML, /world:\{n:'World',m:18,a:'Natural Earth \(public domain\)'\}/, 'the source is credited in the style');
+  assert.match(TRACKER_HTML, /world:\{n:'World',m:18,a:'© OpenStreetMap contributors · Natural Earth \(public domain\)'\}/, 'the sources are credited in the style');
   // A coastline crossing the date line arrives as 179° then -179°. Joined as it
   // comes, that closing line painted horizontal bands across the whole chart, so
   // rings are unwrapped and repeated by whole worlds instead.
@@ -1142,8 +1135,8 @@ test('a selected aircraft can be followed and shows its filed airport pair', asy
 test('the live tracking strip names the callsign and aircraft type', async () => {
   const fs = await import('node:fs');
   const page = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
-  assert.match(page, /<span class="tel-pill tel-ident">CALLSIGN <b id="tCS">—<\/b><\/span>/, 'the strip has a callsign readout');
-  assert.match(page, /<span class="tel-pill tel-ident">TYPE <b id="tTY">—<\/b><\/span>/, 'the strip has an aircraft type readout');
+  assert.match(page, /<dt>Callsign<\/dt><dd><b id="tCS">—<\/b>/, 'the panel has a callsign readout');
+  assert.match(page, /<dt>Aircraft<\/dt><dd><b id="tTY">—<\/b>/, 'the panel has an aircraft type readout');
   assert.match(page, /const call=o\?\(o\.id\|\|o\.callsign\|\|'—'\)/, 'a selected target supplies its callsign');
   assert.match(page, /const kind=o\?\(o\.type\|\|o\.aircraft\|\|'—'\)/, 'a selected target supplies its type');
   assert.match(page, /tset\('tCS',String\(call\)\.toUpperCase\(\)\)/, 'the strip receives the callsign');
@@ -1217,8 +1210,8 @@ test('the map draws waypoint symbols over a route line it never rewrites', async
   assert.match(markerLayer, /cx\.rotate\(ang\)/, 'the tag lies along the course, on the line');
   assert.match(markerLayer, /function mkTag\(text,x,y,r,kind,override\)/, 'route idents sit in boxed tags');
   assert.match(markerLayer, /Math\.round\(hdg\)/, 'the tag carries the initial heading');
-  // Map labels use the shell's condensed technical face, not a default UI sans.
-  assert.match(markerLayer, /const MKF='"Bahnschrift SemiCondensed"/, 'labels are set in the condensed chart face');
+  // Map labels use the app's own typeface, the same one as the panels and the EFB.
+  assert.match(markerLayer, /const MKF='Inter,/, 'labels are set in Inter');
   assert.match(markerLayer, /\+'px '\+MKF/, 'every map label measures and draws in that face');
   assert.match(page, /registrationFromTitle|mkPlanLabel/, 'the drawing layer is wired up');
   // TOC/TOD are read from the plan: a procedure tag and an airway are only used
@@ -1328,7 +1321,7 @@ test('the flown trail is a continuous line coloured by height above the ground',
   const draw = page.slice(page.indexOf('function drawTrail(a,cur,own,key)'), page.indexOf('function trails()'));
   assert.doesNotMatch(draw, /globalAlpha=\.[0-9]/, 'the drawn path is opaque');
   assert.doesNotMatch(draw, /f\*f|wmax/, 'there is no tapering width');
-  assert.match(draw, /strokeRun\(0,m-1,TRAIL_EDGE,7\*tw\)[\s\S]*strokeRun\(from,to,ink,4\*tw\)/, 'a dark casing under a 4 px coloured line, scaled for the own trail');
+  assert.match(draw, /strokeRun\(0,m-1,mkLightBg\(\)\?'#fff':TRAIL_EDGE,7\*tw\)[\s\S]*strokeRun\(from,to,ink,4\*tw\)/, 'a casing (white on a light map) under a 4 px coloured line, scaled for the own trail');
   // Consecutive samples either side of the date line sit at opposite edges of
   // the chart; joined, that segment sweeps the whole map.
   assert.match(draw, /trailCut=\(a,b\)=>Math\.abs\(a\[0\]-b\[0\]\)>trailWorld\/2/, 'the trail breaks at the date line instead of sweeping the chart');
@@ -1516,13 +1509,13 @@ test('the accent is one colour across the map, the shell and the tokens', async 
   const shell = fs.readFileSync(new URL('../app/shell.css', import.meta.url), 'utf8');
   const ui = fs.readFileSync(new URL('../app/tokens.css', import.meta.url), 'utf8');
   assert.match(settings, /Map colours/, 'the route legend lives in Settings');
-  assert.match(page, /--acc:#e58ae0/);
   assert.match(page, /const MKSELN='#a78bfa'/);
-  assert.match(shell, /--shell-accent: #e58ae0/);
   assert.match(ui, /--acc:#e58ae0/);
+  assert.match(page, /href="tokens\.css"/, 'the Flight Deck reads the shared colours');
+  for (const [name, css] of [['index.html', page], ['shell.css', shell]]) assert.doesNotMatch(css, /--(acc|shell-accent): ?#/, `${name} does not define its own accent`);
 });
 
-test('every page offers the same five destinations', async () => {
+test('every page offers the same destinations', async () => {
   const fs = await import('node:fs');
   const read = name => fs.readFileSync(new URL(`../app/${name}`, import.meta.url), 'utf8');
   const index = read('index.html');
@@ -1530,15 +1523,17 @@ test('every page offers the same five destinations', async () => {
   assert.equal((rail.match(/class="tab/g) || []).length, 7, 'six destinations and the collapse control');
   const shell = read('js/shell.js');
   const nav = shell.match(/const NAV = \[([\s\S]*?)\];/)[1];
-  assert.equal((nav.match(/href:/g) || []).length, 5, 'the bar and the rail share one five-item list');
-  for (const href of ['index.html', 'index.html#plan', 'logbook.html', 'discover.html', 'pilot.html#settings']) {
-    assert.ok(nav.includes(`'${href}'`), `${href} is one of the five`);
+  assert.equal((nav.match(/href:/g) || []).length, 5, 'five destinations, and the profile at the foot');
+  for (const href of ['index.html', 'efb.html#/briefing', 'index.html#plan', 'logbook.html', 'discover.html']) {
+    assert.ok(nav.includes(`'${href}'`), `${href} is in the menu`);
   }
-  // Computers use the top bar and phones the bar mobile.js draws; a third one is a duplicate.
-  for (const name of ['logbook.html', 'weather.html']) {
+  assert.match(shell, /const PROFILE = \{ href: 'pilot\.html#settings'/);
+  // Computers use the side menu and phones the bar mobile.js draws; a third one is a duplicate.
+  for (const name of ['logbook.html', 'weather.html', 'discover.html', 'pilot.html', 'live.html']) {
     const page = read(name);
-    assert.ok(!page.includes('bottom-nav'), `${name} has no menu of its own`);
-    assert.ok(page.includes('js/shell.js') && page.includes('js/mobile.js'), `${name} gets the shared menus`);
+    assert.ok(!/bottom-nav|bottom-live/.test(page), `${name} has no menu of its own`);
+    assert.match(page, /<body class="[^"]*app-shell/, `${name} gets the side menu`);
+    assert.ok(page.includes('shell.css') && page.includes('js/mobile.js'), `${name} gets the shared menus`);
   }
   // Features that lost a tab are one step inside Explore.
   const discover = read('discover.html');
@@ -1802,4 +1797,39 @@ test('a chart placed only to within kilometres stays off the map', async () => {
   const page = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
   assert.match(page, /return fit&&fit\.medianM<=MC_MAX_ERROR_M\?fit:null;/);
   assert.match(page, /const MC_MAX_ERROR_M=1500;/);
+});
+
+test('every page reads the shared colours and keeps the theme that was picked', async () => {
+  const fs = await import('node:fs');
+  const app = new URL('../app/', import.meta.url);
+  for (const name of fs.readdirSync(app).filter(file => file.endsWith('.html') && !file.startsWith('chartfox-'))) {
+    const page = fs.readFileSync(new URL(name, app), 'utf8');
+    assert.match(page, /href="(tokens|stratos-ui)\.css"/, `${name} loads the shared colours`);
+    assert.doesNotMatch(page, /#0c141c|#131d27/, `${name} has none of the old navy`);
+  }
+  installDom();
+  const { initTheme, currentTheme } = await import('../app/js/ui.js');
+  for (const theme of ['night', 'day', 'contrast']) {
+    localStorage.setItem('dl.theme', theme);
+    initTheme();
+    assert.equal(currentTheme(), theme, `${theme} survives opening another page`);
+  }
+  localStorage.removeItem('dl.theme');
+});
+
+test('the full screen dashboard opens from the flight panel that is on screen', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
+  const panel = html.slice(html.indexOf('<div id="tel"'), html.indexOf('class="tel-foot"'));
+  assert.match(panel, /<button[^>]*id="telDash"/);
+  assert.match(html, /getElementById\('telDash'\)\?\.addEventListener\('click',\(\)=>window\.FDASH\?\.open\(fdData\(\)\)\)/);
+});
+
+test('the flight timer counts from the recorded start, not from when the page opened', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
+  const expr = html.match(/if\(liveT0\)\{const secs=(.*?);telTimer/)[1];
+  const secs = (startTime, liveT0) => new Function('live', 'liveT0', 'Date', `return ${expr}`)({ d: { currentFlight: { startTime } } }, liveT0, { now: () => 1000000 });
+  assert.equal(secs(400000, 990000), 600);
+  assert.equal(secs(undefined, 990000), 10);
 });

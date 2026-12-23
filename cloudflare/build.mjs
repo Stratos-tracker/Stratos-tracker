@@ -11,7 +11,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 const copy = rel => { const src = path.join(ROOT, rel); if (fs.existsSync(src)) fs.cpSync(src, path.join(OUT, rel), { recursive: true }); };
-['index.html', 'logbook.html', 'weather.html', 'robots.txt', 'sitemap.xml', 'logo.png', 'images', 'app', 'data', 'navdata/cifp']
+['index.html', 'logbook.html', 'weather.html', 'robots.txt', 'sitemap.xml', 'logo.png', 'images', 'guides', 'app', 'data', 'navdata/cifp']
   .forEach(copy);
 for (const f of fs.readdirSync(ROOT)) if (/^google.*\.html$/.test(f)) copy(f);
 

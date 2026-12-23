@@ -107,6 +107,16 @@ test('an all-flights search filters by departure and arrival without live traffi
   assert.deepEqual(long.results.map(r => `${r.origin.icao}-${r.destination.icao}`), ['EGLL-KJFK']);
 });
 
+test('a big airline whose routes are split by first digit is still found', async () => {
+  const { findAllRoutes } = await import('../app/js/lib/routefinder.js');
+  const files = {
+    'RYR-1.csv': 'h\nRYR12,RYR,12,RYR,EIDW-EPWA\n', 'RYR-8.csv': 'h\nRYR81,RYR,81,RYR,EPWA-EIDW\n',
+    'EI.csv': 'h\nEIDW,Dublin,EIDW,DUB,Dublin,IE,53.42,-6.27,242\n', 'EP.csv': 'h\nEPWA,Chopin,EPWA,WAW,Warsaw,PL,52.17,20.97,362\n',
+  };
+  const { results } = await findAllRoutes({ airline: 'RYR', fetchText: async url => files[url.split('/').pop()] ?? null });
+  assert.deepEqual(results.map(r => r.callsign).sort(), ['RYR12', 'RYR81']);
+});
+
 test('the flight-time slider passes a minute range', async () => {
   const { matchesDuration } = await import('../app/js/lib/routefinder.js');
   assert.ok(matchesDuration(90, [60, 120]) && matchesDuration(120, [60, 120]));

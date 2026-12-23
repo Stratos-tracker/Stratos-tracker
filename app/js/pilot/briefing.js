@@ -6,6 +6,37 @@ import { wireSearch, searchDirectory, airportResultHtml, directoryLabel } from '
 const WEATHER_TTL = 5 * 60 * 1000;
 const weatherCache = new Map();
 
+function decodeRaw(raw) {
+  if (!raw) return null;
+  const windMatch = raw.match(/(\d{3}|VRB)(\d{2,3})(G(\d{2,3}))?KT/);
+  const visMatch = raw.match(/\s(\d+(?:\/\d+)?|\d{4})SM\s|\s(CAVOK)\s/);
+  const clouds = raw.match(/(FEW|SCT|BKN|OVC)(\d{3})/g) || [];
+  const tempMatch = raw.match(/\s(M?\d{2})\/(M?\d{2})\s/);
+  const altMatch = raw.match(/\s([AQ])(\d{4})\s/);
+  return {
+    wind: windMatch ? {
+      direction: windMatch[1] === 'VRB' ? null : Number(windMatch[1]),
+      speedKt: Number(windMatch[2]),
+      gustKt: windMatch[4] ? Number(windMatch[4]) : null,
+    } : null,
+    visibility: visMatch ? (visMatch[2] || visMatch[1]) : null,
+    clouds,
+    temperatureC: tempMatch ? Number(tempMatch[1].replace('M', '-')) : null,
+    dewpointC: tempMatch ? Number(tempMatch[2].replace('M', '-')) : null,
+    altimeter: altMatch ? (altMatch[1] === 'A' ? Number(`${altMatch[2].slice(0, 2)}.${altMatch[2].slice(2)}`) : Number(altMatch[2])) : null,
+    altimeterUnit: altMatch ? (altMatch[1] === 'A' ? 'inHg' : 'hPa') : null,
+  };
+}
+
+/* The weather service names its decoded fields differently, so the METAR is read
+   here and only the two values it states better are taken from it. */
+export function readWeather(entry) {
+  const parsed = decodeRaw(entry?.metar);
+  if (!parsed) return null;
+  const { flight_category = null, visibility_sm: miles } = entry.decoded || {};
+  return { ...parsed, visibility: miles != null ? `${miles} sm` : parsed.visibility, flight_category };
+}
+
 export async function mount(root, ctx) {
   const savedRoutes = await getSavedRoutes().catch(() => []);
   let saved = await getSetting('briefing', null).catch(() => null);
@@ -41,9 +72,9 @@ export async function mount(root, ctx) {
     if (route.length < 2) return 'Direct (airports not resolved)';
     if (routeMode === 'saved' && savedRoutes.length) {
       const chosen = savedRoutes.find(r => r.id === savedRouteId) || savedRoutes[0];
-      return `${chosen.name} · ${route.map(p => p.id).join(' → ')}`;
+      return `${chosen.name}, ${route.map(p => p.id).join(' → ')}`;
     }
-    return `${route.map(p => p.id).join(' → ')} · direct`;
+    return `${route.map(p => p.id).join(' → ')}, direct`;
   }
 
   function persist() {
@@ -58,14 +89,14 @@ export async function mount(root, ctx) {
     }
     const runways = runwayList(airport);
     return `<div class="card">
-      <div class="card-head"><div><h3>${esc(role)} · <span class="route-id">${esc(airport.id)}</span></h3>
+      <div class="card-head"><div><h3>${esc(role)}, <span class="route-id">${esc(airport.id)}</span></h3>
         <span class="muted small">${esc(airport.name)}</span></div>
         <span class="spacer"></span><span class="tag">${esc(airport.source === 'bridge' ? 'OurAirports, worldwide' : 'OurAirports')}</span></div>
       <dl class="kv">
         <dt>Elevation</dt><dd>${airport.elev != null ? `${num(airport.elev)} ft` : '—'}</dd>
         <dt>Position</dt><dd>${Number(airport.lat).toFixed(4)}, ${Number(airport.lon).toFixed(4)}</dd>
-        <dt>Runways</dt><dd>${runways.length ? runways.map(r => `${esc(r.id)} ${r.lengthFt ? `${num(r.lengthFt)} ft` : ''}`).join(' · ') : 'not available'}</dd>
-        ${airport.fqs && Object.keys(airport.fqs).length ? `<dt>Frequencies</dt><dd>${Object.entries(airport.fqs).slice(0, 6).map(([key, value]) => `${esc(key)} ${esc(value)}`).join(' · ')}</dd>` : ''}
+        <dt>Runways</dt><dd>${runways.length ? runways.map(r => `${esc(r.id)} ${r.lengthFt ? `${num(r.lengthFt)} ft` : ''}`).join(', ') : 'not available'}</dd>
+        ${airport.fqs && Object.keys(airport.fqs).length ? `<dt>Frequencies</dt><dd>${Object.entries(airport.fqs).slice(0, 6).map(([key, value]) => `${esc(key)} ${esc(value)}`).join(', ')}</dd>` : ''}
       </dl>
       <div class="btn-row" style="margin-top:10px">
         <a class="btn small" href="pilot.html#charts?icao=${encodeURIComponent(airport.id)}">Charts</a>
@@ -107,41 +138,19 @@ export async function mount(root, ctx) {
     return runways;
   }
 
-  function decodeRaw(raw) {
-    if (!raw) return null;
-    const windMatch = raw.match(/(\d{3}|VRB)(\d{2,3})(G(\d{2,3}))?KT/);
-    const visMatch = raw.match(/\s(\d+(?:\/\d+)?|\d{4})SM\s|\s(CAVOK)\s/);
-    const clouds = raw.match(/(FEW|SCT|BKN|OVC)(\d{3})/g) || [];
-    const tempMatch = raw.match(/\s(M?\d{2})\/(M?\d{2})\s/);
-    const altMatch = raw.match(/\s([AQ])(\d{4})\s/);
-    return {
-      wind: windMatch ? {
-        direction: windMatch[1] === 'VRB' ? null : Number(windMatch[1]),
-        speedKt: Number(windMatch[2]),
-        gustKt: windMatch[4] ? Number(windMatch[4]) : null,
-      } : null,
-      visibility: visMatch ? (visMatch[2] || visMatch[1]) : null,
-      clouds,
-      temperatureC: tempMatch ? Number(tempMatch[1].replace('M', '-')) : null,
-      dewpointC: tempMatch ? Number(tempMatch[2].replace('M', '-')) : null,
-      altimeter: altMatch ? (altMatch[1] === 'A' ? Number(`${altMatch[2].slice(0, 2)}.${altMatch[2].slice(2)}`) : Number(altMatch[2])) : null,
-      altimeterUnit: altMatch ? (altMatch[1] === 'A' ? 'inHg' : 'hPa') : null,
-    };
-  }
-
   function weatherCard(code, role) {
     const entry = weather.get(code);
     const airport = find(code);
     if (!code) return `<div class="card"><h3>${esc(role)}</h3><p class="muted small">Not selected.</p></div>`;
     if (!entry) {
-      return `<div class="card"><div class="card-head"><h3>${esc(role)} · ${esc(code)}</h3><span class="spacer"></span>${weatherBusy ? tag('loading', 'muted') : tag('unavailable', 'warn')}</div>
+      return `<div class="card"><div class="card-head"><h3>${esc(role)}, ${esc(code)}</h3><span class="spacer"></span>${weatherBusy ? tag('loading', 'muted') : tag('unavailable', 'warn')}</div>
         <p class="muted small">${weatherBusy ? 'Requesting METAR and TAF…' : 'No weather has been fetched for this airport.'}</p></div>`;
     }
-    const parsed = entry.decoded || decodeRaw(entry.metar);
+    const parsed = readWeather(entry);
     const age = entry.fetchedAt ? Date.now() - entry.fetchedAt : Infinity;
     const stale = age > WEATHER_TTL;
     return `<div class="card">
-      <div class="card-head"><div><h3>${esc(role)} · ${esc(code)}</h3>
+      <div class="card-head"><div><h3>${esc(role)}, ${esc(code)}</h3>
         <span class="muted small">${esc(airport ? airport.name : '')}</span></div>
         <span class="spacer"></span>${entry.source ? tag(entry.source, 'accent') : ''}
         ${stale ? tag('stale', 'warn') : tag('fresh', 'good')}</div>
@@ -154,15 +163,15 @@ export async function mount(root, ctx) {
         <dt>Altimeter</dt><dd>${parsed.altimeter != null ? `${parsed.altimeter} ${parsed.altimeterUnit}` : 'not decoded'}</dd>
         ${parsed.flight_category ? `<dt>Flight category</dt><dd>${esc(parsed.flight_category)}</dd>` : ''}
       </dl>` : ''}
-      ${entry.taf ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer">TAF${entry.tafIssueTime ? ` · issued ${esc(new Date(entry.tafIssueTime).toLocaleString())}` : ''}</summary>
+      ${entry.taf ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer">TAF${entry.tafIssueTime ? `, issued ${esc(new Date(entry.tafIssueTime).toLocaleString())}` : ''}</summary>
         <pre style="white-space:pre-wrap;margin:8px 0 0;font-size:11.5px">${esc(entry.taf)}</pre></details>` : '<p class="help" style="margin-top:8px">No TAF available for this airport from the current weather source.</p>'}
-      <p class="help" style="margin-top:8px">Fetched ${esc(fmtDateTime(entry.fetchedAt))} · ${esc(entry.source || 'weather source')}. Forecasts change; re-check before flight.</p>
+      <p class="help" style="margin-top:8px">Fetched ${esc(fmtDateTime(entry.fetchedAt))}, ${esc(entry.source || 'weather source')}. Forecasts change; re-check before flight.</p>
     </div>`;
   }
 
   function windComponents() {
     const entry = weather.get(dep);
-    const parsed = entry ? (entry.decoded || decodeRaw(entry.metar)) : null;
+    const parsed = readWeather(entry);
     if (!parsed || !parsed.wind || parsed.wind.direction == null) return '';
     const airport = find(dep);
     if (!airport) return '';
@@ -170,7 +179,7 @@ export async function mount(root, ctx) {
     if (!runways.length) return '';
     const speed = Math.max(parsed.wind.speedKt, parsed.wind.gustKt || 0);
     return `<div class="card" style="margin-top:12px">
-      <div class="card-head"><h2>Departure wind components</h2><span class="hint">${esc(dep)} · using ${speed} kt ${parsed.wind.gustKt ? '(gust)' : ''}</span></div>
+      <div class="card-head"><h2>Departure wind components</h2><span class="hint">${esc(dep)}, using ${speed} kt ${parsed.wind.gustKt ? '(gust)' : ''}</span></div>
       <div class="table-wrap"><table class="data"><thead><tr><th>Runway</th><th class="num">Head / tail</th><th class="num">Crosswind</th></tr></thead><tbody>
       ${runways.map(runway => {
         const angle = ((parsed.wind.direction - runway.heading) * Math.PI) / 180;
@@ -181,7 +190,7 @@ export async function mount(root, ctx) {
           <td class="num">${Math.abs(cross)} kt ${cross > 0 ? 'from right' : cross < 0 ? 'from left' : ''}</td></tr>`;
       }).join('')}
       </tbody></table></div>
-      <p class="help" style="margin-top:8px">Calculated from the current METAR wind. Not a crosswind limit check — consult your aircraft manual.</p>
+      <p class="help" style="margin-top:8px">Calculated from the current METAR wind. It is not a crosswind limit check: use your aircraft manual.</p>
     </div>`;
   }
 
@@ -333,7 +342,7 @@ export async function mount(root, ctx) {
         <div class="stat"><span class="stat-label">Planned distance</span><b class="stat-value">${canRoute ? `${num(totals.distanceNm, 0)} nm` : '—'}</b><span class="stat-hint">${canRoute ? 'Along the selected route' : 'Resolve both airports'}</span></div>
         <div class="stat"><span class="stat-label">Estimated time</span><b class="stat-value">${canRoute ? `${Math.floor(totals.eteMinutes / 60)}h ${String(totals.eteMinutes % 60).padStart(2, '0')}m` : '—'}</b><span class="stat-hint">Includes climb/descent estimate</span></div>
         <div class="stat"><span class="stat-label">Route</span><b class="stat-value" style="font-size:17px">${esc(routeLabel())}</b><span class="stat-hint">${route.length} waypoint${route.length === 1 ? '' : 's'}</span></div>
-        <div class="stat"><span class="stat-label">Estimate basis</span><b class="stat-value" style="font-size:14px;font-weight:600">${esc(`${cruiseKts} kt · FL${Math.round(cruiseAlt / 100)}`)}</b><span class="stat-hint">No winds, fuel or ATC modelling</span></div>
+        <div class="stat"><span class="stat-label">Estimate basis</span><b class="stat-value" style="font-size:14px;font-weight:600">${esc(`${cruiseKts} kt, FL${Math.round(cruiseAlt / 100)}`)}</b><span class="stat-hint">No winds, fuel or ATC modelling</span></div>
       </div>
 
       <div class="section-title"><h2>Airports</h2><span class="hint">${esc(directoryLabel(ctx.directory))}</span></div>
@@ -343,7 +352,7 @@ export async function mount(root, ctx) {
         ${alternate ? airportInfoCard(alternate, 'Alternate') : `<div class="card"><div class="card-head"><h3>Alternate</h3></div><p class="muted small">Not selected.</p></div>`}
       </div>
 
-      <div class="section-title"><h2>Route</h2><span class="hint">Estimates only — not an operational flight plan</span></div>
+      <div class="section-title"><h2>Route</h2><span class="hint">Estimates only, not an operational flight plan</span></div>
       <div class="card flush">
         ${canRoute ? `<div class="table-wrap" style="border:0"><table class="data"><thead><tr><th>#</th><th>Waypoint</th><th>Name</th><th class="num">Leg</th><th class="num">Track</th></tr></thead><tbody>
           ${route.map((point, index) => {
@@ -356,7 +365,7 @@ export async function mount(root, ctx) {
         <p class="help" style="padding:12px 16px">${esc(totals.method)}</p>
       </div>
 
-      <div class="section-title"><h2>Weather</h2><span class="hint">METAR and TAF · source and age shown</span></div>
+      <div class="section-title"><h2>Weather</h2><span class="hint">METAR and TAF, source and age shown</span></div>
       <div id="briefing-weather"></div>
 
       <div class="grid grid-2" style="margin-top:16px">
@@ -365,7 +374,7 @@ export async function mount(root, ctx) {
           <dl class="kv">
             <dt>Fuel now</dt><dd>${fuel ? esc(fuel) : 'Not available'}</dd>
             <dt>Payload</dt><dd>${esc(payload)}</dd>
-            <dt>Planned fuel</dt><dd>Not calculated — use SimBrief or your aircraft's performance data.</dd>
+            <dt>Planned fuel</dt><dd>Not calculated. Use SimBrief or your aircraft's performance data.</dd>
           </dl>
           <p class="help" style="margin-top:8px">Simulator fuel is shown only when the connected bridge reports it. No fuel figure is invented for planning.</p>
         </div>

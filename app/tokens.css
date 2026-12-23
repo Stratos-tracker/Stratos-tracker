@@ -1,83 +1,68 @@
-/* Stratos design tokens: the one palette and scale every page uses.
-   The Flight Deck pages read them through stratos-ui.css; the EFB links this
-   file directly and aliases its --efb-* names to these. Themes are switched
-   with data-theme on <html> (stored as dl.theme): night (default), day and
-   contrast. */
+/* Stratos design tokens: the one palette, typeface and scale every page uses.
+   The other stylesheets only ever read these names; the EFB lays its airline's
+   colour over them. Themes are switched with data-theme on <html> (stored as
+   dl.theme): night (default), day and high contrast. */
 
-:root {
-  --bg:#0c141c;
-  --land:#131d27;
-  --coast:#33444f;
-  --grid:rgba(138,154,168,.08);
-  --ap:#c9d3dc;
-  --nav:#8a9fb0;
-  --route:#c04cc0;
-  --own:#e58ae0;
-  --txt:#eef2f5;
-  --ui:#131d27;
-  --ui2:#1b2833;
-  --mut:#93a3b0;
-  --trf:#7f8c9c;
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url(fonts/InterVariable.woff2) format("woff2"); }
+
+:root, :root[data-theme="night"] {
+  /* Pages, panels and lines */
+  --bg:#101113; --surface:#17191c; --side:#17191c; --ui:#17191c; --ui2:#24272b; --line:#2c3035; --edge:#34393f; --track:#3a4046;
+  --txt:#f1f2f3; --mut:#a5abb2; --ink:#f1f2f3; --open:#32363c; --on-open:#f1f2f3; --mark:#e58ae0;
   /* The accent marks where you are and what is on. Main buttons use --pri. */
-  --acc:#e58ae0; --on-acc:#0c141c;
-  --pri:#eef2f5; --on-pri:#0c141c;
-  --sel:color-mix(in srgb,var(--acc) 18%,var(--ui2)); --sel-line:color-mix(in srgb,var(--acc) 55%,transparent); --sel-txt:var(--txt);
-  --red:#f26b6b;
-  --grn:#4ade80;
-  --warn:#f5b83d;
-  --mag:#c04cc0;
-  --line:rgba(255,255,255,.08);
-  --focus:#e58ae0;
+  --acc:#e58ae0; --on-acc:#101113; --pri:#f1f2f3; --on-pri:#101113; --focus:#e58ae0;
+  --sel:#43484f; --sel-txt:#fff; --sel-line:#43484f;
+  --grn:#6fce93; --mag:#f08feb; --warn:#f2b544; --red:#ff8a80;
+  --lift:0 8px 24px rgba(0,0,0,.35);
+  /* The map */
+  --sea:#101316; --land:#1c1f22; --coast:#444c53; --grid:rgba(165,171,178,.12); --ap:#f1f2f3; --nav:#a5abb2;
+  --route:#c04cc0; --own:#e58ae0; --trf:#8b939b;
   color-scheme:dark;
-  font-family:"Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, system-ui, sans-serif;
-  font-synthesis:none;
 }
 :root[data-theme="day"] {
-  --bg:#e7ecf2; --land:#f2f5f8; --coast:#a9b8c7; --grid:rgba(54,78,76,.14);
-  --ap:#9a5f20; --nav:#276f66; --route:#a76820; --own:#ac5550;
-  --txt:#16222e; --ui:#f7f9fb; --ui2:#e8eef5; --mut:#5d6f82;
-  --trf:#2c5d84; --acc:#96288f; --on-acc:#fff; --pri:#14202a; --on-pri:#fff; --red:#a33d3a; --grn:#2f7d55;
-  --warn:#915711; --mag:#715884; --line:rgba(46,70,100,.18); --focus:#96288f;
+  --bg:#fff; --surface:#fff; --side:#f1f2f5; --ui:#fff; --ui2:#eef0f3; --line:#e3e5ea; --edge:#d5d9e0; --track:#d9dde3;
+  --txt:#0b1220; --mut:#5a6170; --ink:#1b2a3a; --open:#1b2a3a; --on-open:#fff; --mark:transparent;
+  --acc:#a3268f; --on-acc:#fff; --pri:#1b2a3a; --on-pri:#fff; --focus:#a3268f;
+  --sel:#1b2a3a; --sel-txt:#fff; --sel-line:#1b2a3a;
+  --grn:#17703e; --mag:#a3268f; --warn:#855300; --red:#b3261e;
+  --lift:0 1px 2px rgba(15,25,40,.1),0 8px 24px rgba(15,25,40,.1);
+  --sea:#ccd6dc; --land:#f3f4f5; --coast:#93a4ae; --grid:rgba(27,42,58,.14); --ap:#1b2a3a; --nav:#5a6170;
+  --route:#b44fa9; --own:#8c1a7b; --trf:#5f6b78;
   color-scheme:light;
 }
-:root[data-theme="night"] {
-  --bg:#0c141c; --land:#131d27; --coast:#33444f; --grid:rgba(138,154,168,.08);
-  --ap:#c9d3dc; --nav:#8a9fb0; --route:#c04cc0; --own:#e58ae0;
-  --txt:#eef2f5; --ui:#131d27; --ui2:#1b2833; --mut:#93a3b0;
-  --trf:#7f8c9c; --acc:#e58ae0; --on-acc:#0c141c; --pri:#eef2f5; --on-pri:#0c141c; --red:#f26b6b; --grn:#4ade80;
-  --warn:#f5b83d; --mag:#c04cc0; --line:rgba(255,255,255,.08); --focus:#e58ae0;
-  color-scheme:dark;
-}
 :root[data-theme="contrast"] {
-  --bg:#000; --land:#080808; --coast:#fff; --grid:rgba(255,255,255,.36);
-  --ap:#ff0; --nav:#0ff; --route:#ff0; --own:#fff;
-  --txt:#fff; --ui:#000; --ui2:#171717; --mut:#e6e6e6;
-  --trf:#7f7; --acc:#ff0; --on-acc:#000; --pri:#ff0; --on-pri:#000; --sel:#ff0; --sel-line:#ff0; --sel-txt:#000; --red:#ff7777; --grn:#7f7;
-  --warn:#ff0; --mag:#f7f; --line:rgba(255,255,255,.55); --focus:#ff0;
+  --bg:#000; --surface:#000; --side:#000; --ui:#000; --ui2:#171717; --line:rgba(255,255,255,.55); --edge:#fff; --track:#666;
+  --txt:#fff; --mut:#e6e6e6; --ink:#fff; --open:#ff0; --on-open:#000; --mark:transparent;
+  --acc:#ff0; --on-acc:#000; --pri:#ff0; --on-pri:#000; --focus:#ff0;
+  --sel:#ff0; --sel-txt:#000; --sel-line:#ff0;
+  --grn:#7f7; --mag:#f7f; --warn:#ff0; --red:#ff7777;
+  --lift:none;
+  --sea:#000; --land:#080808; --coast:#fff; --grid:rgba(255,255,255,.36); --ap:#ff0; --nav:#0ff;
+  --route:#ff0; --own:#fff; --trf:#7f7;
   color-scheme:dark;
 }
 
 :root {
+  /* One type family for every surface; figures line up in columns. */
+  --face:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --s-font:var(--face); --s-font-mono:var(--face);
+  --code:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+  --hover:color-mix(in srgb,var(--mut) 13%,transparent);
+  font-family:var(--face); font-variant-numeric:tabular-nums; font-synthesis:none;
   /* Spacing: 4px base, 8 steps. Use these instead of ad-hoc pixel gaps. */
   --s-space-1:4px;  --s-space-2:8px;  --s-space-3:12px; --s-space-4:16px;
   --s-space-5:20px; --s-space-6:24px; --s-space-7:32px; --s-space-8:48px;
-  /* Radii: one small, one default, one large, one pill. */
-  --s-radius-xs:2px; --s-radius-sm:3px; --s-radius-md:4px; --s-radius-lg:6px; --s-radius-pill:999px;
-  /* Elevation: two levels only, kept subtle so panels stay flat over the map. */
-  --s-elev-1:0 1px 2px rgba(0,0,0,.3);
-  --s-elev-2:0 4px 14px rgba(0,0,0,.35);
-  /* Type scale, 1.18 ratio. */
-  --s-fs-2xs:10px; --s-fs-xs:11px; --s-fs-sm:12px; --s-fs-md:14px;
+  /* A page starts under its title and stops before lines get too long. */
+  --gut:clamp(16px,3vw,30px); --page:1280px;
+  /* Radii: tags, controls, panels, pills. */
+  --s-radius-xs:6px; --s-radius-sm:10px; --s-radius-md:10px; --s-radius-lg:14px; --s-radius-pill:999px;
+  /* Elevation: only what floats over a map or a page has a shadow. */
+  --s-elev-1:none; --s-elev-2:var(--lift);
+  /* Type scale. */
+  --s-fs-2xs:12px; --s-fs-xs:12.5px; --s-fs-sm:13.5px; --s-fs-md:14.5px;
   --s-fs-lg:16px; --s-fs-xl:20px; --s-fs-2xl:28px; --s-fs-3xl:36px;
   --s-lh-tight:1.15; --s-lh-body:1.5;
   /* Motion: two durations, one ease. Nothing longer than 160ms. */
   --s-dur-1:90ms; --s-dur-2:160ms; --s-ease:cubic-bezier(.2,.7,.3,1);
   --s-hairline:1px solid var(--line);
-}
-
-:root {
-  /* One type family for every surface, the same list the other pages use;
-     the condensed DIN face is kept only for map labels and big airport codes. */
-  --s-font:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,system-ui,sans-serif;
-  --s-font-mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
 }

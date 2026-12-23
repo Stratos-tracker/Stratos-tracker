@@ -17,6 +17,7 @@ export const AIRLINE_MARKS = Object.freeze({
   EVA: 'images/airlines/marks/EVA.svg',
   IBE: 'images/airlines/marks/IBE.svg',
   KLM: 'images/airlines/marks/KLM.svg',
+  MEA: 'images/airlines/marks/MEA.svg',
   SWR: 'images/airlines/marks/SWR.svg',
   THA: 'images/airlines/marks/THA.svg',
   THY: 'images/airlines/marks/THY.svg',

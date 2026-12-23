@@ -5,251 +5,169 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0c141c">
+<meta name="theme-color" content="#101113">
 <title>Stratos — Pilot Logbook</title>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
+<link rel="stylesheet" href="stratos-ui.css">
 <style>
-:root {
-  box-sizing: border-box;
-  padding-top: env(safe-area-inset-top,0px);
-  padding-bottom: env(safe-area-inset-bottom,0px);
-}
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 *, *::before, *::after { box-sizing: inherit; }
-html, body {
-  margin: 0; height: 100%; background: var(--bg); color: var(--txt);
-  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  overscroll-behavior: none;
-}
-a { color: var(--acc); }
-
-/* ── Layout ── */
+html, body { margin: 0; height: 100%; font: 14.5px/1.45 var(--face); overscroll-behavior: none; }
 #app { display: flex; flex-direction: column; min-height: 100dvh; }
+#main, #tab-bar, #live-bar { width: 100%; max-width: var(--page); padding-inline: var(--gut); }
+#main { flex: 1; padding-block: 20px 32px; }
 
-/* ── Topbar ── */
-#topbar {
-  display: flex; align-items: center; gap: 10px; padding: 10px 14px;
-  padding-top: calc(10px + env(safe-area-inset-top,0px));
-  background: var(--ui); border-bottom: 1px solid var(--ui2);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  position: sticky; top: 0; z-index: 20;
-}
-#topbar a.home { font-size: 20px; font-weight: 800; letter-spacing: .03em; color: var(--txt); text-decoration: none; }
-#topbar a.home span { color: var(--acc); }
-#topbar h1 { font-size: 13px; font-weight: 600; color: var(--mut); margin: 0;
-  letter-spacing: .04em; text-transform: uppercase; border-left: 1px solid var(--ui2); padding-left: 10px; }
-.spacer { flex: 1; }
-.topbar-btn {
-  background: var(--ui2); border: 1px solid var(--coast); border-radius: 6px;
-  color: var(--txt); font: inherit; font-size: 12px; padding: 6px 10px; cursor: pointer;
-}
+/* Tabs, and what you can do with the whole logbook on the right. */
+#tab-bar { padding-block: 4px; }
+#tab-bar .tab-end { margin-left: auto; }
 
-/* ── Tab bar ── */
-#tab-bar {
-  display: flex; background: var(--ui2); border-bottom: 1px solid var(--coast);
-  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
-}
-#tab-bar::-webkit-scrollbar { display: none; }
-.tab-export { margin-left: auto; }
-.tab-btn {
-  flex-shrink: 0; padding: 12px 16px; font: inherit; font-size: 13px; font-weight: 600;
-  color: var(--mut); background: none; border: none; border-bottom: 2px solid transparent;
-  cursor: pointer; white-space: nowrap;
-}
-.tab-btn.act { color: var(--acc); border-bottom-color: var(--acc); }
-
-/* ── Live status bar ── */
-#live-bar {
-  display: none; align-items: center; gap: 8px; padding: 8px 14px;
-  background: color-mix(in srgb, var(--acc) 7%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--acc) 20%, transparent);
-  font-size: 12px;
-}
+/* ── A flight being recorded ── */
+#live-bar { display: none; align-items: center; gap: 8px; padding-block: 6px; font-size: 14px; }
 #live-bar.show { display: flex; }
-.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--grn);
-  box-shadow: 0 0 8px var(--grn); animation: pulse 1.4s ease-in-out infinite; }
-@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
-#live-state-label { font-weight: 700; color: var(--acc); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--grn); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .4; } }
+#live-state-label { display: inline-block; font-weight: 600; color: var(--grn); text-transform: lowercase; }
+#live-state-label::first-letter { text-transform: uppercase; }
 
-/* ── Main ── */
-#main { flex: 1; padding: 14px; max-width: 900px; width: 100%; margin: 0 auto; }
+/* ── Totals ── */
+.stat-grid { display: flex; flex-wrap: wrap; gap: 14px 44px; margin-bottom: 24px; }
+.stat-tile b { display: block; font-size: 28px; font-weight: 640; letter-spacing: -.02em; line-height: 1.2; }
+.stat-tile span { font-size: 13.5px; color: var(--mut); }
 
-/* ── Grid stat tiles ── */
-.stat-grid { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-bottom: 22px; }
-.stat-tile b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.stat-tile.big b { font-size: 32px; }
-.stat-tile span { font-size: 11px; color: var(--mut); letter-spacing: .04em; }
+/* ── The logbook page ── */
+.lb-table th small { display: block; font-size: 12px; }
+.lb-table .lb-h1 th[colspan] { padding-bottom: 0; border-bottom: 0; color: var(--txt); font-weight: 600; }
+.lb-table .lb-h1 th[rowspan] { vertical-align: bottom; }
+.lb-table td { white-space: nowrap; }
+.lb-table td.lb-place { font-weight: 600; }
+.lb-table :is(th, td).lb-num { text-align: right; }
+.lb-table td.lb-rem { min-width: 160px; white-space: normal; color: var(--mut); }
+.lb-table tbody tr[onclick] { cursor: pointer; }
+.lb-table tbody tr[onclick]:hover td { background: var(--hover); }
+.lb-table tfoot td { border-top: 1px solid var(--edge); font-weight: 600; }
+.lb-find { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.lb-find input { flex: 1 1 200px; }
+.lb-find select { flex: 0 1 180px; }
 
+.section { margin-bottom: 14px; padding: 18px 20px; }
+.section h2 { margin: 0 0 12px; }
+.section p { margin: 0 0 10px; }
+.section p:last-child { margin: 0; }
+.hint { font-size: 13.5px; color: var(--mut); }
 
-/* ── Pilot logbook page ── */
-.lb-book { overflow-x: auto; border: 1px solid rgba(255,255,255,.1); border-radius: 6px; background: #131d27; }
-.lb-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.lb-table th { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #9aa5b1; background: #131d27; padding: 7px 10px; border: 1px solid rgba(255,255,255,.08); text-align: left; vertical-align: bottom; white-space: nowrap; }
-.lb-table th small { display: block; font-size: 9px; letter-spacing: .02em; text-transform: none; color: #6b7682; font-weight: 500; }
-.lb-table .lb-h1 th[colspan] { text-align: center; }
-.lb-table td { padding: 8px 10px; border-left: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); white-space: nowrap; font-family: ui-monospace, "SF Mono", Consolas, monospace; color: #dfe5ec; }
-.lb-table td.lb-place { font-weight: 600; letter-spacing: .03em; }
-.lb-table td.lb-num { text-align: right; }
-.lb-table td.lb-rem { font-family: inherit; color: #9aa5b1; white-space: normal; min-width: 160px; }
-.lb-table tbody tr { cursor: pointer; }
-.lb-table tbody tr:hover td { background: rgba(255,255,255,.035); }
-.lb-table tfoot td { border-top: 2px solid rgba(255,255,255,.18); background: #131d27; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #c7d0da; }
-.lb-table tfoot td.lb-num { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12.5px; text-transform: none; }
-
-/* ── Section ── */
-.section { background: var(--ui2); border: 1px solid var(--coast); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
-.section h2 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--mut); text-transform: uppercase; }
-
-/* ── Flight list ── */
-.flight-row {
-  display: flex; gap: 10px; align-items: flex-start; padding: 10px 0;
-  border-bottom: 1px solid rgba(138, 154, 168, .35); cursor: pointer;
-}
-.flight-row:last-child { border-bottom: none; }
-.flight-row:hover { background: color-mix(in srgb, var(--acc) 4%, transparent); border-radius: 8px; margin: 0 -8px; padding: 10px 8px; }
+/* ── Flight rows ── */
+.flight-row { display: flex; gap: 14px; align-items: center; margin: 0 -10px; padding: 10px; border-radius: var(--s-radius-sm); cursor: pointer; }
+.flight-row + .flight-row { box-shadow: 0 -1px var(--line); }
+.flight-row:hover { background: var(--hover); }
 .fl-main { flex: 1; min-width: 0; }
-.fl-route { font-size: 15px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fl-sub { font-size: 12px; color: var(--mut); }
-.fl-right { text-align: right; font-size: 12px; color: var(--mut); }
-.fl-right b { display: block; font-size: 13px; color: var(--txt); }
-.fl-incomplete { opacity: .55; }
+.fl-route { font-size: 15.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-sub, .fl-right { font-size: 13.5px; color: var(--mut); }
+.fl-right { text-align: right; }
+.fl-right b { font-size: 14.5px; font-weight: 600; color: var(--txt); }
+.fl-incomplete { opacity: .6; }
+.is-warn { color: var(--warn); }
 
-/* ── Aircraft / Airport cards ── */
-.ac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 10px; }
-.ac-card {
-  background: var(--land); border: 1px solid var(--coast); border-radius: 8px;
-  padding: 12px 14px; cursor: pointer;
-}
-.ac-card:hover { border-color: var(--acc); }
-.ac-card .ac-type { font-size: 18px; font-weight: 800; letter-spacing: .02em; margin-bottom: 4px; }
-.ac-card .ac-reg { font-size: 11px; color: var(--mut); font-variant-numeric: tabular-nums; }
-.ac-card .ac-stats { display: flex; gap: 10px; margin-top: 8px; }
-.ac-stat { text-align: center; flex: 1; background: var(--ui2); border-radius: 8px; padding: 6px; }
-.ac-stat b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
-.ac-stat span { font-size: 10px; color: var(--mut); }
+/* ── Aircraft ── */
+.ac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.ac-card { overflow: hidden; padding: 14px 16px 16px; cursor: pointer; }
+.ac-card:hover { border-color: var(--mut); }
+.ac-card .ac-type { font-size: 17px; font-weight: 640; }
+.ac-card .ac-reg { font-size: 13.5px; color: var(--mut); }
+.ac-card .ac-stats { display: flex; gap: 26px; margin-top: 12px; }
+.ac-stat { background: none; }
+.ac-stat b { display: block; font-size: 17px; font-weight: 600; }
+.ac-stat span { font-size: 13px; color: var(--mut); }
+.ac-photo { display: block; width: calc(100% + 32px); height: 132px; margin: -14px -16px 12px; object-fit: cover; background: var(--ui2); }
+.fl-shot { flex: none; width: 72px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--ui2); }
+:is(.ac-photo, .fl-shot).no-shot { display: none; }
+:is(.ac-photo, .fl-shot):not([src]) { visibility: hidden; }
 
-/* ── Aircraft photography ── */
-.ac-card { overflow: hidden; }
-.ac-photo { display: block; width: calc(100% + 28px); margin: -12px -14px 10px; height: 96px; object-fit: cover; background: var(--ui2); }
-.ac-photo.no-shot { display: none; }
-.fl-shot { width: 64px; height: 44px; flex: 0 0 64px; border-radius: 8px; object-fit: cover; background: var(--ui2); border: 1px solid var(--coast); }
-.fl-shot.no-shot { display: none; }
-.acp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.acp-head h2 { margin: 0; font-size: 18px; }
-.acp-reg { font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--acc); }
-.acp-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--mut); margin-bottom: 10px; }
-.acp-shot { margin: 0 0 8px; border-radius: 8px; overflow: hidden; background: var(--ui2); border: 1px solid var(--coast); }
+.acp-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; font-size: 14px; color: var(--mut); }
+.acp-reg { font-weight: 600; color: var(--txt); }
+.acp-shot { margin: 0 0 10px; border-radius: var(--s-radius-sm); overflow: hidden; background: var(--ui2); }
 .acp-shot img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
-.acp-shot figcaption { padding: 7px 10px; font-size: 10.5px; color: var(--mut); }
-.acp-shot a { color: var(--acc); text-decoration: none; }
-.acp-shot a:hover { text-decoration: underline; }
-.acp-shot.none { display: flex; flex-direction: column; gap: 4px; padding: 22px 14px; text-align: center; }
-.acp-shot.none b { font-size: 15px; }
-.acp-shot.none span { font-size: 11.5px; color: var(--mut); }
-.acp-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 2px; }
-.acp-btn { background: var(--ui2); border: 1px solid var(--coast); border-radius: 6px; color: var(--txt); font: inherit; font-size: 12px; font-weight: 600; padding: 8px 13px; cursor: pointer; }
-.acp-btn:hover { border-color: var(--acc); }
-.acp-btn:disabled { opacity: .45; cursor: default; }
-.acp-btn.primary { background: var(--pri); border-color: var(--pri); color: var(--on-pri); }
-.acp-msg { font-size: 11.5px; color: var(--mut); }
+.acp-shot figcaption { padding: 8px 12px; font-size: 13px; color: var(--mut); }
+.acp-shot.none { display: flex; flex-direction: column; gap: 4px; padding: 26px 16px; text-align: center; }
+.acp-shot.none b { font-size: 16px; }
+.acp-shot.none span, .acp-msg { font-size: 13.5px; color: var(--mut); }
+.acp-tools, .acp-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 2px; }
 .acp-gallery { display: grid; gap: 8px; }
-.acp-stage { position: relative; border-radius: 8px; overflow: hidden; background: var(--ui2); border: 1px solid var(--coast); }
-.acp-stage img { display: block; width: 100%; max-height: 280px; object-fit: contain; background: #05090f; }
-.acp-stage .acp-nav { position: absolute; top: 50%; transform: translateY(-50%); }
+.acp-stage { position: relative; border-radius: var(--s-radius-sm); overflow: hidden; background: var(--ui2); }
+.acp-stage img { display: block; width: 100%; max-height: 280px; object-fit: contain; }
+.acp-stage .acp-nav { position: absolute; top: 50%; translate: 0 -50%; min-width: 40px; padding: 0; font-size: 20px; }
 .acp-stage .acp-nav.prev { left: 8px; }
 .acp-stage .acp-nav.next { right: 8px; }
-.acp-empty { padding: 26px 14px; text-align: center; font-size: 12px; color: var(--mut); }
-.acp-thumbs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.acp-thumb { position: relative; flex: 0 0 auto; width: 72px; height: 50px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; background: var(--ui2); }
+.acp-empty { padding: 30px 16px; text-align: center; font-size: 14px; color: var(--mut); }
+.acp-thumbs { display: flex; gap: 6px; overflow-x: auto; }
+.acp-thumb { position: relative; flex: none; width: 76px; height: 52px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; }
 .acp-thumb.on { border-color: var(--acc); }
 .acp-thumb .pick { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
-.acp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.acp-thumb .x { position: absolute; top: 1px; right: 1px; width: 17px; height: 17px; border: 0; border-radius: 6px; background: rgba(3,7,18,.72); color: #dde4ea; font-size: 11px; line-height: 1; cursor: pointer; }
-.acp-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.acp-bar label { font-size: 11px; color: var(--mut); display: flex; align-items: center; gap: 6px; }
-.acp-bar select { background: var(--land); border: 1px solid var(--coast); border-radius: 6px; color: var(--txt); font: inherit; font-size: 12px; padding: 6px 8px; }
-.acp-upload { display: inline-flex; align-items: center; gap: 6px; background: var(--ui2); border: 1px dashed var(--coast); border-radius: 8px; padding: 7px 11px; font-size: 12px; cursor: pointer; }
-.acp-upload input { display: none; }
-@media (max-width: 480px) { .fl-shot { width: 52px; flex-basis: 52px; height: 40px; } }
+.acp-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.acp-thumb .x { position: absolute; top: 0; right: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: rgba(16,17,19,.72); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; }
+.acp-bar label:not(.s-btn) { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--mut); }
+.acp-bar select { width: auto; }
+.acp-bar input[type="file"] { display: none; }
 
-/* ── Achievements ── */
-.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 10px; }
-.ach-card {
-  background: var(--land); border: 1px solid var(--coast); border-radius: 8px;
-  padding: 12px; text-align: center;
-}
-.ach-card.earned { border-color: var(--warn); background: rgba(251,191,36,.06); }
-.ach-icon { font-size: 24px; font-weight: 700; line-height: 1; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
-.ach-card.locked .ach-icon { color: var(--mut); }
-.ach-name { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
-.ach-card.locked .ach-name { color: var(--mut); }
-.ach-desc { font-size: 11px; color: var(--mut); }
-.ach-card.earned .ach-date { font-size: 10px; color: var(--warn); margin-top: 4px; }
-.ach-prog { height: 3px; background: var(--ui2); border-radius: 2px; margin-top: 8px; overflow: hidden; }
-.ach-prog-fill { height: 100%; background: var(--acc); border-radius: 2px; }
+/* ── Achievements: a list, earned ones first in ink, the rest quiet ── */
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 44px; }
+.ach-card { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 13px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.ach-icon { grid-row: 1 / 3; font-size: 20px; font-weight: 640; letter-spacing: -.02em; }
+.ach-name { font-size: 15px; font-weight: 600; }
+.ach-desc { grid-column: 2; font-size: 13.5px; color: var(--mut); }
+.ach-card.locked :is(.ach-icon, .ach-name) { color: var(--mut); font-weight: 500; }
+.ach-date { grid-row: 1 / 3; grid-column: 3; font-size: 13px; color: var(--grn); }
+.ach-prog { grid-row: 1 / 3; grid-column: 3; width: 72px; height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.ach-prog-fill { height: 100%; border-radius: 3px; background: var(--ink); }
 
-/* ── Bar chart ── */
-.bar-chart { display: flex; align-items: flex-end; gap: 3px; height: 60px; margin-top: 8px; }
-.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.bar-fill { width: 100%; background: var(--acc); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .7; }
-.bar-label { font-size: 9px; color: var(--mut); }
+/* ── Hours a month ── */
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 96px; }
+.bar-col { flex: 0 1 64px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.bar-fill { width: 100%; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--ink); opacity: .8; }
+.bar-label { font-size: 12.5px; color: var(--mut); }
 
-/* ── Detail panel ── */
-#detail-panel {
-  display: none; position: fixed; inset: 0; z-index: 30;
-  background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+/* ── One flight or aircraft, over the page ── */
+#detail-panel { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.5); }
+#detail-panel.show { display: flex; align-items: flex-end; justify-content: center; }
+#detail-inner { width: 100%; max-height: 84dvh; overflow-y: auto; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0; background: var(--ui); }
+.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.detail-head h2 { margin: 0; font-size: 22px; font-weight: 660; letter-spacing: -.01em; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.detail-cell { padding: 10px 13px; }
+.detail-cell span { font-size: 13px; color: var(--mut); }
+.detail-cell b { display: block; font-size: 17px; font-weight: 600; }
+.detail-note { margin: 0 0 12px; padding: 10px 13px; border-radius: var(--s-radius-sm); background: color-mix(in srgb, var(--warn) 12%, var(--ui)); font-size: 14px; }
+.detail-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.detail-acts .s-btn--danger { margin-left: auto; }
+@media (min-width: 768px) {
+  #detail-panel.show { align-items: center; padding: 24px; }
+  #detail-inner { width: min(760px, 100%); padding: 24px 28px; border: 1px solid var(--line); border-radius: var(--s-radius-lg); }
 }
-#detail-panel.show { display: flex; align-items: flex-end; }
-#detail-inner {
-  background: var(--bg); border-top: 1px solid var(--coast);
-  border-radius: 10px 10px 0 0; width: 100%; max-height: 80dvh; overflow-y: auto;
-  padding: 20px 16px; padding-bottom: calc(20px + env(safe-area-inset-bottom,0px));
-}
-#detail-inner h2 { margin: 0 0 12px; font-size: 18px; }
-.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-.detail-cell { background: var(--ui2); border-radius: 8px; padding: 10px 12px; }
-.detail-cell b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
-.detail-cell span { font-size: 11px; color: var(--mut); }
 
-/* ── Profile edit ── */
-#profile-section input, #profile-section textarea, #profile-section select {
-  width: 100%; background: var(--land); border: 1px solid var(--coast); border-radius: 6px;
-  color: var(--txt); font: inherit; padding: 10px 12px; margin-top: 4px; outline: none;
-}
-#profile-section input:focus, #profile-section textarea:focus { border-color: var(--acc); }
-#profile-section label { font-size: 12px; color: var(--mut); display: block; margin-top: 10px; }
-.save-btn {
-  background: var(--pri); color: var(--on-pri); border: none; border-radius: 6px;
-  font: inherit; font-size: 14px; font-weight: 700; padding: 12px 24px;
-  cursor: pointer; margin-top: 14px; width: 100%;
-}
-.save-btn:hover { filter: brightness(1.1); }
-.share-btn {
-  background: var(--ui2); border: 1px solid var(--coast); border-radius: 6px;
-  font: inherit; font-size: 13px; font-weight: 600; padding: 10px 16px;
-  cursor: pointer; color: var(--txt); margin-top: 8px; width: 100%;
-}
-.avatar-circle {
-  width: 72px; height: 72px; border-radius: 50%; background: var(--coast);
-  display: flex; align-items: center; justify-content: center; font-size: 28px;
-  border: 2px solid var(--acc); margin-bottom: 10px;
-}
-.pilot-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
-.pilot-info h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
-.pilot-info p { margin: 0; font-size: 13px; color: var(--mut); }
+/* ── Profile ── */
+#profile-section { max-width: 720px; }
+#profile-section label { display: block; margin-top: 14px; font-size: 14px; font-weight: 600; }
+#profile-section :is(input:not([type="checkbox"]), textarea, select) { margin-top: 6px; font-weight: 400; }
+#profile-section label.opt { display: flex; align-items: center; gap: 12px; font-weight: 400; cursor: pointer; }
+#profile-section .opt input { flex: none; width: 20px; height: 20px; accent-color: var(--acc); }
+#profile-section .s-btn { margin-top: 16px; }
+.avatar-circle { flex: none; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 50%; background: var(--ui2); font-size: 24px; font-weight: 600; }
+.pilot-header { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; }
+.pilot-info { flex: 1; }
+.pilot-info h3 { margin: 0; font-size: 20px; font-weight: 660; }
+.pilot-info p { margin: 0; font-size: 14px; color: var(--mut); }
 
-/* ── Empty / Bridge state ── */
-.empty-block { text-align: center; padding: 40px 20px; color: var(--mut); }
-.empty-block .big-icon { font-size: 44px; margin-bottom: 10px; }
-
-
+.empty-block { max-width: 520px; padding: 40px 0; color: var(--mut); }
+.empty-block b { display: block; margin-bottom: 4px; font-size: 18px; font-weight: 640; color: var(--txt); }
+.empty-block p { margin: 0; }
 @media (max-width: 480px) {
-  .detail-grid { grid-template-columns: 1fr 1fr; }
+  .fl-shot { width: 56px; height: 40px; }
+  .detail-acts .s-btn { flex: 1 1 45%; margin: 0; }
 }
 </style>
-<link rel="stylesheet" href="stratos-ui.css">
 <link rel="stylesheet" href="shell.css">
 <script src="js/account/gate.js"></script><link rel="stylesheet" href="mobile.css">
 </head>
-<body data-mobile-section="flights">
+<body class="app-shell" data-collapsed="1" data-mobile-section="flights">
 <div id="app">
 
 <!-- Topbar -->
@@ -259,27 +177,27 @@ a { color: var(--acc); }
 <div id="live-bar">
   <div class="live-dot"></div>
   <span>Flight in progress</span>
-  <span id="live-state-label">PARKED</span>
+  <span id="live-state-label">Parked</span>
   <span class="spacer"></span>
   <span id="live-timer">0:00</span>
 </div>
 
 <!-- Tab bar -->
-<div id="tab-bar">
+<div id="tab-bar" class="subnav">
   <button class="tab-btn act" data-tab="overview" onclick="switchTab(this)">Overview</button>
   <button class="tab-btn" data-tab="flights" onclick="switchTab(this)">Flights</button>
   <button class="tab-btn" data-tab="aircraft" onclick="switchTab(this)">Aircraft</button>
   <button class="tab-btn" data-tab="airports" onclick="switchTab(this)">Airports</button>
   <button class="tab-btn" data-tab="achievements" onclick="switchTab(this)">Achievements</button>
   <button class="tab-btn" data-tab="leaderboard" onclick="switchTab(this)">Leaderboard</button>
-  <button class="tab-btn tab-export" type="button" onclick="importFlightLog()" title="Import a Volanta or ELEVATEX flight export (CSV or JSON)">Import Volanta / ELEVATEX</button>
-  <button class="tab-btn tab-export" type="button" onclick="exportCSV()">Export CSV</button>
+  <button class="s-btn tab-end" type="button" onclick="importFlightLog()" title="Import a Volanta or ELEVATEX flight export (CSV or JSON)">Import flights</button>
+  <button class="s-btn" type="button" onclick="exportCSV()">Export CSV</button>
 </div>
 
 <div id="main">
   <!-- Overview tab -->
   <div id="tab-overview" class="tab-panel">
-    <div id="profile-header-mini" style="margin-bottom:14px"></div>
+    <div id="profile-header-mini"></div>
     <div class="stat-grid" id="stat-grid"></div>
     <div class="section" id="activity-chart-section" style="display:none">
       <h2>Monthly hours (last 12 months)</h2>
@@ -291,9 +209,9 @@ a { color: var(--acc); }
 
   <!-- Flights tab -->
   <div id="tab-flights" class="tab-panel" style="display:none">
-    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-      <input id="flight-search" placeholder="Search route, aircraft, airport…" style="flex:1;min-width:160px;background:var(--ui2);border:1px solid var(--coast);border-radius:8px;color:var(--txt);font:inherit;padding:8px 12px;outline:none" oninput="renderFlights()">
-      <select id="flight-sort" style="background:var(--ui2);border:1px solid var(--coast);border-radius:8px;color:var(--txt);font:inherit;padding:8px 10px;outline:none" onchange="renderFlights()">
+    <div class="lb-find">
+      <input id="flight-search" class="s-field" aria-label="Search your flights" placeholder="Search route, aircraft, airport…" oninput="renderFlights()">
+      <select id="flight-sort" class="s-field" aria-label="Order" onchange="renderFlights()">
         <option value="date-desc">Newest first</option>
         <option value="date-asc">Oldest first</option>
         <option value="dur-desc">Longest first</option>
@@ -820,17 +738,17 @@ function calcStats(flights) {
    ACHIEVEMENTS
 ═══════════════════════════════════════════════════════════════════════ */
 const ACHIEVEMENTS = [
-  { id:'first_flight',    mark:'1', name:'First Flight',          desc:'Complete your first flight.',              check: s => s.totalFlights >= 1 },
-  { id:'ten_flights',     mark:'10', name:'Ten Flights',           desc:'Complete 10 flights.',                     check: s => s.totalFlights >= 10, prog: s => s.totalFlights, max: 10 },
-  { id:'fifty_flights',   mark:'50', name:'Fifty Flights',         desc:'Complete 50 flights.',                     check: s => s.totalFlights >= 50, prog: s => s.totalFlights, max: 50 },
-  { id:'hundred_hours',   mark:'100 h', name:'100 Hours',             desc:'Log 100 flight hours.',                    check: s => s.totalHours >= 100,  prog: s => s.totalHours,   max: 100 },
-  { id:'five_hundred_hr', mark:'500 h', name:'500 Hours',             desc:'Log 500 flight hours.',                    check: s => s.totalHours >= 500,  prog: s => s.totalHours,   max: 500 },
-  { id:'long_haul',       mark:'6 h', name:'Long-Haul Pilot',       desc:'Complete a flight over 6 hours.',          check: s => s.longestDur >= 6 },
-  { id:'fleet_3',         mark:'3', name:'Fleet Collector',       desc:'Fly 3 different aircraft.',                check: s => s.uniqueAircraft >= 3, prog: s => s.uniqueAircraft, max: 3 },
-  { id:'explorer_5',      mark:'5', name:'Airport Explorer',      desc:'Visit 5 different airports.',              check: s => s.uniqueAirports >= 5, prog: s => s.uniqueAirports, max: 5 },
-  { id:'explorer_20',     mark:'20', name:'International Explorer',desc:'Visit 20 different airports.',             check: s => s.uniqueAirports >= 20, prog: s => s.uniqueAirports, max: 20 },
-  { id:'consistent',      mark:'4 weeks', name:'Consistent Flyer',      desc:'Fly at least once every week for a month.',check: s => s.thisMonth >= 4 },
-  { id:'smooth_land',     mark:'−100', name:'Smooth Lander',         desc:'Record a landing under -100 fpm.',         check: s => s.bestLandingRate !== null && s.bestLandingRate > -100 },
+  { id:'first_flight',    mark:'1', name:'First flight',          desc:'Complete your first flight.',              check: s => s.totalFlights >= 1 },
+  { id:'ten_flights',     mark:'10', name:'Ten flights',           desc:'Complete 10 flights.',                     check: s => s.totalFlights >= 10, prog: s => s.totalFlights, max: 10 },
+  { id:'fifty_flights',   mark:'50', name:'Fifty flights',         desc:'Complete 50 flights.',                     check: s => s.totalFlights >= 50, prog: s => s.totalFlights, max: 50 },
+  { id:'hundred_hours',   mark:'100 h', name:'100 hours',             desc:'Log 100 flight hours.',                    check: s => s.totalHours >= 100,  prog: s => s.totalHours,   max: 100 },
+  { id:'five_hundred_hr', mark:'500 h', name:'500 hours',             desc:'Log 500 flight hours.',                    check: s => s.totalHours >= 500,  prog: s => s.totalHours,   max: 500 },
+  { id:'long_haul',       mark:'6 h', name:'Long-haul pilot',       desc:'Complete a flight over 6 hours.',          check: s => s.longestDur >= 6 },
+  { id:'fleet_3',         mark:'3', name:'Fleet collector',       desc:'Fly 3 different aircraft.',                check: s => s.uniqueAircraft >= 3, prog: s => s.uniqueAircraft, max: 3 },
+  { id:'explorer_5',      mark:'5', name:'Airport explorer',      desc:'Visit 5 different airports.',              check: s => s.uniqueAirports >= 5, prog: s => s.uniqueAirports, max: 5 },
+  { id:'explorer_20',     mark:'20', name:'International explorer',desc:'Visit 20 different airports.',             check: s => s.uniqueAirports >= 20, prog: s => s.uniqueAirports, max: 20 },
+  { id:'consistent',      mark:'4 wk', name:'Consistent flyer',      desc:'Fly at least once every week for a month.',check: s => s.thisMonth >= 4 },
+  { id:'smooth_land',     mark:'−100', name:'Smooth lander',         desc:'Record a landing under -100 fpm.',         check: s => s.bestLandingRate !== null && s.bestLandingRate > -100 },
   { id:'thousand_nm',     mark:'1,000', name:'1000 nm',               desc:'Fly 1,000 nautical miles total.',          check: s => s.totalDist >= 1000, prog: s => s.totalDist, max: 1000 },
 ];
 
@@ -872,6 +790,7 @@ async function loadAndRender() {
 function switchTab(btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('act'));
   btn?.classList.add('act');
+  btn?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   activeTab = btn ? btn.dataset.tab : 'profile';
   document.querySelectorAll('.tab-panel').forEach(el => el.style.display = 'none');
   document.getElementById('tab-' + activeTab).style.display = '';
@@ -907,16 +826,16 @@ function renderOverview() {
         <h3>${escHtml(profile.displayName || 'Pilot')}</h3>
         <p>${escHtml(profile.sim || 'Flight Simulator')}</p>
       </div>
-      <button class="s-btn s-btn--sm" type="button" style="margin-left:auto" onclick="switchTab()">Edit profile</button>
+      <button class="s-btn s-btn--sm" type="button" onclick="switchTab()">Edit profile</button>
     </div>`;
 
   // Stat tiles
   document.getElementById('stat-grid').innerHTML = !s.totalFlights ? '' : [
-    { label:'flights', val: s.totalFlights },
-    { label:'hours', val: fmtHours(s.totalHours) },
-    { label:'nautical miles', val: Math.round(s.totalDist).toLocaleString() },
-    { label:'airports', val: s.uniqueAirports },
-    { label:'this month', val: s.thisMonth },
+    { label:'Flights', val: s.totalFlights },
+    { label:'Hours', val: fmtHours(s.totalHours) },
+    { label:'Nautical miles', val: Math.round(s.totalDist).toLocaleString() },
+    { label:'Airports', val: s.uniqueAirports },
+    { label:'This month', val: s.thisMonth },
   ].map(t => `<div class="stat-tile"><b>${t.val}</b><span>${t.label}</span></div>`).join('');
 
   // Monthly chart
@@ -926,9 +845,9 @@ function renderOverview() {
     document.getElementById('activity-chart-section').style.display = '';
     document.getElementById('monthly-chart').innerHTML = monthKeys.map(k => {
       const frac = maxH ? s.monthMap[k] / maxH : 0;
-      const lbl = k.slice(5); // MM
+      const lbl = new Date(k + '-01T00:00:00Z').toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' });
       return `<div class="bar-col">
-        <div class="bar-fill" style="height:${Math.max(4, frac*52)}px" title="${k}: ${fmtHours(s.monthMap[k])}"></div>
+        <div class="bar-fill" style="height:${Math.max(4, frac*72)}px" title="${k}: ${fmtHours(s.monthMap[k])}"></div>
         <div class="bar-label">${lbl}</div>
       </div>`;
     }).join('');
@@ -937,15 +856,14 @@ function renderOverview() {
   // Recent flights
   const recent = allFlights.filter(f=>f.complete).slice(0,5);
   document.getElementById('recent-flights-overview').innerHTML =
-    recent.length ? `<div class="section"><h2>Recent Flights</h2>${recent.map(flightRowHtml).join('')}</div>` : '';
+    recent.length ? `<div class="section"><h2>Recent flights</h2>${recent.map(flightRowHtml).join('')}</div>` : '';
 
   // Bridge status
   if (allFlights.length === 0) {
     document.getElementById('bridge-status-block').innerHTML = `
       <div class="empty-block">
-        
-        <p style="font-size:16px;font-weight:700;margin:0 0 8px">No flights logged yet</p>
-        <p style="margin:0;font-size:13px">Open Stratos on your PC, then fly in MSFS, X-Plane, Prepar3D or FSX. The flight is saved here when you land.</p>
+        <b>No flights logged yet</b>
+        <p>Open Stratos on your PC, then fly in MSFS, X-Plane, Prepar3D or FSX. The flight is saved here when you land.</p>
       </div>`;
   } else {
     document.getElementById('bridge-status-block').innerHTML = '';
@@ -996,7 +914,7 @@ function logbookTableHtml(flights) {
     const ldg = f.landingTime ? 1 : 0;
     total += ms; landings += ldg;
     const vs = f.landing && f.landing.vsFpm != null ? f.landing.vsFpm : f.landingVS != null ? Math.round(f.landingVS) : null;
-    const remarks = [f.callsign, vs != null ? vs + ' fpm' : '', f.incomplete || !f.complete ? 'Incomplete' : '', f.sim && f.sim !== 'Unknown' ? f.sim : ''].filter(Boolean).join(' · ');
+    const remarks = [f.callsign, vs != null ? vs + ' fpm' : '', f.incomplete || !f.complete ? 'Incomplete' : '', f.sim && f.sim !== 'Unknown' ? f.sim : ''].filter(Boolean).join(', ');
     return `<tr onclick="openFlight('${jsId(f.id)}')">
       <td>${day(f.startTime)}</td>
       <td class="lb-place">${escHtml(f.depAirport || '')}</td><td>${hm(f.takeoffTime || f.startTime)}</td>
@@ -1006,10 +924,10 @@ function logbookTableHtml(flights) {
       <td class="lb-rem">${escHtml(remarks)}</td></tr>`;
   }).join('');
   return `<div class="lb-book"><table class="lb-table">
-    <thead><tr class="lb-h1"><th rowspan="2">Date<small>dd/mm/yy</small></th><th colspan="2">Departure</th><th colspan="2">Arrival</th><th colspan="2">Aircraft</th><th rowspan="2">Total time<small>of flight</small></th><th rowspan="2">Ldg</th><th rowspan="2">Remarks</th></tr>
+    <thead><tr class="lb-h1"><th rowspan="2">Date<small>dd/mm/yy</small></th><th colspan="2">Departure</th><th colspan="2">Arrival</th><th colspan="2">Aircraft</th><th rowspan="2" class="lb-num">Flight time</th><th rowspan="2" class="lb-num">Landings</th><th rowspan="2">Remarks</th></tr>
       <tr class="lb-h2"><th>Place</th><th>Time UTC</th><th>Place</th><th>Time UTC</th><th>Type</th><th>Reg</th></tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><td colspan="7">Total this page · ${flights.length} flight${flights.length === 1 ? '' : 's'}</td><td class="lb-num">${dur(total) || '0:00'}</td><td class="lb-num">${landings}</td><td></td></tr></tfoot>
+    <tfoot><tr><td colspan="7">Total, ${flights.length} flight${flights.length === 1 ? '' : 's'}</td><td class="lb-num">${dur(total) || '0:00'}</td><td class="lb-num">${landings}</td><td></td></tr></tfoot>
   </table></div>`;
 }
 
@@ -1017,21 +935,20 @@ function flightRowHtml(f) {
   const dep = escHtml(f.depAirport || '?');
   const arr = escHtml(f.arrAirport || '?');
   const dur = f.takeoffTime && f.landingTime ? fmtHours((f.landingTime-f.takeoffTime)/3600000) : '—';
-  const dist = f.distanceNm ? f.distanceNm.toFixed(0) + ' nm' : '—';
+  const dist = f.distanceNm ? Math.round(f.distanceNm).toLocaleString() + ' nm' : '—';
   const date = f.startTime ? new Date(f.startTime).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '—';
   const incomplete = f.incomplete || !f.complete;
   const landing = f.landing && f.landing.vsFpm != null ? f.landing : null;
   const landingText = landing
-    ? escHtml(landing.vsFpm + ' fpm' + (landing.runway ? ' · RWY ' + landing.runway.id : '') + (landing.classification ? ' · ' + landing.classification.key : ''))
+    ? escHtml(landing.vsFpm + ' fpm' + (landing.runway ? ' on runway ' + landing.runway.id : '') + (landing.classification ? ', ' + landing.classification.key : ''))
     : (f.landingVS != null ? escHtml(Math.round(f.landingVS)) + ' fpm' : '');
-  const replayable = Array.isArray(f.track) && f.track.length > 1;
   return `<div class="flight-row ${incomplete?'fl-incomplete':''}" onclick="openFlight('${jsId(f.id)}')">
     ${f.registration ? `<img class="fl-shot" alt="" loading="lazy" data-flight-reg="${escHtml(f.registration)}">` : ''}
     <div class="fl-main">
       <div class="fl-route">${dep} → ${arr}</div>
-      <div class="fl-sub">${escHtml(f.aircraft || '—')} ${f.callsign ? '· ' + escHtml(f.callsign) : ''} ${landingText ? '· ' + landingText : ''} ${incomplete ? '· <span style="color:var(--warn)">Incomplete</span>' : ''}</div>
+      <div class="fl-sub">${[escHtml(f.aircraft || ''), escHtml(f.callsign || ''), landingText, incomplete ? '<span class="is-warn">Incomplete</span>' : ''].filter(Boolean).join(', ')}</div>
     </div>
-    <div class="fl-right"><b>${dur}</b>${dist}<br><span>${date}</span>${replayable ? '<br><span style="color:var(--acc)">Replay ›</span>' : ''}</div>
+    <div class="fl-right"><b>${dur}</b>, ${dist}<br>${date}</div>
   </div>`;
 }
 
@@ -1048,11 +965,11 @@ function renderAircraft() {
     <div class="ac-card" onclick="openAircraft(decodeURIComponent('${encodeURIComponent(name).replace(/'/g, '%27')}'))">
       ${data.reg ? `<img class="ac-photo" alt="" loading="lazy" data-flight-reg="${escHtml(data.reg)}">` : ''}
       <div class="ac-type">${escHtml(name)}</div>
-      <div class="ac-reg">${escHtml(data.reg || '')} · Last flown ${data.last ? new Date(data.last).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '—'}</div>
+      <div class="ac-reg">${data.reg ? escHtml(data.reg) + ', last' : 'Last'} flown ${data.last ? new Date(data.last).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '—'}</div>
       <div class="ac-stats">
-        <div class="ac-stat"><b>${data.flights}</b><span>FLIGHTS</span></div>
-        <div class="ac-stat"><b>${fmtHours(data.hours)}</b><span>HOURS</span></div>
-        <div class="ac-stat"><b>${totalHours ? Math.round(data.hours/totalHours*100) : 0}%</b><span>OF TOTAL</span></div>
+        <div class="ac-stat"><b>${data.flights}</b><span>Flights</span></div>
+        <div class="ac-stat"><b>${fmtHours(data.hours)}</b><span>Hours</span></div>
+        <div class="ac-stat"><b>${totalHours ? Math.round(data.hours/totalHours*100) : 0}%</b><span>Of your hours</span></div>
       </div>
     </div>`).join('');
 }
@@ -1066,12 +983,12 @@ function renderAirportsTab() {
     el.innerHTML = '<div class="empty-block"><p>No airports in your logbook yet.</p></div>';
     return;
   }
-  el.innerHTML = '<div class="section"><h2>Airports Visited</h2>' +
+  el.innerHTML = '<div class="section"><h2>Airports visited</h2>' +
     sorted.map(([id, data]) => `
     <div class="flight-row" onclick="window.open('index.html','_self')">
       <div class="fl-main">
         <div class="fl-route">${escHtml(id)}</div>
-        <div class="fl-sub">${data.dep} departures · ${data.arr} arrivals</div>
+        <div class="fl-sub">${data.dep} departure${data.dep === 1 ? '' : 's'}, ${data.arr} arrival${data.arr === 1 ? '' : 's'}</div>
       </div>
       <div class="fl-right"><span>${data.last ? new Date(data.last).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '—'}</span></div>
     </div>`).join('') + '</div>';
@@ -1101,65 +1018,63 @@ function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
 function renderProfileTab() {
   document.getElementById('profile-section').innerHTML = `
     <div class="section">
-      <h2>Your Profile</h2>
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+      <h2>Your profile</h2>
+      <div class="pilot-header">
         <div class="avatar-circle">${avatarText()}</div>
-        <div>
-          <div style="font-size:18px;font-weight:800">${escHtml(profile.displayName || 'Pilot')}</div>
-          <div style="font-size:12px;color:var(--mut)">${profile.username ? '@' + escHtml(profile.username) : 'Set a username below'}</div>
+        <div class="pilot-info">
+          <h3>${escHtml(profile.displayName || 'Pilot')}</h3>
+          <p>${profile.username ? '@' + escHtml(profile.username) : 'Set a username below'}</p>
         </div>
       </div>
 
-      <label>Display Name
-        <input id="p-name" value="${escHtml(profile.displayName || '')}" placeholder="Your name">
+      <label>Display name
+        <input id="p-name" class="s-field" value="${escHtml(profile.displayName || '')}" placeholder="Your name">
       </label>
       <label>Username (for your shareable link)
-        <input id="p-user" value="${escHtml(profile.username || '')}" placeholder="e.g. nyclyy" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_-]/g,'')">
+        <input id="p-user" class="s-field" value="${escHtml(profile.username || '')}" placeholder="e.g. nyclyy" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_-]/g,'')">
       </label>
       <label>Avatar (a letter or emoji)
-        <input id="p-avatar" value="${escHtml(profile.avatar)}" placeholder="${avatarText()}" maxlength="4">
+        <input id="p-avatar" class="s-field" value="${escHtml(profile.avatar)}" placeholder="${avatarText()}" maxlength="4">
       </label>
       <label>Bio
-        <textarea id="p-bio" rows="3" placeholder="A few words about your flying">${escHtml(profile.bio || '')}</textarea>
+        <textarea id="p-bio" class="s-field" rows="3" placeholder="A few words about your flying">${escHtml(profile.bio || '')}</textarea>
       </label>
-      <label>Preferred Simulator
-        <select id="p-sim">
+      <label>Preferred simulator
+        <select id="p-sim" class="s-field">
           ${['X-Plane 12','X-Plane 11','MSFS 2020','MSFS 2024','P3D','FSX','Other'].map(s=>`<option ${s===profile.sim?'selected':''}>${s}</option>`).join('')}
         </select>
       </label>
 
-      <button class="save-btn" onclick="saveProfileForm()">Save Profile</button>
+      <button class="s-btn s-btn--primary" onclick="saveProfileForm()">Save profile</button>
     </div>
 
-    <div class="section" style="margin-top:12px">
+    <div class="section">
       <h2>Community</h2>
       <label>Discord webhook (optional): post each finished flight to your server
-        <input id="p-discord" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">
+        <input id="p-discord" class="s-field" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">
       </label>
-      <div style="font-size:12px;color:var(--mut);margin:-4px 0 10px">In Discord: Server Settings → Integrations → Webhooks → New Webhook → Copy URL. It stays in this browser and posts only to that channel, while this page is open.</div>
-      <button class="save-btn" onclick="saveDiscordWebhook()">Save Discord webhook</button>
-      <label style="display:flex;align-items:center;gap:10px;margin-top:14px;cursor:pointer">
-        <input type="checkbox" id="p-leaderboard" onchange="setLeaderboardOptIn(this.checked)" style="width:auto">
-        <span>Show my username on the monthly leaderboard <span id="p-leaderboard-note" style="color:var(--mut);font-size:12px"></span></span>
+      <div class="hint" style="margin-top:8px">In Discord, open Server Settings, Integrations, Webhooks, choose New Webhook, then Copy URL. It stays in this browser and posts only to that channel, while this page is open.</div>
+      <button class="s-btn" onclick="saveDiscordWebhook()">Save Discord webhook</button>
+      <label class="opt">
+        <input type="checkbox" id="p-leaderboard" onchange="setLeaderboardOptIn(this.checked)">
+        <span>Show my username on the monthly leaderboard <span id="p-leaderboard-note" class="hint"></span></span>
       </label>
-      <label style="display:flex;align-items:center;gap:10px;margin-top:10px;cursor:pointer">
-        <input type="checkbox" id="p-publiclive" onchange="setPublicLive(this.checked)" style="width:auto">
-        <span>Show my flight on the Stratos traffic map <span style="color:var(--mut);font-size:12px">(callsign, type, route and position; never your registration)</span></span>
+      <label class="opt">
+        <input type="checkbox" id="p-publiclive" onchange="setPublicLive(this.checked)">
+        <span>Show my flight on the Stratos traffic map <span class="hint">(callsign, type, route and position; never your registration)</span></span>
       </label>
     </div>
 
-    <div class="section" style="margin-top:12px">
+    <div class="section">
       <h2>Privacy</h2>
-      <p style="font-size:13px;color:var(--mut);margin:0 0 10px">Your profile and logbook are stored in this browser. If you sign in, your flights are also saved to your Stratos account.</p>
-      <p style="font-size:13px;color:var(--mut);margin:0">To see it on your phone, sign in on both devices or <a href="pilot.html#settings?panel=phone">pair the phone</a>.</p>
+      <p>Your profile and logbook are stored in this browser. If you sign in, your flights are also saved to your Stratos account.</p>
+      <p>To see it on your phone, sign in on both devices or <a href="pilot.html#settings?panel=phone">pair the phone</a>.</p>
     </div>
 
-    <div class="section" style="margin-top:12px">
+    <div class="section">
       <h2>Data</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="topbar-btn" onclick="exportCSV()" style="flex:1">Export CSV</button>
-        <button class="topbar-btn" onclick="clearAllFlights()" style="flex:1;color:var(--red)">Clear All Flights</button>
-      </div>
+      <button class="s-btn" onclick="exportCSV()">Export CSV</button>
+      <button class="s-btn s-btn--danger" onclick="clearAllFlights()">Clear all flights</button>
     </div>`;
   fillCommunity();
 }
@@ -1200,19 +1115,19 @@ async function setLeaderboardOptIn(on) {
 }
 async function renderLeaderboard() {
   const el = document.getElementById('leaderboard-section'), month = new Date().toISOString().slice(0, 7);
-  el.innerHTML = '<div class="section"><h2>Leaderboard</h2><p style="color:var(--mut)">Loading…</p></div>';
+  el.innerHTML = '<div class="section"><h2>Leaderboard</h2><p>Loading…</p></div>';
   try {
     const base = (await account()).apiBase();
     const r = await fetch(`${base}/api/leaderboard?month=${month}`); const d = await r.json();
     if (!d.ok) throw new Error(d.error || 'unavailable');
-    const table = (title, rows, cell) => `<div class="section" style="margin-top:12px"><h2>${title}</h2>${rows.length ? `<table class="lb-table"><tbody>${rows.map((x, i) => `<tr><td class="lb-num" style="width:40px">${i + 1}</td><td class="lb-place">${escHtml(x.pilot)}</td><td class="lb-num">${cell(x)}</td></tr>`).join('')}</tbody></table>` : '<p style="color:var(--mut);margin:0">No pilots yet this month. Be the first: turn it on under Profile → Community.</p>'}</div>`;
+    const table = (title, rows, cell) => `<div class="section"><h2>${title}</h2>${rows.length ? `<table class="lb-table"><tbody>${rows.map((x, i) => `<tr><td class="lb-num" style="width:40px">${i + 1}</td><td class="lb-place">${escHtml(x.pilot)}</td><td class="lb-num">${cell(x)}</td></tr>`).join('')}</tbody></table>` : '<p>No pilots yet this month. Be the first: turn it on in your profile, under Community.</p>'}</div>`;
     const label = new Date(month + '-01T00:00:00Z').toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    el.innerHTML = `<div class="section"><h2>Leaderboard · ${escHtml(label)}</h2><p style="color:var(--mut);margin:0">Pilots who opted in, ranked on flights synced to their Stratos account this month. Usernames only.</p></div>`
+    el.innerHTML = `<div class="section"><h2>Leaderboard, ${escHtml(label)}</h2><p>Pilots who opted in, ranked on flights synced to their Stratos account this month. Usernames only.</p></div>`
       + table('Most hours', d.hours, x => x.hours.toFixed(1) + ' h')
       + table('Smoothest landing', d.smoothest, x => x.bestVs + ' fpm')
       + table('Most flights', d.flights, x => x.flights);
   } catch (e) {
-    el.innerHTML = `<div class="section"><h2>Leaderboard</h2><p style="color:var(--mut)">The leaderboard could not be loaded (${escHtml(e.message || e)}).</p></div>`;
+    el.innerHTML = `<div class="section"><h2>Leaderboard</h2><p>The leaderboard could not be loaded (${escHtml(e.message || e)}).</p></div>`;
   }
 }
 
@@ -1241,48 +1156,48 @@ function openFlight(id) {
   const f = allFlights.find(x => x.id === id);
   if (!f) return;
   const dur = f.takeoffTime && f.landingTime ? fmtHours((f.landingTime-f.takeoffTime)/3600000) : '—';
-  const dist = f.distanceNm ? f.distanceNm.toFixed(1) + ' nm' : '—';
+  const dist = f.distanceNm ? Math.round(f.distanceNm).toLocaleString() + ' nm' : '—';
   const landing = f.landing && f.landing.vsFpm != null ? f.landing : null;
-  const vs = landing ? escHtml(landing.vsFpm + ' fpm' + (landing.runway ? ' · RWY ' + landing.runway.id : '')) : (f.landingVS !== null && f.landingVS !== undefined ? Math.round(f.landingVS) + ' fpm' : '—');
+  const vs = landing ? escHtml(landing.vsFpm + ' fpm') : (f.landingVS !== null && f.landingVS !== undefined ? Math.round(f.landingVS) + ' fpm' : '—');
   const date = f.startTime ? new Date(f.startTime).toLocaleString() : '—';
   const incomplete = f.incomplete || !f.complete;
   const replayable = Array.isArray(f.track) && f.track.length > 1;
 
   document.getElementById('detail-inner').innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <h2 style="margin:0">${escHtml(f.depAirport||'?')} → ${escHtml(f.arrAirport||'?')}</h2>
-      <button onclick="closeDetail()" style="background:var(--ui2);border:1px solid var(--coast);border-radius:8px;color:var(--txt);font:inherit;padding:6px 10px;cursor:pointer">✕</button>
+    <div class="detail-head">
+      <h2>${escHtml(f.depAirport||'?')} → ${escHtml(f.arrAirport||'?')}</h2>
+      <button class="s-btn" type="button" onclick="closeDetail()">Close</button>
     </div>
-    ${incomplete ? '<div style="background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--warn);margin-bottom:10px">This flight was incomplete (bridge disconnected or flight shorter than 60 s airborne).</div>' : ''}
+    ${incomplete ? '<div class="detail-note">This flight is incomplete: the simulator disconnected, or it was airborne for less than a minute.</div>' : ''}
     <div class="detail-grid">
-      <div class="detail-cell"><span>DURATION</span><b>${dur}</b></div>
-      <div class="detail-cell"><span>DISTANCE</span><b>${dist}</b></div>
-      <div class="detail-cell"><span>AIRCRAFT</span><b>${escHtml(f.aircraft||'—')}</b></div>
-      <div class="detail-cell"><span>MAX ALTITUDE</span><b>${f.maxAlt ? Math.round(f.maxAlt).toLocaleString() + ' ft' : '—'}</b></div>
-      <div class="detail-cell"><span>LANDING RATE</span><b>${vs}</b></div>
-      <div class="detail-cell"><span>SIMULATOR</span><b>${escHtml(f.sim||'—')}</b></div>
-      ${f.callsign ? `<div class="detail-cell"><span>CALLSIGN</span><b>${escHtml(f.callsign)}</b></div>` : ''}
-      ${f.registration ? `<div class="detail-cell"><span>REGISTRATION</span><b>${escHtml(f.registration)}</b></div>` : ''}
+      <div class="detail-cell"><span>Duration</span><b>${dur}</b></div>
+      <div class="detail-cell"><span>Distance</span><b>${dist}</b></div>
+      <div class="detail-cell"><span>Aircraft</span><b>${escHtml(f.aircraft||'—')}</b></div>
+      <div class="detail-cell"><span>Highest altitude</span><b>${f.maxAlt ? Math.round(f.maxAlt).toLocaleString() + ' ft' : '—'}</b></div>
+      <div class="detail-cell"><span>Landing rate</span><b>${vs}</b></div>
+      <div class="detail-cell"><span>Simulator</span><b>${escHtml(f.sim||'—')}</b></div>
+      ${f.callsign ? `<div class="detail-cell"><span>Callsign</span><b>${escHtml(f.callsign)}</b></div>` : ''}
+      ${f.registration ? `<div class="detail-cell"><span>Registration</span><b>${escHtml(f.registration)}</b></div>` : ''}
     </div>
-    <div style="font-size:12px;color:var(--mut);margin-top:8px">Departed: ${date}</div>
-    ${replayable ? `<div style="margin-top:8px;font-size:12px;color:var(--mut)">Track: ${f.track.length} recorded samples${landing ? ' · touchdown at ' + landing.lat.toFixed(4) + ', ' + landing.lon.toFixed(4) : ''}</div>` : '<div style="margin-top:8px;font-size:12px;color:var(--mut)">No recorded position track for this flight, so replay is unavailable.</div>'}
-    ${landing ? `<div class="section" style="margin-top:12px;padding:12px">
+    <div class="hint">Departed ${date}</div>
+    ${replayable ? '' : '<div class="hint">No recorded position track for this flight, so replay is unavailable.</div>'}
+    ${landing ? `<div class="section" style="margin-top:14px">
       <h2>Landing analysis</h2>
       <div class="detail-grid">
-        <div class="detail-cell"><span>VERTICAL SPEED</span><b>${escHtml(landing.vsFpm)} fpm</b></div>
-        <div class="detail-cell"><span>GROUND SPEED</span><b>${landing.gsKt != null ? escHtml(landing.gsKt) + ' kt' : '—'}</b></div>
-        <div class="detail-cell"><span>RUNWAY</span><b>${landing.runway ? escHtml(landing.runway.id) : 'not matched'}</b></div>
-        <div class="detail-cell"><span>FROM THRESHOLD</span><b>${landing.runway ? Math.round(landing.runway.distanceFromThresholdFt).toLocaleString() + ' ft' : '—'}</b></div>
-        <div class="detail-cell"><span>RATING</span><b>${landing.classification ? escHtml(landing.classification.key) : '—'}</b></div>
-        <div class="detail-cell"><span>SOURCE</span><b>${escHtml(landing.vsSource || 'recorded')}</b></div>
+        <div class="detail-cell"><span>Vertical speed</span><b>${escHtml(landing.vsFpm)} fpm</b></div>
+        <div class="detail-cell"><span>Ground speed</span><b>${landing.gsKt != null ? escHtml(landing.gsKt) + ' kt' : '—'}</b></div>
+        <div class="detail-cell"><span>Runway</span><b>${landing.runway ? escHtml(landing.runway.id) : 'not matched'}</b></div>
+        <div class="detail-cell"><span>From the threshold</span><b>${landing.runway ? Math.round(landing.runway.distanceFromThresholdFt).toLocaleString() + ' ft' : '—'}</b></div>
+        <div class="detail-cell"><span>Rating</span><b>${landing.classification ? escHtml(landing.classification.key) : '—'}</b></div>
+        <div class="detail-cell"><span>Source</span><b>${escHtml(landing.vsSource || 'recorded')}</b></div>
       </div>
-      <div style="font-size:11px;color:var(--mut);margin-top:6px">Runway and touchdown distance are estimates from the recorded position.</div>
+      <div class="hint">Runway and touchdown distance are estimates from the recorded position.</div>
     </div>` : ''}
-    <div style="display:flex;gap:8px;margin-top:14px">
-      ${replayable ? `<button onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${jsId(f.id)}')" style="flex:1;background:var(--pri);border:1px solid var(--pri);border-radius:4px;color:var(--on-pri);font:inherit;font-weight:700;padding:10px;cursor:pointer">Replay flight</button>` : ''}
-      <button onclick="copyPirep('${jsId(f.id)}')" title="Copy a PIREP for your virtual airline (Stratos Pro)" style="flex:1;background:var(--ui2);border:1px solid var(--coast);border-radius:6px;color:var(--txt);font:inherit;font-weight:700;padding:10px;cursor:pointer">Copy PIREP</button>
-      <button onclick="shareFlight('${jsId(f.id)}')" style="flex:1;background:var(--ui2);border:1px solid var(--coast);border-radius:6px;color:var(--txt);font:inherit;font-weight:700;padding:10px;cursor:pointer">Share flight</button>
-      <button onclick="deleteFlight('${jsId(f.id)}')" style="flex:1;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;color:var(--red);font:inherit;padding:10px;cursor:pointer">Delete flight</button>
+    <div class="detail-acts">
+      ${replayable ? `<button class="s-btn s-btn--primary" onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${jsId(f.id)}')">Replay flight</button>` : ''}
+      <button class="s-btn" onclick="copyPirep('${jsId(f.id)}')" title="Copy a PIREP for your virtual airline (Stratos Pro)">Copy PIREP</button>
+      <button class="s-btn" onclick="shareFlight('${jsId(f.id)}')">Share flight</button>
+      <button class="s-btn s-btn--danger" onclick="deleteFlight('${jsId(f.id)}')">Delete flight</button>
     </div>`.replace(/<div class="detail-cell"><span>[^<]*<\/span><b>(?:—|not matched)<\/b><\/div>/g, '');
   document.getElementById('detail-panel').classList.add('show');
 }
@@ -1345,8 +1260,8 @@ function acGalleryHtml(p) {
     ? `<img src="${escHtml(p.urls[p.index])}" alt="A photo of ${escHtml(p.name)} added by the pilot">`
     : '';
   const nav = count > 1
-    ? '<button class="acp-btn acp-nav prev" type="button" onclick="slideAircraft(-1)" aria-label="Previous photo">‹</button>'
-      + '<button class="acp-btn acp-nav next" type="button" onclick="slideAircraft(1)" aria-label="Next photo">›</button>'
+    ? '<button class="s-btn acp-nav prev" type="button" onclick="slideAircraft(-1)" aria-label="Previous photo">‹</button>'
+      + '<button class="s-btn acp-nav next" type="button" onclick="slideAircraft(1)" aria-label="Next photo">›</button>'
     : '';
   const thumbs = count ? `<div class="acp-thumbs">${p.photos.map((photo, index) => `
     <span class="acp-thumb${index === p.index ? ' on' : ''}">
@@ -1357,11 +1272,11 @@ function acGalleryHtml(p) {
   return `<div class="acp-stage">${image || '<div class="acp-empty">No photos of your own yet. Add a screenshot and it stays on this device.</div>'}${nav}</div>
     ${thumbs}
     <div class="acp-bar">
-      <label class="acp-upload">Add photos<input type="file" accept="image/*" multiple onchange="addAircraftPhotos(this)"></label>
+      <label class="s-btn">Add photos<input type="file" accept="image/*" multiple onchange="addAircraftPhotos(this)"></label>
       <label>Slideshow
         <select onchange="setAircraftSlideshow(this.value)">${intervals.map(seconds => `<option value="${seconds}"${seconds === p.interval ? ' selected' : ''}>${seconds ? `every ${seconds}s` : 'off'}</option>`).join('')}</select>
       </label>
-      <span class="acp-msg">${count ? `${p.index + 1} of ${count}` : ''}${p.interval && count > 1 ? ' · cycling' : ''}</span>
+      <span class="acp-msg">${count ? `${p.index + 1} of ${count}` : ''}${p.interval && count > 1 ? ', changing by itself' : ''}</span>
     </div>`;
 }
 
@@ -1395,18 +1310,18 @@ function renderAircraftProfile() {
   const flights = allFlights.filter(f => f.aircraft === p.name && f.complete && !f.incomplete);
   const hours = flights.reduce((sum, f) => sum + (f.takeoffTime && f.landingTime ? (f.landingTime - f.takeoffTime) / 3600000 : 0), 0);
   const shot = photo
-    ? `<figure class="acp-shot"><a href="${escHtml(photo.link)}" target="_blank" rel="noopener"><img src="${escHtml(photo.src)}" alt="${escHtml(p.name)} ${escHtml(p.reg)}" loading="lazy" referrerpolicy="no-referrer"></a><figcaption>Planespotters ${photo.photographer ? '© ' + escHtml(photo.photographer) : '.net'} · <a href="${escHtml(photo.link)}" target="_blank" rel="noopener">original photograph</a></figcaption></figure>`
+    ? `<figure class="acp-shot"><a href="${escHtml(photo.link)}" target="_blank" rel="noopener"><img src="${escHtml(photo.src)}" alt="${escHtml(p.name)} ${escHtml(p.reg)}" loading="lazy" referrerpolicy="no-referrer"></a><figcaption>Planespotters${photo.photographer ? ', © ' + escHtml(photo.photographer) : '.net'}, <a href="${escHtml(photo.link)}" target="_blank" rel="noopener">original photograph</a></figcaption></figure>`
     : `<div class="acp-shot none"><b>${escHtml(p.reg || p.name)}</b><span>${escHtml(acSpotterMessage(p))}</span></div>`;
   document.getElementById('detail-inner').innerHTML = `
-    <div class="acp-head"><h2>${escHtml(p.name)}</h2><button class="acp-btn" type="button" onclick="closeDetail()">✕</button></div>
-    <div class="acp-meta"><span class="acp-reg">${escHtml(p.reg || '—')}</span><span>${escHtml(p.name)}</span><span>${flights.length} flight${flights.length === 1 ? '' : 's'} · ${fmtHours(hours)}</span></div>
+    <div class="detail-head"><h2>${escHtml(p.name)}</h2><button class="s-btn" type="button" onclick="closeDetail()">Close</button></div>
+    <div class="acp-meta"><span class="acp-reg">${escHtml(p.reg || '—')}</span><span>${escHtml(p.name)}</span><span>${flights.length} flight${flights.length === 1 ? '' : 's'}, ${fmtHours(hours)}</span></div>
     ${shot}
     <div class="acp-tools">
-      <button class="acp-btn primary" type="button" onclick="findAircraftImage()"${p.reg && !p.busy ? '' : ' disabled'}>Find Image</button>
+      <button class="s-btn s-btn--primary" type="button" onclick="findAircraftImage()"${p.reg && !p.busy ? '' : ' disabled'}>Find a photo</button>
       <span class="acp-msg">${escHtml(p.notice || (photo ? 'Spotter photo shown with credit and a link to the original.' : ''))}</span>
     </div>
-    <div class="section" style="margin-top:12px"><h2>Photo gallery</h2><div id="acp-gallery" class="acp-gallery">${acGalleryHtml(p)}</div></div>
-    <div class="section"><h2>Flight history</h2>${flights.length ? flights.slice(0, 20).map(flightRowHtml).join('') : '<div class="empty-block" style="padding:16px 0">No completed flights yet.</div>'}</div>`;
+    <div class="section"><h2>Photo gallery</h2><div id="acp-gallery" class="acp-gallery">${acGalleryHtml(p)}</div></div>
+    <div class="section"><h2>Flight history</h2>${flights.length ? flights.slice(0, 20).map(flightRowHtml).join('') : '<p>No completed flights yet.</p>'}</div>`;
   startAircraftSlideshow();
   queueMicrotask(hydrateFlightPhotos);
 }
@@ -1606,7 +1521,7 @@ function fmtDurSec(s) {
 function showToast(msg) {
   const t = document.createElement('div');
   t.textContent = msg;
-  t.style.cssText = 'position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--pri);color:var(--on-pri);font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;z-index:100;transition:opacity .4s';
+  t.style.cssText = 'position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--pri);color:var(--on-pri);font:600 14px/1.3 var(--face);padding:12px 18px;border-radius:10px;z-index:100;transition:opacity .4s';
   document.body.appendChild(t);
   setTimeout(() => { t.style.opacity=0; setTimeout(()=>t.remove(),400); }, 2500);
 }

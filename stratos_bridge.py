@@ -48,6 +48,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import stratos_cifp as nav_cifp
 import stratos_navdata as nav_near
 from stratos_cabin import CabinAudio, CabinError
+from stratos_ground import GroundError, GsxGround
 
 from bridge_logbook_addon import (
     VERSION,
@@ -1156,6 +1157,8 @@ class LiveSocket:
     open socket cost as much as one HTTP request, so a flight goes out on this.
     """
 
+    limit = 1 << 20
+
     def __init__(self, url, timeout=10):
         parts = urllib.parse.urlsplit(url)
         secure = parts.scheme == "wss"
@@ -1165,10 +1168,10 @@ class LiveSocket:
                 self.sock = ssl.create_default_context().wrap_socket(self.sock, server_hostname=parts.hostname)
             key = base64.b64encode(os.urandom(16)).decode()
             self.sock.sendall((
-                "GET %s?%s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                "GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                 "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nUser-Agent: Stratos-Bridge/%s\r\n\r\n"
-                % (parts.path, parts.query, parts.netloc, key, VERSION)).encode("ascii"))
-            self.buffer = b""
+                % (parts.path + ("?" + parts.query if parts.query else ""), parts.netloc, key, VERSION)).encode("ascii"))
+            self.buffer = self.partial = b""
             while b"\r\n\r\n" not in self.buffer:
                 self._read()
                 if len(self.buffer) > 65536:
@@ -1205,6 +1208,9 @@ class LiveSocket:
     def send(self, message):
         self._frame(1, json.dumps(message, separators=(",", ":")).encode("utf-8"))
 
+    def ping(self):
+        self.send({"type": "ping"})
+
     def receive(self, wait):
         """The messages that arrive within `wait` seconds; raises once the connection is dead."""
         now = time.monotonic()
@@ -1212,7 +1218,7 @@ class LiveSocket:
             raise ConnectionError("The live connection went quiet.")
         if now - self.pinged > 30:
             self.pinged = now
-            self.send({"type": "ping"})
+            self.ping()
         self.sock.settimeout(wait)
         try:
             self._read()
@@ -1221,13 +1227,13 @@ class LiveSocket:
             pass
         messages = []
         while len(self.buffer) >= 2:
-            opcode, size, start = self.buffer[0] & 15, self.buffer[1] & 127, 2
+            final, opcode, size, start = self.buffer[0] & 128, self.buffer[0] & 15, self.buffer[1] & 127, 2
             if size > 125:
                 start = 4 if size == 126 else 10
                 if len(self.buffer) < start:
                     break
                 size = int.from_bytes(self.buffer[2:start], "big")
-            if size > 1 << 20:
+            if len(self.partial) + size > self.limit:
                 raise ConnectionError("The live connection sent too much.")
             if len(self.buffer) < start + size:
                 break
@@ -1236,8 +1242,11 @@ class LiveSocket:
                 raise ConnectionError("The live connection closed.")
             if opcode == 9:
                 self._frame(10, payload)
-            elif opcode == 1:
-                messages.append(json.loads(payload.decode("utf-8")))
+            elif opcode in (0, 1):    # a long message may come in pieces, 0 being "continued"
+                self.partial += payload
+                if final:
+                    text, self.partial = self.partial, b""
+                    messages.append(json.loads(text.decode("utf-8")))
         return messages
 
     def close(self):
@@ -1246,6 +1255,26 @@ class LiveSocket:
         except OSError:
             pass
         self.sock.close()
+
+
+class GsxSocket(LiveSocket):
+    """The same client for GSX, whose full state is larger and which answers standard pings."""
+
+    limit = 32 << 20
+
+    def ping(self):
+        self._frame(9, b"")
+
+
+def current_simulator():
+    """The simulator the bridge is reading now ("MSFS", "X-Plane", ...), or "" for none."""
+    if msfs_status["connected"]:
+        return msfs_status.get("sim", "")
+    with state_lock:
+        return state.get("src", "") if time.time() - state.get("t", 0) < 5 else ""
+
+
+GROUND = GsxGround(GsxSocket, current_simulator, log=lambda message: log(message))
 
 
 def open_live_socket(config):
@@ -1400,11 +1429,11 @@ def udp_loop():
             except struct.error:
                 break
             with state_lock:
-                if index == 3:                       # indicated, true, ground speed
+                if index == 3:                       # kias, keas, ktas, ktgs
                     if 0.0 <= values[0] <= 1500.0:
                         state["ias"] = float(values[0])
-                    if 0.0 <= values[1] <= 1500.0:
-                        state["tas"] = float(values[1])
+                    if 0.0 <= values[2] <= 1500.0:
+                        state["tas"] = float(values[2])
                     state["gs"] = float(values[3])
                 elif index == 17:                    # pitch, roll, true/mag heading
                     if -90.0 <= values[0] <= 90.0:
@@ -1413,10 +1442,11 @@ def udp_loop():
                         state["bank"] = float(values[1])
                     state["hdg"] = float(values[2])
                     state["hdgMag"] = float(values[3]) % 360.0
-                elif index == 20:                    # lat, lon, alt MSL, alt AGL
+                elif index == 20:                    # lat, lon, alt MSL, alt AGL, runway, altimeter
                     now = time.time()
+                    dial = values[5] if values[5] not in (0.0, -999.0) else values[2]
                     state.update(lat=float(values[0]), lon=float(values[1]),
-                                 alt=float(values[2]), agl=float(values[3]),
+                                 alt=float(xplane_altitude(dial)), agl=float(values[3]),
                                  t=now, src="X-Plane")
                     # The UDP rows carry no ground track; derive it from the
                     # aircraft's own movement rather than reusing the heading.
@@ -1454,9 +1484,12 @@ XPLANE_STRING_DATAREFS = (
 )
 # The Performance page needs the airframe's current environment as well as its
 # name. These are standard X-Plane datarefs, read at 1 Hz with the identity
-# strings: altimeter setting (inHg), total weight (kg) and flap handle ratio.
+# strings: QNH (X-Plane 12 in pascals, X-Plane 11 in inHg), total weight (kg)
+# and flap handle ratio. X-Plane answers an unknown name with silence or zero,
+# so check a new one against Resources/plugins/DataRefs.txt.
 XPLANE_NUMERIC_DATAREFS = (
-    ("qnh", "sim/weather/region/altimeter_setting_inhg"),
+    ("qnhPa", "sim/weather/aircraft/qnh_pas"),
+    ("qnh", "sim/weather/barometer_sealevel_inhg"),
     ("weight", "sim/flightmodel/weight/m_total"),
     ("flap", "sim/cockpit2/controls/flap_ratio"),
 )
@@ -1466,7 +1499,12 @@ XPLANE_NUMERIC_DATAREFS = (
 XPLANE_POSITION_DATAREFS = (
     ("lat", "sim/flightmodel/position/latitude", 4, 1.0),
     ("lon", "sim/flightmodel/position/longitude", 4, 1.0),
-    ("alt", "sim/flightmodel/position/elevation", 4, 3.28084),
+    # True height differs from every altimeter by a thousand feet or more at
+    # cruise, so it only stands in when no altimeter answers (xplane_altitude).
+    ("altTrue", "sim/flightmodel/position/elevation", 4, 3.28084),
+    ("altInd", "sim/cockpit2/gauges/indicators/altitude_ft_pilot", 4, 1.0),
+    ("altPress", "sim/flightmodel2/position/pressure_altitude", 4, 1.0),
+    ("baroStd", "AirbusFBW/BaroStdCapt", 1, 1.0),      # ToLiss: 1 while on STD
     ("agl", "sim/flightmodel/position/y_agl", 4, 3.28084),
     ("gs", "sim/flightmodel/position/groundspeed", 4, 1.94384),
     # True heading and magnetic heading are separate datarefs. The map may draw
@@ -1480,11 +1518,12 @@ XPLANE_POSITION_DATAREFS = (
     ("bank", "sim/flightmodel/position/phi", 4, 1.0),
     ("pitch", "sim/flightmodel/position/theta", 4, 1.0),
     ("ias", "sim/flightmodel/position/indicated_airspeed", 4, 1.0),
-    ("tas", "sim/flightmodel/position/true_airspeed", 4, 1.0),
+    ("tas", "sim/flightmodel/position/true_airspeed", 4, 1.94384),
     ("vs", "sim/flightmodel/position/vh_ind_fpm", 4, 1.0),
     # Wheels on the ground, as X-Plane's gear model reports it: the touchdown moment.
     ("onGround", "sim/flightmodel/failures/onground_any", 10, 1.0),
-    ("windDir", "sim/cockpit2/gauges/indicators/wind_direction_degt", 2, 1.0),
+    ("windDir", "sim/weather/aircraft/wind_now_direction_degt", 2, 1.0),
+    ("windDir11", "sim/weather/wind_direction_degt", 2, 1.0),       # X-Plane 11
     ("windSpd", "sim/cockpit2/gauges/indicators/wind_speed_kts", 2, 1.0),
     ("oat", "sim/cockpit2/temperature/outside_air_temp_degc", 1, 1.0),
 )
@@ -1517,7 +1556,7 @@ RREF_SLOTS = {}
 RREF_NUMERIC_SLOTS = {}
 RREF_REQUESTS = []
 _XPLANE_CHARS = {"tail": {}, "icao": {}, "desc": {}}
-_XPLANE_NUMERIC = {"qnh": None, "weight": None, "flap": None}
+_XPLANE_NUMERIC = {"qnhPa": None, "qnh": None, "weight": None, "flap": None}
 xplane_performance_status = {
     "available": False, "qnhHpa": None, "weightKg": None,
     "flapRatio": None, "at": 0, "error": "",
@@ -1635,13 +1674,16 @@ def apply_xplane_performance():
     An implausible value is dropped rather than shown: a stale or unavailable
     dataref reads as zero, which is not a QNH, a weight or a flap setting.
     """
+    qnh_pa = _XPLANE_NUMERIC.get("qnhPa")
     qnh_inhg = _XPLANE_NUMERIC.get("qnh")
     weight = _XPLANE_NUMERIC.get("weight")
     flap = _XPLANE_NUMERIC.get("flap")
     qnh_hpa = None
     weight_kg = None
     flap_ratio = None
-    if isinstance(qnh_inhg, float) and math.isfinite(qnh_inhg) and 25.0 <= qnh_inhg <= 35.0:
+    if isinstance(qnh_pa, float) and 85000.0 <= qnh_pa <= 108500.0:
+        qnh_hpa = round(qnh_pa / 100.0, 1)
+    elif isinstance(qnh_inhg, float) and math.isfinite(qnh_inhg) and 25.0 <= qnh_inhg <= 35.0:
         qnh_hpa = round(qnh_inhg * 33.8639, 1)
     if isinstance(weight, float) and math.isfinite(weight) and 0.0 < weight <= 500000.0:
         weight_kg = round(weight, 1)
@@ -1655,6 +1697,12 @@ def apply_xplane_performance():
     )
 
 
+def xplane_altitude(fallback):
+    """What the captain's altimeter reads: the flight level on STD, else the QNH altitude."""
+    get = _XPLANE_POSITION.get
+    return (get("altPress") if get("baroStd") == 1 else None) or get("altInd") or fallback
+
+
 def apply_xplane_position():
     """Publish the position datarefs over the RREF channel, as the UDP rows do."""
     lat = _XPLANE_POSITION.get("lat")
@@ -1664,10 +1712,15 @@ def apply_xplane_position():
     now = time.time()
     with state_lock:
         state.update(lat=lat, lon=lon, t=now, src="X-Plane")
-        for key in ("alt", "agl", "gs", "vs", "ias", "tas", "bank", "pitch",
-                    "windDir", "windSpd", "oat"):
+        for key in ("agl", "gs", "vs", "ias", "tas", "bank", "pitch", "windSpd", "oat"):
             if key in _XPLANE_POSITION:
                 state[key] = _XPLANE_POSITION[key]
+        altitude = xplane_altitude(_XPLANE_POSITION.get("altTrue"))
+        if altitude is not None:
+            state["alt"] = altitude
+        wind_dir = _XPLANE_POSITION.get("windDir") or _XPLANE_POSITION.get("windDir11")
+        if wind_dir is not None:
+            state["windDir"] = wind_dir
         for key in ("hdg", "hdgMag", "trk"):
             if key in _XPLANE_POSITION:
                 state[key] = _XPLANE_POSITION[key] % 360.0
@@ -1719,6 +1772,8 @@ def xplane_identity_loop():
             data, _source = sock.recvfrom(4096)
         except socket.timeout:
             continue
+        except ConnectionResetError:     # Windows: X-Plane is not running (yet); one per request sent
+            continue
         except OSError:
             return
         changed = False
@@ -1744,6 +1799,7 @@ def xplane_identity_loop():
                     _XPLANE_NUMERIC[numeric] = value
                     changed_numbers = True
         if changed:
+            _XPLANE_POSITION.pop("baroStd", None)     # another aircraft may not have one
             apply_xplane_identity()
         if changed_numbers:
             apply_xplane_performance()
@@ -2164,7 +2220,7 @@ def msfs_loop():
             agl = requests.get("PLANE_ALT_ABOVE_GROUND") or 0
             def safe_get(name):
                 try:
-                    return requests.get(name)
+                    return requests.get(name.replace(" ", "_"))     # the library's own spelling
                 except Exception:
                     return None
 
@@ -2200,9 +2256,11 @@ def msfs_loop():
             if track is None:
                 track = ground_track_from_motion(float(lat), float(lon), time.time())
 
-            # The sim's own vertical speed, ground contact and touchdown rate (ft/s).
+            # The altimeter's reading, as in the cockpit; true height stands in without one.
+            alt = num("INDICATED ALTITUDE", -2000.0, 100000.0) or alt
+            # The sim's own vertical speed (ft/min), ground contact and touchdown rate (ft/s).
             # A rate differentiated from altitude is noisy and lags the flare.
-            vs_fps = num("VERTICAL SPEED", -1000.0, 1000.0)
+            vs_fpm = num("VERTICAL SPEED", -60000.0, 60000.0)
             on_ground = safe_get("SIM ON GROUND")
             touchdown_fps = num("PLANE TOUCHDOWN NORMAL VELOCITY", -100.0, 100.0)
 
@@ -2234,8 +2292,8 @@ def msfs_loop():
                     state["onGround"] = bool(on_ground)
                 if touchdown_fps:
                     state["touchdownVs"] = -abs(touchdown_fps) * 60.0
-                if vs_fps is not None:
-                    state["vs"] = vs_fps * 60.0
+                if vs_fpm is not None:
+                    state["vs"] = vs_fpm
                 elif previous is None:
                     previous = (float(alt), now)
                 elif now - previous[1] >= 0.5:
@@ -2417,7 +2475,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def same_origin(self):
         origin = self.headers.get("Origin")
-        if not origin:
+        if not origin:    # the desktop app: Electron sends none from its file pages
             return True
         try:
             parts = urllib.parse.urlparse(origin)
@@ -2539,6 +2597,19 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 snapshot = CABIN.control(str(data.get("action") or ""), data.get("volume"))
             except CabinError as exc:
+                self.send_json({"ok": False, "error": str(exc)}, exc.status)
+                return
+            self.send_json({"ok": True, **snapshot})
+            return
+        if path in ("/ground/request", "/ground/answer"):
+            data, error = self.read_json(4 * 1024)
+            if error or not isinstance(data, dict):
+                self.send_json({"ok": False, "error": error or "Invalid request"}, 400)
+                return
+            try:
+                snapshot = (GROUND.request(data.get("service")) if path == "/ground/request"
+                            else GROUND.answer(data.get("index"), data.get("text")))
+            except GroundError as exc:
                 self.send_json({"ok": False, "error": str(exc)}, exc.status)
                 return
             self.send_json({"ok": True, **snapshot})
@@ -2995,6 +3066,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/cabin":
             self.send_json(CABIN.state())
+            return
+        if path == "/ground":
+            self.send_json(GROUND.snapshot())
             return
         self.serve_static(path)
 
@@ -3672,6 +3746,7 @@ def main():
     threading.Thread(target=xplane_identity_loop, daemon=True).start()
     threading.Thread(target=mdns_loop, daemon=True).start()
     threading.Thread(target=msfs_loop, daemon=True).start()
+    threading.Thread(target=GROUND.run, daemon=True).start()
     threading.Thread(target=traffic_loop, daemon=True).start()
     threading.Thread(target=relay_loop, daemon=True).start()
     saved_account = load_account()

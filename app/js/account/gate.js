@@ -132,14 +132,14 @@
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-labelledby', 'share-ask-title');
-    box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,12,20,.55);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif';
-    box.innerHTML = '<div style="max-width:400px;width:100%;background:#131d27;color:#eef2f5;border:1px solid #33444f;border-radius:8px;padding:22px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35)">'
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,12,20,.55);font:15px/1.45 Inter,"Segoe UI",system-ui,sans-serif';
+    box.innerHTML = '<div style="max-width:400px;width:100%;background:var(--ui,#17191c);color:var(--txt,#f1f2f3);border:1px solid var(--edge,#34393f);border-radius:14px;padding:22px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35)">'
       + '<h2 id="share-ask-title" style="margin:0 0 8px;font-size:19px;line-height:1.3">Show your aircraft on Stratos traffic?</h2>'
       + '<p style="margin:0 0 6px">Other Stratos pilots would see your callsign, aircraft, route and position on their map while you fly.</p>'
-      + '<p style="margin:0 0 18px;color:#93a3b0;font-size:13px">You can change this at any time in Settings.</p>'
+      + '<p style="margin:0 0 18px;color:var(--mut,#a5abb2);font-size:13px">You can change this at any time in Settings.</p>'
       + '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">'
-      + '<button type="button" data-share="0" style="padding:10px 16px;border-radius:6px;border:1px solid #33444f;background:none;color:#eef2f5;font:inherit;cursor:pointer">Keep it private</button>'
-      + '<button type="button" data-share="1" style="padding:10px 16px;border-radius:6px;border:0;background:#eef2f5;color:#0c141c;font:inherit;font-weight:600;cursor:pointer">Share my flight</button>'
+      + '<button type="button" data-share="0" style="padding:10px 16px;border-radius:10px;border:1px solid var(--edge,#34393f);background:none;color:var(--txt,#f1f2f3);font:inherit;cursor:pointer">Keep it private</button>'
+      + '<button type="button" data-share="1" style="padding:10px 16px;border-radius:10px;border:0;background:var(--pri,#f1f2f3);color:var(--on-pri,#101113);font:inherit;font-weight:600;cursor:pointer">Share my flight</button>'
       + '</div></div>';
     function answer(share) {
       var asked = read(localStorage, ASKED_KEY);

@@ -36,7 +36,11 @@ const facts = pairs => `<dl class="set-facts">${pairs.filter(Boolean).map(([name
 
 /** A small piece of the map in one theme, with that theme's colours from tokens.css. */
 const themePicture = theme => {
-  const [sea, land, coast, panel, text] = theme === 'day' ? ['#e7ecf2', '#f2f5f8', '#a9b8c7', '#f7f9fb', '#16222e'] : ['#0c141c', '#131d27', '#33444f', '#1b2833', '#eef2f5'];
+  const [sea, land, coast, panel, text] = {
+    night: ['#101316', '#1c1f22', '#444c53', '#17191c', '#f1f2f3'],
+    day: ['#ccd6dc', '#f3f4f5', '#93a4ae', '#fff', '#0b1220'],
+    contrast: ['#000', '#080808', '#fff', '#000', '#ff0'],
+  }[theme];
   return `<svg viewBox="0 0 160 96" aria-hidden="true"><path fill="${sea}" d="M0 0h160v96H0z"/><path fill="${land}" stroke="${coast}" d="M70-2c-8 14 6 22 0 34s-22 10-20 26 14 18 12 42h100V-2z"/>
     <path fill="none" stroke="#c04cc0" stroke-width="2" d="M56 74 104 50l64-18"/><path fill="#e040fb" d="M0-6 4.500 5 0 2.500-4.500 5z" transform="translate(58 73) rotate(63)"/>
     <path fill="${panel}" stroke="${coast}" stroke-width=".6" d="M8 10h36v52H8z"/><path stroke="${text}" stroke-width="2.500" d="M13 18h18"/><path stroke="${text}" stroke-opacity=".4" stroke-width="2" d="M13 27h26M13 34h22M13 41h26"/></svg>`;
@@ -237,7 +241,7 @@ export async function mount(root, ctx) {
       return `<div class="set-group">
           <h3 id="set-theme-h">Theme</h3>
           <div class="set-themes" role="group" aria-labelledby="set-theme-h">
-            ${[['night', 'Night'], ['day', 'Day']].map(([key, name]) => `<button type="button" data-theme="${key}" aria-pressed="${currentTheme() === key}">${themePicture(key)}<span>${name}</span></button>`).join('')}
+            ${[['night', 'Night'], ['day', 'Day'], ['contrast', 'High contrast']].map(([key, name]) => `<button type="button" data-theme="${key}" aria-pressed="${currentTheme() === key}">${themePicture(key)}<span>${name}</span></button>`).join('')}
           </div>
           <p class="set-foot">Used by the map, the logbook and these pages. The EFB has its own.</p>
         </div>

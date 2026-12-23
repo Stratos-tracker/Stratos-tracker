@@ -22,21 +22,18 @@
   const sync = tray.querySelector('.pd-sync input');
   app.append(tray);
 
-  // The map tools become one rail on the left: search and the map style join them.
+  // The map tools become one rail on the left: search joins them.
   const fab = $('#fab');
   if (fab) {
     const search = document.createElement('button');
     search.className = 'fab'; search.id = 'pdSearch'; search.type = 'button';
     search.title = 'Search flights, airports and navaids'; search.setAttribute('aria-label', 'Search');
-    search.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>';
-    const style = document.createElement('button');
-    style.className = 'fab pd-style'; style.id = 'pdStyle'; style.type = 'button'; style.title = 'Map style and layers';
-    fab.prepend(style, search);
+    search.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2"/><path d="m16 16 4 4"/></svg>';
+    fab.prepend(search);
     search.addEventListener('click', () => {
       const open = document.body.classList.toggle('pd-search');
       if (open) setTimeout(() => $('#q')?.focus(), 30);
     });
-    style.addEventListener('click', () => $('#bLay')?.click());
   }
   // Going somewhere from the search closes it again.
   // (Go to clears the field once it has moved the map; a miss leaves the text and the panel open.)
@@ -65,17 +62,13 @@
   demo.querySelector('[data-close]').addEventListener('click', () => { window.dismissDemo?.(); hideDemo(); });
   const watch = setInterval(() => { if (live.d) { hideDemo(); clearInterval(watch); } }, 2000);
 
-  const STYLE = { sat: 'SAT', tr: 'TER', world: 'MAP', vfr: 'VFR', lowifr: 'IFR', highifr: 'HI' };
   let sig = '';
   function paint() {
-    // The map writes its imagery credit just above whatever covers the bottom of the screen.
-    window.pdInset = Math.round(innerHeight - tray.getBoundingClientRect().top + 12);
     document.body.style.setProperty('--pd-tray', tray.offsetHeight + 'px'); // the Status panel docks above the tray
-    const s = JSON.stringify([route.map(p => p.id + (p.ss || '')), L.style, V.fol, CH.on]);
+    const s = JSON.stringify([route.map(p => p.id + (p.ss || '')), V.fol, CH.on]);
     if (s === sig) return;
     sig = s;
     document.body.classList.toggle('pd-chart', !!CH.on);
-    const style = $('#pdStyle'); if (style) style.textContent = STYLE[L.style] || 'MAP';
     sync.checked = !!V.fol;
     const ends = [route[0], route[route.length - 1]].filter(p => p && p.k === 'apt');
     const pair = ends.length === 2 && ends[0].id === ends[1].id ? ends.slice(0, 1) : ends;

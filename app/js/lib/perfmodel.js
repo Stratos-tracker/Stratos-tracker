@@ -5,7 +5,7 @@
  * with a type thrust-to-weight ratio, and resolves the field lengths:
  *
  *   Takeoff  V1/VR/V2, all-engine and engine-out distance to 35 ft,
- *            accelerate-stop, balanced V1, the best flap setting and the
+ *            accelerate-stop, the highest V1 the runway allows, the best flap setting and the
  *            highest assumed (FLEX) temperature that still fits the runway.
  *   Landing  VREF/VLS and VAPP, air distance, ground roll by autobrake and
  *            surface, the 1.15 in-flight factor and the runway margin.
@@ -21,12 +21,13 @@ const FT = 0.3048;
 /* Per-type takeoff data, so no aircraft goes through one generic formula.
    spd: V1/VR/V2 (KIAS) per flap setting at refKg, sea level; speeds scale with sqrt(W/refKg).
    kN: rated thrust per engine. vmcg/vmca: minimum control speeds. ld: lift/drag per flap (2nd segment).
-   Typical FCOM-style figures for simulator planning, not certified data. */
+   Typical FCOM-style figures for simulator planning, not certified data. A321 and A20N follow the
+   worked examples in the ToLiss manuals (tests/performance.test.mjs). */
 const TYPES = {
   A319: { refKg: 64000, eng: 2, kN: 105, vmcg: 108, vmca: 113, spd: { '1+F': [136, 138, 142], 2: [131, 133, 137], 3: [127, 129, 133] }, ld: [12, 11, 10] },
   A320: { refKg: 70000, eng: 2, kN: 120, vmcg: 109, vmca: 114, spd: { '1+F': [144, 146, 150], 2: [139, 141, 145], 3: [135, 137, 141] }, ld: [12, 11, 10] },
-  A20N: { refKg: 73000, eng: 2, kN: 121, vmcg: 109, vmca: 114, spd: { '1+F': [146, 148, 152], 2: [141, 143, 147], 3: [137, 139, 143] }, ld: [12.5, 11.5, 10.5] },
-  A321: { refKg: 89000, eng: 2, kN: 147, vmcg: 112, vmca: 117, spd: { '1+F': [155, 158, 162], 2: [150, 153, 157], 3: [146, 149, 153] }, ld: [12, 11, 10] },
+  A20N: { refKg: 73000, eng: 2, kN: 121, vmcg: 109, vmca: 114, spd: { '1+F': [150, 152, 154], 2: [141, 143, 147], 3: [137, 139, 143] }, ld: [12.5, 11.5, 10.5] },
+  A321: { refKg: 93000, eng: 2, kN: 147, vmcg: 112, vmca: 117, spd: { '1+F': [163, 166, 168], 2: [149, 152, 155], 3: [145, 148, 151] }, ld: [10.4, 10, 9.5] },
   A21N: { refKg: 93000, eng: 2, kN: 147, vmcg: 112, vmca: 117, spd: { '1+F': [154, 157, 161], 2: [149, 152, 156], 3: [145, 148, 152] }, ld: [12.5, 11.5, 10.5] },
   A339: { refKg: 240000, eng: 2, kN: 320, vmcg: 120, vmca: 124, spd: { '1+F': [150, 155, 160], 2: [146, 150, 155], 3: [142, 146, 151] }, ld: [13, 12, 11] },
   A346: { refKg: 365000, eng: 4, kN: 249, vmcg: 113, vmca: 118, spd: { '1+F': [152, 160, 166], 2: [148, 155, 161], 3: [144, 151, 157] }, ld: [11, 10.5, 10] },
@@ -61,7 +62,7 @@ const AUTOBRAKES = {
   boeing: [['1', 1.22], ['2', 1.52], ['3', 2.19], ['4', 2.74], ['MAX', 3.66]],
 };
 const SURFACE_DECEL = { dry: 4.4, wet: 2.4 }; // the most the surface gives, m/s²
-const RTO_DECEL = { dry: 3.0, wet: 2.0 }; // max braking, reversers not credited
+const RTO_DECEL = { dry: 3.5, wet: 2.0 }; // max braking and spoilers, reversers not credited
 
 export function family(profile) {
   if (/airbus/i.test(profile.manufacturer)) return 'airbus';
@@ -91,7 +92,7 @@ function stallLanding(profile, weightKg) {
 
 const speedLapse = kt => 1 - 0.0012 * kt; // turbofan thrust falls with speed
 
-function takeoffRun(profile, input, flap, tempC) {
+function takeoffRun(profile, input, flap, tempC, toraM = 0) {
   const type = typeData(profile);
   if (!type) return null;
   const { weightKg, paFt, headwindKt = 0, surface = 'dry' } = input;
@@ -100,7 +101,7 @@ function takeoffRun(profile, input, flap, tempC) {
   const k = Math.sqrt(weightKg / type.refKg);
   // VR/V2 scale with weight but never below the control-speed limits.
   const vr = Math.round(Math.max(refVr * k, 1.05 * type.vmca));
-  const v2 = Math.round(Math.max(refV2 * k, 1.1 * type.vmca, vr + 4));
+  const v2 = Math.round(Math.max(refV2 * k, 1.1 * type.vmca, vr + 2));
   const vlof = vr + 5;
   const weightN = weightKg * G;
   const staticN = type.eng * type.kN * 1000 * thrustFactor(paFt, tempC);
@@ -119,11 +120,11 @@ function takeoffRun(profile, input, flap, tempC) {
   const v1Low = Math.min(vr, Math.max(type.vmcg, Math.round(refV1 * k) - 20));
   for (let v1 = vr; v1 >= v1Low; v1 -= 1) {
     const agd = run(v1, aAeo) + (gs(vlof) ** 2 - gs(v1) ** 2) / (2 * aOei) + gs(vlof) * 5;
-    const asd = run(v1, aAeo) + gs(v1) * 3 + (gs(v1) ** 2) / (2 * RTO_DECEL[surface]);
+    const asd = run(v1, aAeo) + gs(v1) * 2 + (gs(v1) ** 2) / (2 * RTO_DECEL[surface]);
     options.push({ v1, agd, todr: Math.max(1.15 * todAeo, agd), asdr: asd });
   }
-  // Balanced V1: the one that makes the longer of the two distances shortest.
-  const best = options.reduce((a, b) => (Math.max(b.todr, b.asdr) < Math.max(a.todr, a.asdr) ? b : a));
+  // The highest V1 the runway allows; with no length, or none that fits, the balanced one (shortest field).
+  const best = options.find(o => o.todr <= toraM && o.asdr <= toraM) || options.reduce((a, b) => (Math.max(b.todr, b.asdr) < Math.max(a.todr, a.asdr) ? b : a));
   return {
     v1: best.v1, vr, v2, vlof, gradient,
     todrM: best.todr, asdrM: best.asdr, agdM: best.agd,
@@ -140,7 +141,7 @@ function weightLimits(profile, input, flap, minGrad, toraM) {
     for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (test(mid)) lo = mid; else hi = mid; }
     return Math.floor(lo / 100) * 100;
   };
-  const runAt = kg => takeoffRun(profile, { ...input, weightKg: kg }, flap, input.oatC);
+  const runAt = kg => takeoffRun(profile, { ...input, weightKg: kg }, flap, input.oatC, toraM);
   const runwayKg = toraM ? heaviest(kg => { const r = runAt(kg); return !!r && r.todrM <= toraM && r.asdrM <= toraM; }) : null;
   const climbKg = heaviest(kg => { const r = runAt(kg); return !!r && r.gradient >= minGrad; });
   const limits = { structural: profile.limits.mtowKg, runway: runwayKg ?? (toraM ? 0 : null), climb: climbKg ?? 0 };
@@ -163,14 +164,14 @@ export function estimateTakeoff(profile, input) {
   const topTemp = Math.min(75, isaC(input.paFt) + 60);
   let chosen = null;
   for (const [index, flap] of flaps.entries()) {
-    const toga = takeoffRun(profile, input, flap, input.oatC);
+    const toga = takeoffRun(profile, input, flap, input.oatC, toraM);
     let option = { flap, flexC: null, run: toga };
     if (input.thrust !== 'toga' && toraM && fits(toga)) {
       // Highest assumed temperature that still fits, no more than 25 % below full thrust.
       const full = thrustFactor(input.paFt, input.oatC);
       for (let t = Math.ceil(Math.max(input.oatC + 1, isaC(input.paFt) + 15)); t <= topTemp; t += 1) {
         if (thrustFactor(input.paFt, t) < 0.75 * full) break;
-        const run = takeoffRun(profile, input, flap, t);
+        const run = takeoffRun(profile, input, flap, t, toraM);
         if (!fits(run)) break;
         option = { flap, flexC: t, run };
       }

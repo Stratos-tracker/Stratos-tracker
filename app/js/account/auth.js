@@ -230,7 +230,7 @@ async function verify() {
     const head = document.createElement('h1');
     head.textContent = 'Address confirmed';
     const text = document.createElement('p');
-    text.textContent = `Thanks —${address} is now a verified Stratos address.`;
+    text.textContent = `Thanks.${address || ' Your address'} is now a verified Stratos address.`;
     const link = document.createElement('a');
     link.className = 'btn btn--primary btn--wide';
     link.href = api.savedToken() ? 'account.html' : 'login.html';

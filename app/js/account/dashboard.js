@@ -153,7 +153,7 @@ function paintRecent(flights) {
     title.textContent = flight.aircraft || flight.aircraftType || 'Flight';
     const when = document.createElement('span');
     const stamp = flight.landingTime || flight.takeoffTime || flight.startTime;
-    when.textContent = `${formatDate(stamp)}${flight.incomplete ? ' · incomplete' : ''}`;
+    when.textContent = `${formatDate(stamp)}${flight.incomplete ? ', incomplete' : ''}`;
     main.append(title, when);
 
     const right = document.createElement('div');
@@ -192,7 +192,7 @@ function paintAircraft(aircraft) {
     const name = document.createElement('b');
     name.textContent = label;
     const meta = document.createElement('span');
-    const hours = entry.seconds ? ` · ${formatHours(entry.seconds)} h` : '';
+    const hours = entry.seconds ? `, ${formatHours(entry.seconds)} h` : '';
     meta.textContent = `${formatNumber(entry.flights || 0)} flights${hours}`;
     head.append(name, meta);
 
@@ -240,7 +240,7 @@ function headingDial(heading) {
   needle.setAttribute('transform', `rotate(${Number(heading) || 0} 50 50)`);
   const point = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   point.setAttribute('d', 'M50 18 L56 56 L50 50 L44 56 Z');
-  point.setAttribute('fill', 'var(--a-acc)');
+  point.setAttribute('fill', 'var(--own)');
   needle.appendChild(point);
   svg.appendChild(needle);
   return svg;
@@ -300,9 +300,9 @@ function paintLive(snapshot, { stale = false } = {}) {
 
   const meta = document.createElement('p');
   meta.className = 'set-note';
-  const phase = snapshot.phase ? String(snapshot.phase) : 'AIRBORNE';
+  const phase = String(snapshot.phase || 'airborne').toLowerCase().replace(/_/g, ' ');
   const who = snapshot.callsign || aircraft.registration || aircraft.type || 'This flight';
-  meta.textContent = `${who} · ${phase}${stale ? ' · last seen ' + timeAgo(snapshot.seenAt) : ''}`;
+  meta.textContent = `${who}, ${phase}${stale ? ', last seen ' + timeAgo(snapshot.seenAt) : ''}`;
   wrap.appendChild(meta);
 
   if (route.dep || route.dest) {
@@ -322,8 +322,8 @@ function paintLive(snapshot, { stale = false } = {}) {
     if (progress != null) {
       const note = document.createElement('p');
       note.className = 'set-note';
-      const remaining = route.remainingNm ? ` · ${formatNumber(route.remainingNm)} nm to go` : '';
-      const eta = route.etaMinutes ? ` · ${formatDuration(route.etaMinutes * 60)} left` : '';
+      const remaining = route.remainingNm ? `, ${formatNumber(route.remainingNm)} nm to go` : '';
+      const eta = route.etaMinutes ? `, ${formatDuration(route.etaMinutes * 60)} left` : '';
       note.textContent = `${Math.round(progress * 100)}% complete${remaining}${eta}`;
       wrap.appendChild(note);
     }
@@ -433,7 +433,7 @@ async function syncLogbook({ quiet = true } = {}) {
       chip.className = 'chip chip--ok';
       chip.textContent = flights.length ? `${formatNumber(flights.length)} flights in sync` : 'Logbook in sync';
     }
-    if (note) note.textContent = `${formatNumber(localCount)} sent · ${formatNumber(flights.length)} on the account`;
+    if (note) note.textContent = `${formatNumber(localCount)} sent, ${formatNumber(flights.length)} on the account`;
   } catch (error) {
     if (chip) { chip.className = 'chip chip--warn'; chip.textContent = 'Logbook not synced'; }
     if (note) note.textContent = error.message;

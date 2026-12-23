@@ -203,6 +203,19 @@ export async function cabinControl(payload, base = defaultBridgeBase()) {
   return request(base, '/cabin/control', { method: 'POST', body: payload, timeout: 8000 });
 }
 
+/* Ground services: the bridge waits up to 5 s for GSX to confirm a request. */
+export async function groundState(base = defaultBridgeBase()) {
+  return request(base, '/ground', { timeout: 4000 });
+}
+
+export async function groundRequest(service, base = defaultBridgeBase()) {
+  return request(base, '/ground/request', { method: 'POST', body: { service }, timeout: 8000 });
+}
+
+export async function groundAnswer(index, text, base = defaultBridgeBase()) {
+  return request(base, '/ground/answer', { method: 'POST', body: { index, text }, timeout: 8000 });
+}
+
 /** EventSource wrapper with explicit states and a bounded reconnect backoff. */
 export class TelemetryClient {
   constructor({ base = defaultBridgeBase(), mode = 'normal', onTelemetry, onStatus } = {}) {

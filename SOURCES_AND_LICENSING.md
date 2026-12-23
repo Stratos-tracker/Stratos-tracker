@@ -14,12 +14,17 @@ Aircraft image sources and licenses:
 - **Boeing 777-200** — Peter James Lowden, [Boeing 777-200 silhouette.svg](https://commons.wikimedia.org/wiki/File:Boeing_777-200_silhouette.svg), CC BY-SA 4.0. Used for the 777 family.
 - **Boeing 787-8 and 787-9** — Peter James Lowden, [Boeing 787-8 silhouette.svg](https://commons.wikimedia.org/wiki/File:Boeing_787-8_silhouette.svg) and [Boeing 787-9 silhouette.svg](https://commons.wikimedia.org/wiki/File:Boeing_787-9_silhouette.svg), CC BY-SA 4.0.
 - **Neutral fallback** — Carport, [Plane icon.svg](https://commons.wikimedia.org/wiki/File:Plane_icon.svg), dedicated to the public domain (PD-self). Used for types without a verified model silhouette; it does not pretend to identify the model.
+- **Ground page pictures** (`app/images/ground`) — our own renders of our own models: the A320neo, the ground vehicles, and the simple airliners that `scripts/ground-aircraft.py` builds from public overall dimensions. The shapes of the A319neo, A321, A350-1000, A380, 737-800, 747-400, 757-200, 767, 777-300ER and 787-10 were measured on pictures the owner supplied; no part of those pictures is in the app. Types without a picture use the silhouettes above.
 
 The separately bundled Commons images and adaptations remain under their respective CC BY-SA terms. Several other common types intentionally use a neutral fallback rather than a falsely labelled model drawing.
 
+## SimBrief and GSX logos (Stratos EFB)
+
+The SimBrief and GSX app icons are those products' own logos, traced and shown in one colour: SimBrief's stack of papers (Navigraph) and the letters of the GSX Pro logo (FSDreamTeam). They belong to their owners, are not freely licensed, and neither owner has given permission. They name the product each app works with; no affiliation or endorsement is implied. The project owner chose to use them on 22 December 2026; replace one if its owner objects.
+
 ## Airline marks (Stratos EFB)
 
-The operator marks used for Stratos's airline appearance come from Wikimedia Commons, where each file is recorded as public domain. They are bundled locally and never hotlinked, and are used two ways: in their own colours in the EFB header, the settings preview and the phone's Live Tracking page, and as a single-tone mask in the airline's accent colour behind the EFB home screen. The marks remain trademarks of their airlines and identify the operator whose designator the flight plan or live callsign filed; no affiliation or endorsement is implied. United Airlines is not bundled because no file under a redistribution-permitting licence was available, so its theme uses a typographic roundel. See [the local attribution](app/images/airlines/ATTRIBUTION.md) for the file list, sources and licence notes.
+The operator marks used for Stratos's airline appearance come from Wikimedia Commons, where each file is recorded as public domain, except Middle East Airlines' logo, which is not freely licensed. Six home-screen wallpapers also show an airline's own tail design, drawn by us without the airline's permission. They are bundled locally and never hotlinked, and are used two ways: in their own colours in the EFB header, the settings preview and the phone's Live Tracking page, and as a single-tone mask in the airline's accent colour behind the EFB home screen. The marks remain trademarks of their airlines and identify the operator whose designator the flight plan or live callsign filed; no affiliation or endorsement is implied. United Airlines is not bundled because no file under a redistribution-permitting licence was available, so its theme uses a typographic roundel. See [the local attribution](app/images/airlines/ATTRIBUTION.md) for the file list, sources and licence notes.
 
 ## Aircraft photos
 
@@ -83,6 +88,7 @@ The pairing QR is drawn by **qrcode-generator 1.4.4** by Kazuhiko Arase, vendore
 ## SimBrief
 
 - The public SimBrief XML fetcher is used for route import when the user supplies a username or ID. SimBrief/Navigraph terms apply. No credentials are stored by Stratos.
+- The EFB's **SimBrief** page shows the SimBrief site itself in the desktop app. The pilot signs in on Navigraph's own page; Stratos never reads the password, and the sign-in cookies stay in a separate store on that PC. In a browser the site opens in a new tab.
 
 ## Charts
 

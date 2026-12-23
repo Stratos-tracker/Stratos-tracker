@@ -124,7 +124,7 @@ function drawAircraftSymbol(ctx, p, heading = 0, label = '') {
   ctx.restore();
 
   if (label) {
-    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.font = '600 11px Inter, system-ui, sans-serif';
     const width = ctx.measureText(label).width;
     ctx.fillStyle = 'rgba(4,9,15,.72)';
     ctx.fillRect(18, -8, width + 10, 16);
@@ -750,11 +750,11 @@ export class MiniMap {
       const small = String(hundreds % 10);
       const size = Math.max(14, Math.min(34, w / 6));
       ctx.fillStyle = dark ? 'rgba(148, 163, 184, .16)' : 'rgba(71, 85, 105, .2)';
-      ctx.font = `700 ${size}px system-ui, sans-serif`;
+      ctx.font = `700 ${size}px Inter, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(big, cx, cy);
-      ctx.font = `700 ${size * 0.55}px system-ui, sans-serif`;
+      ctx.font = `700 ${size * 0.55}px Inter, system-ui, sans-serif`;
       ctx.textAlign = 'left';
       ctx.fillText(small, cx + ctx.measureText('0').width * 0 + size * 0.36 * big.length, cy - size * 0.32);
     }
@@ -806,7 +806,7 @@ export class MiniMap {
       legs.push({ leg, a, b, len: Math.hypot(b.x - a.x, b.y - a.y) });
     }
     legs.sort((p, q) => q.len - p.len);
-    ctx.font = '700 9.5px system-ui, sans-serif';
+    ctx.font = '700 9.5px Inter, system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     for (const { leg, a, b, len } of legs) {
@@ -1327,7 +1327,7 @@ export class MiniMap {
       ? 'Imagery: NASA Earth Observatory Blue Marble · NASA GIBS/ESDIS'
       : 'Terrain: AWS Open Data Terrain Tiles (Mapzen) · 3DEP/SRTM/GMTED2010/ETOPO1';
     ctx.save();
-    ctx.font = '9.5px system-ui, sans-serif';
+    ctx.font = '9.5px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const width = ctx.measureText(text).width;
@@ -1578,7 +1578,7 @@ export class MiniMap {
 
     const label = `${this.rangeNm >= 100 ? Math.round(this.rangeNm) : this.rangeNm} NM`;
     const top = this.project(destination(center, 0, this.rangeNm).lat, destination(center, 0, this.rangeNm).lon, view);
-    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.font = '600 10px Inter, system-ui, sans-serif';
     const width = ctx.measureText(label).width;
     ctx.fillStyle = 'rgba(4,9,15,.78)';
     ctx.fillRect(top.x - width / 2 - 6, top.y - 17, width + 12, 14);
@@ -1620,7 +1620,7 @@ export class MiniMap {
     if (!(barPx > 12)) return;
 
     ctx.save();
-    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.font = '600 10px Inter, system-ui, sans-serif';
     const label = nm >= 1 ? `${nm} NM` : `${nm * 1000} m`;
     const textWidth = ctx.measureText(label).width;
     ctx.fillStyle = 'rgba(4,9,15,.72)';
@@ -1705,7 +1705,7 @@ export class MiniMap {
       });
       ctx.restore();
       const label = String(point.id || '');
-      ctx.font = isFix ? '600 9.5px system-ui, sans-serif' : '600 10.5px system-ui, sans-serif';
+      ctx.font = isFix ? '600 9.5px Inter, system-ui, sans-serif' : '600 10.5px Inter, system-ui, sans-serif';
       const width = ctx.measureText(label).width;
       if (labelled && fits(p.x + 8, p.y + 3.5, width)) {
         const light = this.theme() === 'light';
@@ -1877,7 +1877,7 @@ export class MiniMap {
         ctx.stroke();
       }
       if (labels && p.id && (end || active || points.length <= 12)) {
-        ctx.font = '600 10px system-ui, sans-serif';
+        ctx.font = '600 10px Inter, system-ui, sans-serif';
         ctx.fillStyle = '#e7f0f2';
         ctx.fillText(p.id, p.x + 10, p.y - 8);
       }
@@ -1957,13 +1957,13 @@ export class MiniMap {
       taken.push({ x: own.x - 13, y: own.y - 13, w: 26, h: 26 });
       if (this.options.ownLabel) {
         ctx.save();
-        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
         const ownWidth = ctx.measureText(this.options.ownLabel).width;
         ctx.restore();
         taken.push({ x: own.x + 16, y: own.y - 9, w: ownWidth + 12, h: 18 });
       }
     }
-    const place = (text, x, y, color, font = '600 10px system-ui, sans-serif') => {
+    const place = (text, x, y, color, font = '600 10px Inter, system-ui, sans-serif') => {
       if (!text) return false;
       ctx.save();
       ctx.font = font;
@@ -1997,7 +1997,7 @@ export class MiniMap {
       if (place(String(node.point.id || ''), node.x + 9, node.y - 7, color)) {
         const alt = Number(node.point.altFt);
         if (Number.isFinite(alt) && alt > 0 && (node.index === nextIndex || node.index === selectedWp || node.index === 0)) {
-          place(`FL${String(Math.round(alt / 100)).padStart(3, '0')}`, node.x + 9, node.y + 5, isFlown ? flown : accent, '600 9px system-ui, sans-serif');
+          place(`FL${String(Math.round(alt / 100)).padStart(3, '0')}`, node.x + 9, node.y + 5, isFlown ? flown : accent, '600 9px Inter, system-ui, sans-serif');
         }
       }
     };
@@ -2018,7 +2018,7 @@ export class MiniMap {
       const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
       const offset = 9;
       place(`${Math.round(nm)} nm`, mx + (-(b.y - a.y) / length) * offset, my + ((b.x - a.x) / length) * offset + 2,
-        invert ? 'rgba(51, 65, 85, .9)' : 'rgba(178, 197, 224, .92)', '600 9px system-ui, sans-serif');
+        invert ? 'rgba(51, 65, 85, .9)' : 'rgba(178, 197, 224, .92)', '600 9px Inter, system-ui, sans-serif');
     }
   }
 
@@ -2037,9 +2037,9 @@ export class MiniMap {
     const view = this.fit();
     if (!view) {
       ctx.fillStyle = mut;
-      ctx.font = '13px system-ui, sans-serif';
+      ctx.font = '13px Inter, system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('No recorded positions to display', this.width / 2, this.height / 2);
+      ctx.fillText(this.options.emptyText ?? 'No recorded positions to display', this.width / 2, this.height / 2);
       ctx.textAlign = 'left';
       return;
     }
@@ -2204,7 +2204,7 @@ export class MiniMap {
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1.5;
           ctx.stroke();
-          ctx.font = '600 11px system-ui, sans-serif';
+          ctx.font = '600 11px Inter, system-ui, sans-serif';
           ctx.fillStyle = text;
           ctx.fillText(String(target.id || ''), p.x + 13, p.y + 4);
         }
@@ -2241,7 +2241,7 @@ export class MiniMap {
 
     if (this.options.attribution && this.layers.tiles) {
       const label = chartStyle(this.chart).attribution;
-      ctx.font = '10px system-ui, sans-serif';
+      ctx.font = '10px Inter, system-ui, sans-serif';
       const width = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(0,0,0,.55)';
       ctx.fillRect(this.width - width - 10, this.height - 18, width + 8, 14);

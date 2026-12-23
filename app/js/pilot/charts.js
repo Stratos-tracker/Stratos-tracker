@@ -580,7 +580,7 @@ export async function mount(root, ctx) {
         </div>
         <span class="spacer"></span>
         ${catalogue && cycle ? `<span class="tag" title="${esc(catalogue.sourceName)} publication cycle">Cycle ${esc(String(cycle))}</span>` : ''}
-        ${tag('All charts open', 'good', 'Every published category opens in the viewer — no licence, account or payment.')}
+        ${tag('All charts open', 'good', 'Every published category opens in the viewer, with no licence, account or payment.')}
       </div>
       ${catalogue ? `<div class="chart-meta">
         <span><b>${esc(catalogue.sourceName)}</b></span>
@@ -589,7 +589,7 @@ export async function mount(root, ctx) {
         ${catalogue.checkedAt ? `<span>Checked ${esc(fmtDateTime(catalogue.checkedAt))}</span>` : ''}
         <span class="spacer"></span>
         <a href="${esc((coverage.provider && coverage.provider.terms) || FAA_SOURCE.terms)}" target="_blank" rel="noopener">Source ↗</a>
-      </div>` : `<div class="chart-meta"><span>${esc(coverageSummary())}</span></div>`}
+      </div>` : ''}
     `;
   }
 
@@ -643,7 +643,7 @@ export async function mount(root, ctx) {
     if (phase === 'idle') {
       host.innerHTML = `<div class="chart-empty">
         <strong>Search an airport to see its published charts</strong>
-        <span>Type an ICAO code or an airport name — KJFK, Kennedy, CYYZ, EGLL. Every published category opens in the viewer.</span>
+        <span>Type an ICAO code or an airport name, like KJFK or Kennedy. Every published category opens in the viewer.</span>
         <span>${esc(coverageSummary())}</span>
       </div>`;
       return;
@@ -655,7 +655,7 @@ export async function mount(root, ctx) {
     if (phase === 'unsupported') {
       const provider = coverage.provider;
       host.innerHTML = `<div class="chart-empty">
-        <strong>${esc(icao)}${coverage.country ? ` · ${esc(coverage.country)}` : ''} — no integrated charts</strong>
+        <strong>${esc(icao)}${coverage.country ? `, ${esc(coverage.country)}` : ''}: no integrated charts</strong>
         <span>${esc(message || coverage.message)}</span>
         ${provider ? `<span>${esc(provider.name)} publishes: ${esc(providerCategories(provider).join(', ') || 'terminal procedures')}.</span>` : ''}
         <span>Stratos will not copy or scrape a publisher that has not licensed its charts. You can still open a PDF you downloaded from the publisher with <b>Open PDF…</b>; it stays on this device.</span>
@@ -701,10 +701,10 @@ export async function mount(root, ctx) {
             <span class="chart-row-main">
               <b>${esc(chart.title || chart.pdf)}</b>
               <span class="chart-row-sub">
-                ${chart.runways.length ? `RWY ${esc(chart.runways.join('/'))} · ` : ''}
-                ${chart.approach ? `${esc(chart.approach)} · ` : ''}
+                ${chart.runways.length ? `RWY ${esc(chart.runways.join('/'))}, ` : ''}
+                ${chart.approach ? `${esc(chart.approach)}, ` : ''}
                 ${esc(chart.code)}
-                ${chart.amended ? ` · amended ${esc(new Date(chart.amended).toISOString().slice(0, 10))}` : ''}
+                ${chart.amended ? `, amended ${esc(new Date(chart.amended).toISOString().slice(0, 10))}` : ''}
               </span>
             </span>
             ${validityState(chart) === 'expired' ? tag('expired', 'bad', validityText(chart)) : ''}
@@ -735,7 +735,6 @@ export async function mount(root, ctx) {
       host.innerHTML = `<div class="chart-empty tall">
         <strong>Select a chart</strong>
         <span>Every published chart opens here. Zoom with the wheel, drag to pan, double-click to toggle fit, and use the toolbar for pages, reset and full screen.</span>
-        <span class="chart-empty-hint">${esc(coverageSummary())}</span>
       </div>`;
       return;
     }
@@ -754,7 +753,7 @@ export async function mount(root, ctx) {
       host.innerHTML = `<div class="chart-empty tall">
         <span class="spinner" aria-hidden="true"></span>
         <strong>Opening ${esc(selected.title || selected.pdf)}…</strong>
-        <span>${esc(selected.sourceName)} · cycle ${esc(selected.cycle || '—')}</span>
+        <span>${esc(selected.sourceName)}, cycle ${esc(selected.cycle || '—')}</span>
       </div>`;
       return;
     }
@@ -790,14 +789,14 @@ export async function mount(root, ctx) {
         <div class="chart-footer-main">
           <b>${esc(selected.title || selected.pdf)}</b>
           <span>${selected.local
-            ? 'Local file · opened from this device · not cached or uploaded'
-            : `${esc(selected.sourceName)} · ${esc(selected.format || 'PDF')} · cycle ${esc(selected.cycle || '—')}${selected.effective ? ` · effective ${esc(new Date(selected.effective).toISOString().slice(0, 10))}` : ''}${selected.expires ? ` · expires ${esc(new Date(selected.expires).toISOString().slice(0, 10))}` : ''}`}</span>
-          ${selected.local ? '' : '<span class="chart-footer-licence">Source attribution: publishing authority · not for navigation</span>'}
+            ? 'Local file, opened from this device, not cached or uploaded'
+            : `${esc(selected.sourceName)}, ${esc(selected.format || 'PDF')}, cycle ${esc(selected.cycle || '—')}${selected.effective ? `, effective ${esc(new Date(selected.effective).toISOString().slice(0, 10))}` : ''}${selected.expires ? `, expires ${esc(new Date(selected.expires).toISOString().slice(0, 10))}` : ''}`}</span>
+          ${selected.local ? '' : '<span class="chart-footer-licence">Source attribution: publishing authority, not for navigation</span>'}
           ${selected.url ? `<a class="chart-footer-link" href="${esc(selected.url)}" target="_blank" rel="noopener" title="Open the official document in your browser">Official PDF ↗</a>` : ''}
         </div>
         <div class="chart-validity${selected.local || validityState(selected) === 'expired' ? ' bad' : ''}">
           <span id="chart-viewer-status">${selected.local
-            ? 'Local file — not from a verified source. Check the chart cycle and applicability yourself.'
+            ? 'Local file, not from a verified source. Check the chart cycle and applicability yourself.'
             : esc(validityText(selected))}</span>
         </div>
       </div>`;
@@ -905,7 +904,7 @@ export async function mount(root, ctx) {
         if (buffer.byteLength < 2048) throw new Error('The chart document is empty.');
         bytes = buffer;
         writeChartCache(key, buffer).catch(() => {});
-        setStatus(`${bytesLabel(buffer.byteLength)} downloaded · ${validityText(chart)}`);
+        setStatus(`${bytesLabel(buffer.byteLength)} downloaded, ${validityText(chart)}`);
       }
       if (!bytes) throw new Error('The chart document could not be read.');
       documentState = { status: 'ready' };
@@ -934,9 +933,9 @@ export async function mount(root, ctx) {
         <div class="card">
           <div class="card-head"><h2>Chart catalogue</h2><span class="spacer"></span><span class="hint" id="chart-count"></span></div>
           <div class="chart-search">
-            <input class="input" id="chart-airport" placeholder="Airport ICAO or name — KJFK, Kennedy, CYYZ, EGLL" autocomplete="off" spellcheck="false" value="${esc(icao)}">
+            <input class="input" id="chart-airport" placeholder="Airport code or name, e.g. KJFK" autocomplete="off" spellcheck="false" value="${esc(icao)}">
             <div class="chart-filter-wrap">
-              <input class="input" id="chart-filter" placeholder="Filter — ILS 04R, SID, RNAV" autocomplete="off" spellcheck="false">
+              <input class="input" id="chart-filter" placeholder="Filter, e.g. ILS 04R" autocomplete="off" spellcheck="false">
             </div>
           </div>
           <div id="chart-list" class="chart-list" aria-live="polite"></div>

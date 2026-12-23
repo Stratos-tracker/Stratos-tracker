@@ -5,7 +5,7 @@ export const NAVIGATOR_SRC = 'index.html?embed=efb';
 
 export async function mount(root) {
   document.body.classList.add('view-map');
-  root.innerHTML = `<iframe class="map-frame" src="${NAVIGATOR_SRC}" title="Moving map" allow="fullscreen"></iframe>`;
+  root.innerHTML = `<iframe class="map-frame" src="${NAVIGATOR_SRC}" title="Moving map" allow="fullscreen *"></iframe>`;
   // The map keeps its own theme switch: press it when the EFB changes colours.
   const follow = event => root.querySelector('iframe').contentDocument?.querySelector(`[data-theme-set="${event.detail}"]`)?.click();
   window.addEventListener('stratos:efb-theme', follow);

@@ -6,21 +6,22 @@
 <title>Shared flight · Stratos</title>
 <meta name="description" content="A flight logged with Stratos, the free flight-simulator companion for X-Plane and MSFS.">
 <link rel="icon" href="icon-192.png">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
 <link rel="stylesheet" href="tokens.css">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--txt); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--txt); font: 15px/1.45 var(--face); }
   main { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
   header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
   .wing { width: 30px; height: 30px; background: currentColor; -webkit-mask: url(images/stratos-wing.png) center / contain no-repeat; mask: url(images/stratos-wing.png) center / contain no-repeat; }
-  h1 { margin: 0 0 4px; font-size: 34px; font-weight: 700; letter-spacing: -.01em; }
+  h1 { margin: 0 0 4px; font-size: 32px; font-weight: 680; letter-spacing: -.018em; }
   .sub { color: var(--mut); margin-bottom: 16px; }
-  canvas { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #0c141c; }
+  canvas { display: block; width: 100%; height: auto; border-radius: var(--s-radius-lg); border: 1px solid var(--line); background: var(--sea); }
   .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
   .stat span { display: block; font-size: 13px; color: var(--mut); }
   .stat b { display: block; margin-top: 2px; font-size: 22px; font-variant-numeric: tabular-nums; }
-  .cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 16px 18px; border-radius: 8px; background: var(--ui); border: 1px solid var(--line); }
-  .cta a { padding: 11px 18px; border-radius: 6px; background: var(--pri); color: var(--on-pri); font-weight: 700; text-decoration: none; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 16px 18px; border-radius: var(--s-radius-lg); background: var(--ui); border: 1px solid var(--line); }
+  .cta a { padding: 11px 18px; border-radius: var(--s-radius-sm); background: var(--pri); color: var(--on-pri); font-weight: 600; text-decoration: none; }
   .err { padding: 30px; text-align: center; color: var(--mut); }
   @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1 { font-size: 27px; } }
 </style>
@@ -39,19 +40,20 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const hm = sec => `${Math.floor(sec / 3600)}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')}`;
 
 function draw(cv, pts) {
+  const css = getComputedStyle(document.documentElement), ink = name => css.getPropertyValue(name).trim();
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, R = Math.PI / 180;
   const merc = lat => Math.log(Math.tan(Math.PI / 4 + lat * R / 2)) / R;
   let x0 = Math.min(...pts.map(p => p[1])), x1 = Math.max(...pts.map(p => p[1])), y0 = Math.min(...pts.map(p => merc(p[0]))), y1 = Math.max(...pts.map(p => merc(p[0])));
   const pad = Math.max(1.5, (x1 - x0) * .15, (y1 - y0) * .15); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
   const s = Math.min(W / (x1 - x0), H / (y1 - y0)), ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
   const P = (lat, lon) => [ox + (lon - x0) * s, H - oy - (merc(lat) - y0) * s];
-  g.fillStyle = '#0c141c'; g.fillRect(0, 0, W, H);
+  g.fillStyle = ink('--sea'); g.fillRect(0, 0, W, H);
   g.beginPath();
   for (const c of (globalThis.STRATOS_WORLD || { countries: [] }).countries) for (const r of c.p) { for (let i = 0; i < r.length; i += 2) { const [x, y] = P(r[i + 1], r[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); }
-  g.fillStyle = '#1b2833'; g.fill(); g.strokeStyle = 'rgba(140,170,200,.25)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = ink('--land'); g.fill(); g.strokeStyle = ink('--coast'); g.lineWidth = 1.5; g.stroke();
   g.beginPath(); pts.forEach((p, i) => { const [x, y] = P(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
-  g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = '#e58ae0'; g.lineWidth = 5; g.stroke();
-  for (const p of [pts[0], pts.at(-1)]) { const [x, y] = P(p[0], p[1]); g.beginPath(); g.arc(x, y, 8, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#e58ae0'; g.stroke(); }
+  g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = ink('--own'); g.lineWidth = 5; g.stroke();
+  for (const p of [pts[0], pts.at(-1)]) { const [x, y] = P(p[0], p[1]); g.beginPath(); g.arc(x, y, 8, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = ink('--own'); g.stroke(); }
 }
 
 try {
@@ -64,7 +66,7 @@ try {
   d.vs = num(d.vs); d.nm = num(d.nm); d.du = num(d.du); d.mx = num(d.mx); d.s = num(d.s);
   const vs = d.vs == null ? '—' : `${Math.round(d.vs)} fpm`;
   out.innerHTML = `<h1>${esc(d.d || '?')} → ${esc(d.a || '?')}</h1>
-    <div class="sub">${esc([d.c, d.t, d.r].filter(Boolean).join(' · '))}${d.s ? ' · ' + new Date(d.s).toUTCString().slice(5, 16) : ''}</div>
+    <div class="sub">${esc([d.c, d.t, d.r].filter(Boolean).join(', '))}${d.s ? ', ' + new Date(d.s).toUTCString().slice(5, 16) : ''}</div>
     <canvas id="map" width="1440" height="820" role="img" aria-label="Map of the flown route"></canvas>
     <div class="stats">
       <div class="stat"><span>Flight time</span><b>${d.du ? hm(d.du) : '—'}</b></div>

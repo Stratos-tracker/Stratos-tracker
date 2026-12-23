@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c141c">
+<meta name="theme-color" content="#101113">
 <meta name="description" content="Stratos Route Discovery: pick a mood, pick a duration, and get three flight ideas built from real airport data.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -11,10 +11,11 @@
 <link rel="stylesheet" href="stratos-ui.css">
 <link rel="stylesheet" href="pilot.css">
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="mobile.css">
 <link rel="stylesheet" href="discover.css">
 <title>Discover · Stratos</title>
 </head>
-<body>
+<body class="app-shell" data-collapsed="1" data-mobile-section="explore">
 <div class="shell">
   <header id="appbar" class="tb"></header>
 
@@ -41,7 +42,7 @@
       </div>
       <div class="control-group">
         <label class="control-label" for="aircraft">Aircraft</label>
-        <select id="aircraft"></select>
+        <select class="input" id="aircraft"></select>
       </div>
       <div class="control-group">
         <label class="control-label" for="departure">Departure (optional)</label>
@@ -50,7 +51,7 @@
       </div>
       <div class="control-group">
         <label class="control-label" for="region">Region (optional)</label>
-        <select id="region"></select>
+        <select class="input" id="region"></select>
       </div>
       <div class="control-group">
         <span class="control-label" id="difficulty-label">Difficulty</span>
@@ -64,7 +65,7 @@
 
     <section class="results" id="results" aria-live="polite">
       <div class="empty notice">
-        <div><strong>Choose a flight type above.</strong><br>Aircraft, duration and departure are all optional — the defaults are tuned for a one to two hour flight in a turboprop.</div>
+        <div><strong>Choose a flight type above.</strong><br>Aircraft, duration and departure are optional. Left alone, you get one to two hour flights in a turboprop.</div>
       </div>
     </section>
   </main>
@@ -72,5 +73,6 @@
 
 <noscript><p style="padding:24px">Route Discovery needs JavaScript.</p></noscript>
 <script type="module" src="js/discover.js"></script>
+<script type="module" src="js/mobile.js"></script>
 </body>
 </html>

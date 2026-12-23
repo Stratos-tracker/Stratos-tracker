@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c141c">
+<title>Live flight overlay for OBS: altitude, speed and route | Stratos</title>
+<meta name="description" content="Add a small card to your MSFS or X-Plane stream that shows your callsign, route, altitude, speed and progress, and updates itself. Set up in OBS in six steps.">
+<link rel="canonical" href="https://www.stratos-tracker.com/guides/obs-overlay">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Stratos">
+<meta property="og:title" content="Put your live flight on your stream">
+<meta property="og:description" content="Add a small card to your MSFS or X-Plane stream that shows your callsign, route, altitude, speed and progress, and updates itself. Set up in OBS in six steps.">
+<meta property="og:url" content="https://www.stratos-tracker.com/guides/obs-overlay">
+<meta property="og:image" content="https://www.stratos-tracker.com/app/icon-512.png">
+<link rel="icon" href="/app/icon-192.png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="stylesheet" href="/guides/guide.css">
+<script src="/guides/send-to-pc.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <nav class="wrap nav" aria-label="Main">
+    <a class="brand" href="/" aria-label="Stratos home"><img src="/app/icon-192.png" alt="" width="32" height="32"><b>STRATOS</b></a>
+    <a class="btn line sm" href="/#access">Download</a>
+  </nav>
+</header>
+<main>
+<div class="hero"><div class="wrap">
+  <h1>Put your live flight on your stream</h1>
+  <p class="lead">Someone who joins halfway through your flight can't tell where you are or how long is left. A small card in the corner tells them, and it updates itself while you fly.</p>
+  <div class="ctas">
+    <a class="btn primary pc-only" href="/download/windows">Download for Windows</a>
+    <button class="btn primary touch-only" type="button" data-send-pc aria-live="polite">Send this to my PC</button>
+    <a class="btn line" href="/app/pro.html">See Stratos Pro</a>
+  </div>
+  <p class="note">The overlay is part of Stratos Pro, $4.99 a month or $39.99 a year. Tracking and the logbook are free.</p>
+  <figure>
+    <img src="/guides/obs-overlay.webp" width="1104" height="402" style="width:min(552px,100%)" alt="The overlay card: AFR1148 from LFPG to LEBL in an Airbus A320, in cruise at 36,000 feet, 452 knots ground speed, heading 196 degrees, with a progress bar just past halfway">
+    <figcaption>The card with an example flight. In OBS everything around it is see-through.</figcaption>
+  </figure>
+</div></div>
+<div class="day"><div class="wrap">
+<section>
+  <h2>Set it up in OBS</h2>
+  <ol>
+    <li>Install Stratos on the PC that runs your simulator, and sign in to your account.</li>
+    <li>Open the <a href="/app/overlay.html">stream overlay page</a> and choose <b>Make overlay link</b>. Copy the link.</li>
+    <li>In OBS, press the plus button under <b>Sources</b> and choose <b>Browser</b>.</li>
+    <li>Paste the link as the URL. Set the width to 1920 and the height to 1080.</li>
+    <li>In the list of sources, drag it above your game capture.</li>
+    <li>Start a flight with Stratos running. The card appears in the bottom left corner.</li>
+  </ol>
+  <p>If you stream at another size, keep the source at 1920 × 1080 and resize it in the preview instead.</p>
+</section>
+<section>
+  <h2>What viewers see</h2>
+  <dl class="rows">
+    <div><dt>Flight</dt><dd>Callsign, departure and destination, the aircraft, and which part of the flight you are on.</dd></div>
+    <div><dt>Numbers</dt><dd>Altitude, ground speed, heading and vertical speed.</dd></div>
+    <div><dt>Progress</dt><dd>A bar along the bottom shows how much of the route you have flown.</dd></div>
+  </dl>
+</section>
+<section>
+  <h2>Keep the link off your stream</h2>
+  <p>Anyone who has the link can see your live flight. If it ever shows on screen, go back to the overlay page and make a new one. The old link stops working straight away.</p>
+</section>
+<section>
+  <h2>If nothing shows up</h2>
+  <p>Check that Stratos is open on the PC running the simulator, and that you're signed in there with the same account that made the link. Then select the source in OBS and press <b>Refresh</b>.</p>
+</section>
+</div></div>
+</main>
+<footer><div class="wrap">
+    <nav aria-label="More guides">
+      <a href="/">What Stratos is</a>
+      <a href="/guides/takeoff-performance">V1, VR, V2 and flex</a>
+      <a href="/guides/real-airline-routes">Real airline flights to fly</a>
+      <a href="/guides/virtual-airline-pirep">Virtual airline PIREPs</a>
+      <a href="https://discord.gg/cVD8H3YVGq" target="_blank" rel="noopener">Discord</a>
+    </nav>
+    <p class="legal">For flight simulation only. Never use Stratos for real-world navigation or performance. Stratos is not affiliated with Microsoft, Laminar Research, SimBrief, OBS or any airline or aircraft maker named here.</p>
+</div></footer>
+</body>
+</html>

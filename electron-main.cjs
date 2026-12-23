@@ -618,6 +618,7 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
       backgroundThrottling: true,
+      webviewTag: true,
     },
   });
 
@@ -650,6 +651,22 @@ function createWindow() {
       event.preventDefault();
       if (/^https?:/i.test(url)) shell.openExternal(url);
     }
+  });
+
+  // The EFB's SimBrief page is the only site the app embeds: no bridge to
+  // Stratos, its own cookies, and links to a new window go to the browser.
+  contents.on('will-attach-webview', (event, preferences, params) => {
+    delete preferences.preload;
+    Object.assign(preferences, { nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, sandbox: true, webSecurity: true });
+    if (params.partition !== 'persist:simbrief' || !String(params.src).startsWith('https://dispatch.simbrief.com/')) event.preventDefault();
+  });
+  contents.on('did-attach-webview', (event, guest) => {
+    guest.session.setPermissionRequestHandler((_, permission, callback) => callback(permission === 'clipboard-sanitized-write'));
+    guest.setWindowOpenHandler(({ url }) => {
+      if (/^https?:/i.test(url)) shell.openExternal(url);
+      return { action: 'deny' };
+    });
+    guest.on('will-navigate', (navigation, url) => { if (!/^https:/i.test(url)) navigation.preventDefault(); });
   });
 
   if (!fs.existsSync(index)) {
@@ -700,6 +717,8 @@ ipcMain.handle('bridge:stop', async () => {
   setState('stopped', 'Bridge stopped by the user. It will not restart until the app restarts or you press Restart.');
   return { ok: true };
 });
+// The whole window, as F11 does: unlike a page's own full screen it survives moving between pages.
+ipcMain.handle('window:fullscreen', () => { if (mainWindow) mainWindow.setFullScreen(!mainWindow.isFullScreen()); });
 ipcMain.handle('app:version', () => app.getVersion());
 
 // ChartFox sign-in for the app. ChartFox only returns to the website's
@@ -707,6 +726,13 @@ ipcMain.handle('app:version', () => app.getVersion());
 // window; the website finishes it, and the ChartFox token it stored is copied
 // back to the app. The token is never sent anywhere but ChartFox.
 const CHARTFOX_SITE = 'https://www.stratos-tracker.com';
+// The website serves this page as /app/efb (it redirects the .html address), and sends a visitor
+// without a Stratos sign-in on to /app/auth?next=…; the ChartFox token is stored by then either way.
+const chartfoxDone = url => {
+  const { origin, pathname, searchParams } = new URL(url);
+  if (origin !== CHARTFOX_SITE) return false;
+  return (/^\/app\/efb(\.html)?$/.test(pathname) && searchParams.has('cfdone')) || (/^\/app\/auth(\.html)?$/.test(pathname) && /[?&]cfdone=1/.test(searchParams.get('next')));
+};
 let chartfoxWindow = null;
 ipcMain.handle('chartfox:connect', () => new Promise(resolve => {
   if (chartfoxWindow && !chartfoxWindow.isDestroyed()) { chartfoxWindow.focus(); resolve({ ok: false, message: 'The ChartFox sign-in is already open.' }); return; }
@@ -720,8 +746,7 @@ ipcMain.handle('chartfox:connect', () => new Promise(resolve => {
   // Links that leave the sign-in (help pages, sign-up) open in the browser.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('did-finish-load', async () => {
-    const url = win.webContents.getURL();
-    if (!url.startsWith(CHARTFOX_SITE + '/app/efb.html') || !url.includes('cfdone=1')) return;
+    if (!chartfoxDone(win.webContents.getURL())) return;
     try {
       const token = await win.webContents.executeJavaScript("localStorage.getItem('stratos.chartfox.token')");
       const record = JSON.parse(token || 'null');
@@ -1018,7 +1043,7 @@ if (!gotLock) {
     });
 
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
-      const allowed = new Set(['clipboard-sanitized-write']);
+      const allowed = new Set(['clipboard-sanitized-write', 'fullscreen']);
       callback(allowed.has(permission));
     });
 

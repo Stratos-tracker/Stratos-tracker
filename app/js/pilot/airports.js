@@ -168,7 +168,6 @@ export async function mount(root, ctx) {
               <button class="list-item" style="background:none;border:0;color:inherit;text-align:left;cursor:pointer;width:100%;padding:10px 0" data-nearby="${esc(item.id)}">
                 <div class="main"><div class="title"><span class="route-id">${esc(item.id)}</span> <span class="muted small">${num(item.distanceNm)} nm</span></div>
                 <div class="sub">${esc(item.name)}</div></div>
-                <span class="muted">→</span>
               </button>`).join('')}</div>` : '<p class="muted small">No nearby airports in the bundled directory.</p>'}
           </div>
 

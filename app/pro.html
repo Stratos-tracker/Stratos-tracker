@@ -6,37 +6,38 @@
 <title>Stratos Pro</title>
 <meta name="description" content="Stratos Pro adds Route Finder, Performance, Loadsheet, Fuel, Cabin, Online, Tools and your aircraft on the charts.">
 <link rel="icon" href="icon-192.png">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('dl.theme') || 'night'; } catch (_) { document.documentElement.dataset.theme = 'night'; }</script>
 <link rel="stylesheet" href="tokens.css">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--txt); font: 16px/1.5 var(--font, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif); }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--txt); font: 16px/1.5 var(--face); }
   main { max-width: 820px; margin: 0 auto; padding: 24px 20px 56px; }
   a { color: inherit; }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
   header a { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; }
   .wing { width: 30px; height: 30px; background: currentColor; -webkit-mask: url(images/stratos-wing.png) center / contain no-repeat; mask: url(images/stratos-wing.png) center / contain no-repeat; }
   header .back { font-weight: 500; font-size: 15px; color: var(--mut); }
-  h1 { margin: 0 0 8px; font-size: clamp(32px, 6vw, 44px); line-height: 1.1; letter-spacing: -.02em; }
-  h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  h1 { margin: 0 0 8px; font-size: clamp(30px, 5vw, 40px); font-weight: 680; line-height: 1.1; letter-spacing: -.022em; }
+  h2 { margin: 0; font-size: 17px; font-weight: 640; }
   .lead { margin: 0 0 36px; max-width: 60ch; color: var(--mut); font-size: 18px; }
   .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0 0 48px; }
-  .plan { padding: 22px; border-radius: 8px; background: var(--ui); border: 1px solid var(--line); }
-  .plan h2 span { color: var(--acc); font-weight: 500; margin-left: 6px; }
-  .price { margin: 6px 0 2px; font-size: 36px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .plan { display: flex; flex-direction: column; padding: 22px; border-radius: var(--s-radius-lg); background: var(--ui); border: 1px solid var(--line); }
+  .plan h2 span { color: var(--mut); font-size: 14px; font-weight: 400; margin-left: 6px; }
+  .price { margin: 6px 0 2px; font-size: 34px; font-weight: 680; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .price small { font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--mut); }
   .sub { margin: 0 0 18px; color: var(--mut); font-size: 14px; min-height: 21px; }
-  button.buy { width: 100%; min-height: 46px; border: 0; border-radius: 6px; background: var(--pri); color: var(--on-pri); font: inherit; font-weight: 700; cursor: pointer; }
+  button.buy { width: 100%; min-height: 46px; margin-top: auto; border: 0; border-radius: var(--s-radius-sm); background: var(--pri); color: var(--on-pri); font: inherit; font-weight: 600; cursor: pointer; }
   button.buy:hover { opacity: .9; }
   button.buy:disabled { opacity: .5; cursor: progress; }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; margin: 14px 0 40px; padding: 0; list-style: none; }
   .features li { padding: 13px 0; border-top: 1px solid var(--line); }
-  .features b { display: block; }
+  .features b { display: block; font-weight: 600; }
   .features span { color: var(--mut); font-size: 15px; }
   .free, .fine { max-width: 70ch; margin: 0 0 14px; color: var(--mut); font-size: 14px; }
-  .status { margin: 0 0 28px; padding: 14px 18px; border-radius: 8px; background: color-mix(in srgb, var(--grn) 10%, transparent); border: 1px solid color-mix(in srgb, var(--grn) 35%, transparent); }
-  .status.err { background: color-mix(in srgb, var(--red) 10%, transparent); border-color: color-mix(in srgb, var(--red) 35%, transparent); }
-  .status button { margin-left: 8px; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--coast); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+  .status { margin: 0 0 28px; padding: 14px 18px; border-radius: var(--s-radius-sm); background: color-mix(in srgb, var(--grn) 13%, var(--ui)); }
+  .status.err { background: color-mix(in srgb, var(--red) 13%, var(--ui)); }
+  .status button { margin-left: 8px; padding: 6px 14px; border-radius: var(--s-radius-sm); border: 1px solid var(--edge); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
   @media (max-width: 640px) { .plans, .features { grid-template-columns: 1fr; } header { margin-bottom: 32px; } }
 </style>
 </head>

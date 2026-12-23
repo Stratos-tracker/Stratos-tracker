@@ -303,7 +303,7 @@ export async function mount(root, ctx) {
     const bar = document.getElementById('cl-bar-fill');
     if (bar) bar.style.width = `${progress.percent}%`;
     const count = document.getElementById('cl-count');
-    if (count) count.textContent = `${progress.done} of ${progress.total} · ${progress.percent}%`;
+    if (count) count.textContent = `${progress.done} of ${progress.total}, ${progress.percent}%`;
     const remaining = document.getElementById('cl-remaining');
     if (remaining) remaining.textContent = progress.remaining === 0
       ? 'All normal items checked.'
@@ -314,7 +314,7 @@ export async function mount(root, ctx) {
       const index = order.indexOf(activeSection);
       const behind = progress.bySection.filter(row => order.indexOf(row.key) < index && !row.complete);
       open.innerHTML = behind.length
-        ? `<span class="cl-warn">${behind.map(row => `${esc(row.title)} ${row.done}/${row.total}`).join(' · ')} still open</span>`
+        ? `<span class="cl-warn">${behind.map(row => `${esc(row.title)} ${row.done}/${row.total}`).join(', ')} still open</span>`
         : '';
     }
     root.querySelectorAll('[data-section-count]').forEach(node => {
@@ -371,7 +371,7 @@ export async function mount(root, ctx) {
     const progress = progressOf(currentProfile(), checks).bySection.find(row => row.key === section.key);
     return `<div class="cl-section-head">
         <div>
-          <span class="cl-eyebrow">${esc(phaseLabel(section.phase))}${section.kind !== 'normal' ? ` · ${esc(section.kind)}` : ''}</span>
+          <span class="cl-eyebrow">${esc(phaseLabel(section.phase))}${section.kind !== 'normal' ? `, ${esc(section.kind)}` : ''}</span>
           <h2>${esc(section.title)}</h2>
         </div>
         <span class="cl-section-progress">${progress ? `${progress.done}/${progress.total}` : ''}</span>
@@ -403,12 +403,12 @@ export async function mount(root, ctx) {
           <div class="cl-aircraft">
             <span class="cl-eyebrow">Aircraft checklist</span>
             <h1>${esc(profile ? profile.label : 'No aircraft selected')}</h1>
-            <div class="cl-sub">${detectionLine}${profile && profile.variant ? ` · ${esc(profile.variant)}` : ''}
+            <div class="cl-sub">${detectionLine}${detected.reported && profile?.variant ? `, ${esc(profile.variant)}` : ''}
               ${profile && profile.verification === 'community' ? ` ${tag('community', 'warn', profile.disclaimer)}` : ''}</div>
           </div>
           <div class="cl-progress" aria-live="polite">
             <div class="cl-bar-track"><span id="cl-bar-fill" style="width:${progress.percent}%"></span></div>
-            <div class="cl-progress-row"><b id="cl-count">${progress.done} of ${progress.total} · ${progress.percent}%</b>
+            <div class="cl-progress-row"><b id="cl-count">${progress.done} of ${progress.total}, ${progress.percent}%</b>
               <span id="cl-remaining">${progress.remaining} remaining</span></div>
             <div id="cl-open-before" class="cl-open-before"></div>
           </div>
@@ -650,7 +650,7 @@ export async function mount(root, ctx) {
   async function addCustomItem() {
     const profile = currentProfile();
     if (!profile) { toast('Choose an aircraft first.', 'bad'); return; }
-    const action = await askText('Add checklist item', 'Action (for example: APU BLEED — ON)', '');
+    const action = await askText('Add checklist item', 'Action (for example: APU bleed, on)', '');
     if (!action) return;
     const expect = await askText('Add checklist item', 'Expected indication or note (optional)', '') || '';
     const base = custom && Array.isArray(custom.sections) ? custom.sections : {
