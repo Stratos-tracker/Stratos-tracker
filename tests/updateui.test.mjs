@@ -118,11 +118,12 @@ test('the update centre reports installed, published and checked state with real
   const { writeCache } = await import('../app/js/lib/updates.js');
   const { mountUpdateCenter } = await import('../app/js/update-ui.js');
 
+  const newest = release('2.1.15', { downloads: { windows: { url: 'https://example.test/Stratos-Setup.exe' } } });
   const manifest = {
     schemaVersion: 1,
     source: 'https://example.test',
-    latest: release(),
-    releases: [release(), release('2.1.14', { summary: 'Previous build.', changelog: { features: [], improvements: [], fixes: ['Older fix.'], performance: [], ui: [], compatibility: [], other: [] } })],
+    latest: newest,
+    releases: [newest, release('2.1.14', { summary: 'Previous build.', changelog: { features: [], improvements: [], fixes: ['Older fix.'], performance: [], ui: [], compatibility: [], other: [] } })],
   };
   writeCache(undefined, manifest, '2026-10-20T09:00:00.000Z');
 
@@ -209,6 +210,27 @@ test('the update centre hands off to the published installer instead of an updat
   root.querySelector('[data-apply]').click();
   await new Promise(resolve => setTimeout(resolve, 30));
   assert.match(root.textContent, /does not point at a Stratos download host/);
+  handle.destroy();
+});
+
+test('the update centre offers no download when the release has none for this computer', async () => {
+  installDom();
+  const { mountUpdateCenter } = await import('../app/js/update-ui.js');
+  const macOnly = release('2.1.15', { downloads: { 'mac-arm64': { url: 'https://example.test/arm64.dmg' } } });
+  const toasts = [];
+  const root = document.getElementById('centre');
+  const handle = await mountUpdateCenter({
+    root,
+    installedVersion: '2.1.14',
+    toast: message => toasts.push(message),
+    fetchImpl: async () => ({ ok: true, json: async () => ({ schemaVersion: 1, latest: macOnly, releases: [macOnly] }) }),
+    urls: ['https://example.test/releases.json'],
+  });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  await handle.refresh();
+  assert.equal(root.querySelector('[data-apply]'), null);
+  assert.match(root.textContent, /v2\.1\.15 has no installer for this computer yet/);
+  assert.deepEqual(toasts, ['v2.1.15 has no installer for this computer yet.'], 'never called the latest version');
   handle.destroy();
 });
 

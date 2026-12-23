@@ -20,6 +20,8 @@ import {
   writeCache,
   readCache,
   checkForUpdate,
+  downloadFor,
+  platformKey,
   changelogGroups,
   formatChecked,
   CATEGORY_ORDER,
@@ -559,6 +561,55 @@ test('version.json drives the same update decision as the full manifest', async 
   assert.equal(platformKey({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }), '', 'an iPhone is not a Mac');
   assert.equal(platformKey({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', maxTouchPoints: 5 }), '', 'iPadOS reports a Mac with a touch screen');
   assert.equal(platformKey({ userAgent: 'Mozilla/5.0 (Linux; Android 14)' }), '', 'Android gets no Linux installer');
+});
+
+// Runs the shell's own two lines: the argument electron-main.cjs passes to the
+// page, then the preload that reads it.
+function shellArch(arch, runningUnderARM64Translation = false) {
+  const read = file => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const expression = read('electron-main.cjs').match(/additionalArguments: (\[.*\]),/)[1];
+  const argv = new Function('app', 'process', `return ${expression}`)({ runningUnderARM64Translation }, { arch });
+  let exposed;
+  const electron = { ipcRenderer: {}, contextBridge: { exposeInMainWorld: (_, api) => { exposed = api; } } };
+  new Function('require', 'process', read('electron-preload.cjs'))(() => electron, { argv: ['Stratos', ...argv] });
+  return exposed.arch;
+}
+
+test('a Mac gets the installer for its real architecture, whatever its user agent says', () => {
+  const mac = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Stratos/2.4.33 Electron/37.10.3' };
+  assert.equal(platformKey(mac, shellArch('arm64')), 'mac-arm64', 'Apple Silicon');
+  assert.equal(platformKey(mac, shellArch('x64')), 'mac-x64', 'an Intel Mac');
+  assert.equal(platformKey(mac, shellArch('x64', true)), 'mac-arm64', 'the Intel build under Rosetta');
+  assert.equal(platformKey(mac, undefined), 'mac-x64', 'an older shell states nothing and keeps the user agent answer');
+  assert.equal(platformKey({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, 'arm64'), 'windows', 'only a Mac has two installers');
+
+  globalThis.window = { stratosDesktop: { arch: 'arm64' } };
+  try { assert.equal(platformKey(mac), 'mac-arm64', 'read from the shell by default'); } finally { delete globalThis.window; }
+});
+
+test('a release without an installer for this computer is not announced, but a phone still is', async () => {
+  const url = 'https://example.test/releases.json';
+  const manifest = manifestFor([release('2.4.32', {
+    downloads: { windows: { url: 'https://example.test/Stratos-Setup.exe' }, 'mac-arm64': { url: 'https://example.test/arm64.dmg' } },
+  })]);
+  const phone = platformKey({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' });
+  const storage = new MemoryStorage();
+  // Once from the network, then from the saved answer it left behind.
+  for (const fetchImpl of [fakeFetch({ [url]: manifest }), async () => { throw new Error('offline'); }]) {
+    const check = platform => checkForUpdate({ installedVersion: '2.4.31', storage, urls: [url], fetchImpl, platform });
+    for (const platform of ['windows', 'mac-arm64', phone]) {
+      assert.equal((await check(platform)).state, 'available', platform || 'phone');
+    }
+    const intel = await check('mac-x64');
+    assert.equal(intel.state, 'current');
+    assert.equal(intel.release, null);
+    assert.equal(intel.latestVersion, '2.4.32', 'the published version is still reported');
+  }
+
+  const generic = manifestFor([release('2.4.32', { downloads: { any: { url: 'https://example.test/download' } } })]);
+  const result = await checkForUpdate({ installedVersion: '2.4.31', storage, urls: [url], fetchImpl: fakeFetch({ [url]: generic }), platform: 'mac-x64' });
+  assert.equal(result.state, 'available', 'a generic download serves every platform');
+  assert.equal(downloadFor(result.release, 'mac-x64'), 'https://example.test/download');
 });
 
 test('the Windows app installs a newer release by itself at launch, once a day at most', async () => {

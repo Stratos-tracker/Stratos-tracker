@@ -63,7 +63,10 @@ logbook, routes, aircraft profiles, settings and SimBrief configuration are
 never touched.
 
 Downloads are chosen by platform: `windows`, `mac-arm64`, `mac-x64`,
-`linux-x64`, falling back to the manifest's `downloadUrl`.
+`linux-x64`, falling back to the manifest's `downloadUrl`. A release with no
+installer for a desktop platform is not announced there. Every Mac's user agent
+says Intel, so the desktop shell states the real architecture
+(`stratosDesktop.arch`); shells up to 2.4.32 do not and count as `mac-x64`.
 
 ## Web updates (desktop, no reinstall)
 

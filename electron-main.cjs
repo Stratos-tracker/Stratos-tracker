@@ -613,6 +613,9 @@ function createWindow() {
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'electron-preload.cjs'),
+      // Chromium calls every Mac "Intel", and only this process can see an Intel
+      // build running under Rosetta: tell the page which installer fits.
+      additionalArguments: [`--stratos-arch=${app.runningUnderARM64Translation ? 'arm64' : process.arch}`],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

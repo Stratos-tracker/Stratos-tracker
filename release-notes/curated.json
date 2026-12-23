@@ -1,4 +1,23 @@
 {
+  "2.4.33": {
+    "summary": "Macs with Apple silicon are now offered their own installer, and an update is only offered when there is an installer for your computer.",
+    "changelog": {
+      "features": [],
+      "improvements": [
+        "US charts, runways and the airport search load faster and more reliably."
+      ],
+      "fixes": [
+        "On a Mac with Apple silicon, Stratos now offers the Apple silicon installer instead of the Intel one.",
+        "A new version is no longer offered when it has no installer for your computer. Settings, Updates says so instead."
+      ],
+      "performance": [],
+      "ui": [],
+      "compatibility": [
+        "On Apple silicon, install this version once from the website's Apple silicon link. Later updates pick the right installer by themselves."
+      ],
+      "other": []
+    }
+  },
   "2.4.32": {
     "summary": "Signing in to ChartFox from the desktop app now opens ChartFox's own login and nothing else.",
     "changelog": {

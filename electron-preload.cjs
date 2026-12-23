@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('stratosDesktop', {
   stopBridge: () => ipcRenderer.invoke('bridge:stop'),
   getDiagnostics: () => ipcRenderer.invoke('bridge:diagnostics'),
   getVersion: () => ipcRenderer.invoke('app:version'),
+  // The computer's own architecture (arm64, x64), set in createWindow().
+  arch: (process.argv.find(arg => arg.startsWith('--stratos-arch=')) || '').split('=')[1] || '',
   toggleFullscreen: () => ipcRenderer.invoke('window:fullscreen'),
   // Opens ChartFox's own login at the address the page made; resolves with the query ChartFox answered.
   connectChartfox: url => ipcRenderer.invoke('chartfox:connect', url),

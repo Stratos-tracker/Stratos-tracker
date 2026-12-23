@@ -15,6 +15,8 @@ import {
   platformKey,
   formatChecked,
   formatDate,
+  isAvailable,
+  isNewer,
   isRequired,
   readCache,
   readDismissed,
@@ -382,7 +384,7 @@ export async function mountUpdateCenter({ root, installedVersion = APP_VERSION, 
   if (storedCache) {
     const release = storedCache.manifest.latest;
     state.result = {
-      state: release && release.version !== installedVersion ? 'available' : 'current',
+      state: release && isAvailable(release, installedVersion) ? 'available' : 'current',
       installedVersion,
       latestVersion: release?.version || installedVersion,
       release,
@@ -414,6 +416,15 @@ export async function mountUpdateCenter({ root, installedVersion = APP_VERSION, 
     || (state.result?.releases || []).find(item => item.version === state.result?.latestVersion)
     || null;
   const latestVersion = () => state.result?.latestVersion || installedVersion;
+  // A build the native updater already downloaded needs no installer in the manifest.
+  const offered = release => isAvailable(release, installedVersion)
+    || Boolean(state.desktop?.downloaded && isNewer(release.version, installedVersion));
+  // Newer but not offered: say why, instead of calling the installed one the latest.
+  const noInstaller = () => {
+    const release = latestRelease();
+    return release && isNewer(release.version, installedVersion) && !offered(release)
+      ? `v${release.version} has no installer for this computer yet.` : '';
+  };
 
   async function runCheck({ quiet = false } = {}) {
     if (state.checking) return;
@@ -433,7 +444,7 @@ export async function mountUpdateCenter({ root, installedVersion = APP_VERSION, 
     paint();
     if (!quiet) {
       if (result.state === 'available') toast(`Stratos v${result.latestVersion} is available.`, 'good');
-      else if (result.state === 'current') toast(`Stratos v${installedVersion} is the latest version.`, 'good');
+      else if (result.state === 'current') toast(noInstaller() || `Stratos v${installedVersion} is the latest version.`, 'good');
       else toast(`Update check failed: ${result.error}`, 'bad');
     }
   }
@@ -458,7 +469,7 @@ export async function mountUpdateCenter({ root, installedVersion = APP_VERSION, 
         <div class="su-fact"><span>Last successful check</span><b>${esc(formatChecked(checked))}</b>
           <small>${state.result?.cached ? 'Saved answer' : 'From the release server'}</small></div>
       </div>
-      ${release && release.version !== installedVersion ? `
+      ${release && offered(release) ? `
         <div class="su-new">
           <div class="su-fact">
             <span>${esc(SEVERITY_LABEL[release.severity] || 'Update available')}</span>
@@ -518,7 +529,7 @@ export async function mountUpdateCenter({ root, installedVersion = APP_VERSION, 
       return `v${state.result.latestVersion} is available.${state.result.cached ? ' This is the last saved answer; the release server could not be reached.' : ''}`;
     }
     if (state.result?.state === 'current') {
-      return `v${installedVersion} is current.${state.result.error ? ' This is the last saved answer; the release server could not be reached.' : ''}`;
+      return `${noInstaller() || `v${installedVersion} is current.`}${state.result.error ? ' This is the last saved answer; the release server could not be reached.' : ''}`;
     }
     if (state.desktop?.error) return friendlyMessage(state.desktop.error);
     if (state.error) return `Update check failed: ${state.error}`;

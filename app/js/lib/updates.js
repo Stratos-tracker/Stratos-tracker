@@ -397,6 +397,14 @@ export async function fetchManifest({ urls = MANIFEST_URLS, fetchImpl, timeoutMs
 }
 
 /**
+ * Newer, and something this device can use: a known desktop platform needs an
+ * installer in that release. Phones and tablets have no key and just reload.
+ */
+export function isAvailable(release, installedVersion, platform = platformKey()) {
+  return isNewer(release.version, installedVersion) && (!platform || Boolean(downloadFor(release, platform)));
+}
+
+/**
  * Check once. Never throws: a failed network or malformed manifest is reported
  * as a state with `error`, and the last good cache is still returned beside it.
  */
@@ -407,6 +415,7 @@ export async function checkForUpdate({
   now = () => new Date(),
   urls = MANIFEST_URLS,
   timeoutMs = CHECK_TIMEOUT_MS,
+  platform = platformKey(),
 } = {}) {
   const checkedAt = now().toISOString();
   const cached = readCache(storage);
@@ -414,7 +423,7 @@ export async function checkForUpdate({
     const { manifest, url } = await fetchManifest({ urls, fetchImpl, timeoutMs });
     writeCache(storage, manifest, checkedAt);
     const release = manifest.latest;
-    const available = isNewer(release.version, installedVersion);
+    const available = isAvailable(release, installedVersion, platform);
     return {
       state: available ? 'available' : 'current',
       installedVersion,
@@ -429,7 +438,7 @@ export async function checkForUpdate({
     const message = error && error.message ? error.message : String(error);
     if (cached) {
       const release = cached.manifest.latest;
-      const available = isNewer(release.version, installedVersion);
+      const available = isAvailable(release, installedVersion, platform);
       return {
         state: available ? 'available' : 'current',
         installedVersion,
@@ -546,8 +555,14 @@ export function formatDate(value) {
  * The platform key used by the download table: windows, mac-arm64, mac-x64 or
  * linux-x64. Detection is deliberately conservative — an unknown platform gets
  * the manifest's generic download instead of a wrong installer.
+ *
+ * Every Mac's user agent says Intel, so the desktop shell states the real
+ * architecture. Browsers and shells up to 2.4.32 do not, and stay mac-x64.
  */
-export function platformKey(nav = typeof navigator !== 'undefined' ? navigator : null) {
+export function platformKey(
+  nav = typeof navigator !== 'undefined' ? navigator : null,
+  arch = typeof window !== 'undefined' ? window.stratosDesktop?.arch : '',
+) {
   const agent = String((nav && nav.userAgent) || '');
   // Phones and tablets run the web app and update by reloading, never an installer.
   // iPadOS reports a Mac user agent, so a touch screen marks it.
@@ -555,8 +570,8 @@ export function platformKey(nav = typeof navigator !== 'undefined' ? navigator :
   if (/Macintosh/i.test(agent) && Number(nav && nav.maxTouchPoints) > 1) return '';
   if (/Windows/i.test(agent)) return 'windows';
   if (/Mac OS X|Macintosh/i.test(agent)) {
-    // Apple Silicon reports arm64; an Intel Mac must not be handed the arm64 build.
-    return /arm64|aarch64/i.test(agent) ? 'mac-arm64' : 'mac-x64';
+    // An Intel Mac must not be handed the arm64 build.
+    return /arm64|aarch64/i.test(arch || agent) ? 'mac-arm64' : 'mac-x64';
   }
   if (/Linux|X11/i.test(agent)) return 'linux-x64';
   return '';
