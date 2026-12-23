@@ -4,8 +4,29 @@
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-23",
-  "downloadUrl": "",
-  "downloads": {},
+  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-Setup.exe",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-Setup.exe",
+      "sha256": "115e7cbcf472add80772f4ce5c52f360fbbc88ea0e0c072f2ff8c58c9989a45d",
+      "size": 128814827
+    },
+    "mac-arm64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-2.4.31-mac-arm64.dmg",
+      "sha256": "e8e94178714bb877db6fd3ad908733b70584863f4d5c0bc03d77f7062f2e2613",
+      "size": 147127555
+    },
+    "mac-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-2.4.31-mac-x64.dmg",
+      "sha256": "94fe301759b23e4a43e0b35e572eed50c3eee864cf09c2739ec164e600899718",
+      "size": 152610781
+    },
+    "linux-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-2.4.31-linux-x64.AppImage",
+      "sha256": "6bc1370bfdc7cbfc8c91bf78fe80fa1d649bb114aadbc2005a407588d2c036c6",
+      "size": 170228865
+    }
+  },
   "summary": "The live map and your flight now share one screen, with a full screen dashboard for a second monitor. The EFB can plan in SimBrief and call GSX, takeoff speeds are recalculated, and the altitude and wind problems are fixed.",
   "reason": "",
   "releaseNotes": [
