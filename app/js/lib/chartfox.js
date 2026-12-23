@@ -102,8 +102,9 @@ export function disconnectChartfox() { writeToken(null); }
 export async function connectChartfoxInApp() {
   const desktop = typeof window !== 'undefined' && window.stratosDesktop;
   if (!desktop || typeof desktop.connectChartfox !== 'function') return null;
-  const result = await desktop.connectChartfox();
-  const record = result && result.token;
+  const result = await desktop.connectChartfox(await startSignIn(''));
+  if (result && result.query) { await completeChartfoxSignIn(result.query, fetch, ''); return true; }
+  const record = result && result.token; // apps up to 2.4.31 finish on the website and hand over the token
   if (record && typeof record.access === 'string' && record.access) {
     writeToken({ access: record.access, refresh: String(record.refresh || ''), expiresAt: Number(record.expiresAt) || 0 });
     return true;
@@ -112,11 +113,8 @@ export async function connectChartfoxInApp() {
   return false;
 }
 
-/** Send the user to ChartFox's consent page; `returnTo` is where to come back. */
-export async function connectChartfox(returnTo = (typeof location !== 'undefined' ? location.href : '')) {
-  if (!canSignInHere()) {
-    throw new Error(`ChartFox sign-in works on ${CHARTFOX_SIGN_IN_ORIGIN} only, where its callback is registered. Open the EFB there to connect.`);
-  }
+/** Remember a new sign-in on this device; returns ChartFox's address for it. */
+async function startSignIn(returnTo) {
   const verifier = randomToken(48);
   const state = randomToken(24);
   const redirectUri = CHARTFOX_REDIRECT_URI;
@@ -127,7 +125,15 @@ export async function connectChartfox(returnTo = (typeof location !== 'undefined
   } catch (_) {
     throw new Error('This browser blocks the storage the ChartFox sign-in needs.');
   }
-  location.href = authorizeUrl({ redirectUri, state, challenge: await pkceChallenge(verifier) });
+  return authorizeUrl({ redirectUri, state, challenge: await pkceChallenge(verifier) });
+}
+
+/** Send the user to ChartFox's consent page; `returnTo` is where to come back. */
+export async function connectChartfox(returnTo = (typeof location !== 'undefined' ? location.href : '')) {
+  if (!canSignInHere()) {
+    throw new Error(`ChartFox sign-in works on ${CHARTFOX_SIGN_IN_ORIGIN} only, where its callback is registered. Open the EFB there to connect.`);
+  }
+  location.href = await startSignIn(returnTo);
 }
 
 async function postToken(form, fetchImpl = fetch) {

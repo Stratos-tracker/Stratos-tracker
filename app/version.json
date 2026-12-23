@@ -1,84 +1,27 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.31",
+  "latestVersion": "2.4.32",
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-23",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-Setup.exe",
-  "downloads": {
-    "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-Setup.exe",
-      "sha256": "115e7cbcf472add80772f4ce5c52f360fbbc88ea0e0c072f2ff8c58c9989a45d",
-      "size": 128814827
-    },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-2.4.31-mac-arm64.dmg",
-      "sha256": "e8e94178714bb877db6fd3ad908733b70584863f4d5c0bc03d77f7062f2e2613",
-      "size": 147127555
-    },
-    "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-2.4.31-mac-x64.dmg",
-      "sha256": "94fe301759b23e4a43e0b35e572eed50c3eee864cf09c2739ec164e600899718",
-      "size": 152610781
-    },
-    "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.31/Stratos-2.4.31-linux-x64.AppImage",
-      "sha256": "6bc1370bfdc7cbfc8c91bf78fe80fa1d649bb114aadbc2005a407588d2c036c6",
-      "size": 170228865
-    }
-  },
-  "summary": "The live map and your flight now share one screen, with a full screen dashboard for a second monitor. The EFB can plan in SimBrief and call GSX, takeoff speeds are recalculated, and the altitude and wind problems are fixed.",
+  "downloadUrl": "",
+  "downloads": {},
+  "summary": "Signing in to ChartFox from the desktop app now opens ChartFox's own login and nothing else.",
   "reason": "",
   "releaseNotes": [
-    "New Flight Deck. The map fills the window, with your altitude, speeds, next waypoint and both airports in one panel beside it.",
-    "Full screen dashboard for a second monitor, opened from the flight panel. The desktop app can go full screen too.",
-    "SimBrief inside the EFB. In the desktop app, plan your flight on SimBrief's own page and Stratos loads the finished plan by itself. In a browser it opens in a new tab.",
-    "GSX page in the EFB, for GSX Pro in Microsoft Flight Simulator: ask for boarding, fuel, catering, de-icing and pushback. So far it has only been tested against a simulated GSX, so tell us on Discord how it goes.",
-    "Middle East Airlines joins the EFB airlines, and Air France, British Airways, Emirates, Qantas and Qatar Airways have new wallpapers with their tail designs.",
-    "Takeoff speeds and flex temperatures are recalculated, with their own figures for each aircraft type. The runway drawing shows where you would lift off and where you would stop.",
-    "Follow my aircraft is now an option in the Live tracking panel instead of a button in the middle of the map.",
-    "The Logbook, Explore, Weather, Settings and sign-in pages share the design of the Flight Deck, with night, day and high contrast colours.",
-    "Altitude now matches what your altimeter shows, and the wind and true airspeed from X-Plane are correct.",
-    "Route Finder finds flights again for the largest airlines, such as Air France, Ryanair and easyJet.",
-    "Aircraft no longer appear on the map when traffic is switched off.",
-    "The distance scale on the map is correct at every zoom level.",
-    "Signing in to ChartFox from the desktop app finishes in the app.",
-    "ChartFox charts published as pictures, such as those for Canada, now open instead of answering 502.",
-    "ChartFox charts can now be placed on the live map in the desktop app, not only in the browser.",
-    "Charts are looked for at every address the source has, and a chart that cannot load says why.",
-    "The weather on the briefing page fills in again.",
-    "The flight timer no longer restarts when you leave the map.",
-    "SimBrief inside the app and the GSX page need this version of the desktop app, so install the update to use them."
+    "Sign in with ChartFox opens ChartFox's own login in a small window that closes when you are done. The Stratos website no longer opens on the way.",
+    "The new sign-in window is part of the desktop app, so install the update to get it."
   ],
   "notes": {
-    "features": [
-      "New Flight Deck. The map fills the window, with your altitude, speeds, next waypoint and both airports in one panel beside it.",
-      "Full screen dashboard for a second monitor, opened from the flight panel. The desktop app can go full screen too.",
-      "SimBrief inside the EFB. In the desktop app, plan your flight on SimBrief's own page and Stratos loads the finished plan by itself. In a browser it opens in a new tab.",
-      "GSX page in the EFB, for GSX Pro in Microsoft Flight Simulator: ask for boarding, fuel, catering, de-icing and pushback. So far it has only been tested against a simulated GSX, so tell us on Discord how it goes.",
-      "Middle East Airlines joins the EFB airlines, and Air France, British Airways, Emirates, Qantas and Qatar Airways have new wallpapers with their tail designs."
-    ],
-    "improvements": [
-      "Takeoff speeds and flex temperatures are recalculated, with their own figures for each aircraft type. The runway drawing shows where you would lift off and where you would stop.",
-      "Follow my aircraft is now an option in the Live tracking panel instead of a button in the middle of the map.",
-      "The Logbook, Explore, Weather, Settings and sign-in pages share the design of the Flight Deck, with night, day and high contrast colours."
-    ],
+    "features": [],
+    "improvements": [],
     "fixes": [
-      "Altitude now matches what your altimeter shows, and the wind and true airspeed from X-Plane are correct.",
-      "Route Finder finds flights again for the largest airlines, such as Air France, Ryanair and easyJet.",
-      "Aircraft no longer appear on the map when traffic is switched off.",
-      "The distance scale on the map is correct at every zoom level.",
-      "Signing in to ChartFox from the desktop app finishes in the app.",
-      "ChartFox charts published as pictures, such as those for Canada, now open instead of answering 502.",
-      "ChartFox charts can now be placed on the live map in the desktop app, not only in the browser.",
-      "Charts are looked for at every address the source has, and a chart that cannot load says why.",
-      "The weather on the briefing page fills in again.",
-      "The flight timer no longer restarts when you leave the map."
+      "Sign in with ChartFox opens ChartFox's own login in a small window that closes when you are done. The Stratos website no longer opens on the way."
     ],
     "performance": [],
     "ui": [],
     "compatibility": [
-      "SimBrief inside the app and the GSX page need this version of the desktop app, so install the update to use them."
+      "The new sign-in window is part of the desktop app, so install the update to get it."
     ],
     "other": []
   }

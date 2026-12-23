@@ -721,20 +721,14 @@ ipcMain.handle('bridge:stop', async () => {
 ipcMain.handle('window:fullscreen', () => { if (mainWindow) mainWindow.setFullScreen(!mainWindow.isFullScreen()); });
 ipcMain.handle('app:version', () => app.getVersion());
 
-// ChartFox sign-in for the app. ChartFox only returns to the website's
-// registered callback, so the sign-in runs on the website inside a Stratos
-// window; the website finishes it, and the ChartFox token it stored is copied
-// back to the app. The token is never sent anywhere but ChartFox.
-const CHARTFOX_SITE = 'https://www.stratos-tracker.com';
-// The website serves this page as /app/efb (it redirects the .html address), and sends a visitor
-// without a Stratos sign-in on to /app/auth?next=…; the ChartFox token is stored by then either way.
-const chartfoxDone = url => {
-  const { origin, pathname, searchParams } = new URL(url);
-  if (origin !== CHARTFOX_SITE) return false;
-  return (/^\/app\/efb(\.html)?$/.test(pathname) && searchParams.has('cfdone')) || (/^\/app\/auth(\.html)?$/.test(pathname) && /[?&]cfdone=1/.test(searchParams.get('next')));
-};
+// ChartFox sign-in for the app: a window on ChartFox's own login. ChartFox can only answer to the
+// website's registered address, so that answer is caught before the website loads and handed to the
+// page that asked, which trades the code for its token.
+const CHARTFOX_AUTHORIZE = 'https://api.chartfox.org/oauth/authorize?';
+const CHARTFOX_CALLBACK = 'https://www.stratos-tracker.com/api/auth/chartfox/callback';
 let chartfoxWindow = null;
-ipcMain.handle('chartfox:connect', () => new Promise(resolve => {
+ipcMain.handle('chartfox:connect', (_event, url) => new Promise(resolve => {
+  if (!String(url).startsWith(CHARTFOX_AUTHORIZE)) { resolve({ ok: false, message: 'Restart Stratos, then sign in to ChartFox again.' }); return; }
   if (chartfoxWindow && !chartfoxWindow.isDestroyed()) { chartfoxWindow.focus(); resolve({ ok: false, message: 'The ChartFox sign-in is already open.' }); return; }
   const win = new BrowserWindow({
     width: 520, height: 760, parent: mainWindow || undefined, title: 'Sign in with ChartFox', autoHideMenuBar: true,
@@ -742,25 +736,24 @@ ipcMain.handle('chartfox:connect', () => new Promise(resolve => {
   });
   chartfoxWindow = win;
   let settled = false;
-  const finish = result => { if (settled) return; settled = true; resolve(result); if (!win.isDestroyed()) win.close(); };
+  const finish = result => { if (settled) return; settled = true; resolve(result); if (!win.isDestroyed()) win.destroy(); };
+  const answer = (event, target) => {
+    const { origin, pathname, search } = new URL(target);
+    if (origin + pathname !== CHARTFOX_CALLBACK) return;
+    event.preventDefault();
+    note('ChartFox answered the sign-in.');
+    finish({ ok: true, query: search });
+  };
+  win.webContents.on('will-redirect', answer);
+  win.webContents.on('will-navigate', answer);
   // Links that leave the sign-in (help pages, sign-up) open in the browser.
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('did-finish-load', async () => {
-    if (!chartfoxDone(win.webContents.getURL())) return;
-    try {
-      const token = await win.webContents.executeJavaScript("localStorage.getItem('stratos.chartfox.token')");
-      const record = JSON.parse(token || 'null');
-      if (record && typeof record.access === 'string' && record.access) {
-        note('ChartFox connected in the app.');
-        finish({ ok: true, token: record });
-      } else finish({ ok: false, message: 'ChartFox did not finish the sign-in.' });
-    } catch (error) {
-      finish({ ok: false, message: error.message || String(error) });
-    }
-  });
+  win.webContents.setWindowOpenHandler(({ url: link }) => { if (/^https:/i.test(link)) shell.openExternal(link); return { action: 'deny' }; });
   win.on('closed', () => { chartfoxWindow = null; finish({ ok: false, cancelled: true }); });
-  const back = encodeURIComponent('/app/efb.html?cfdone=1#/charts');
-  win.loadURL(`${CHARTFOX_SITE}/app/chartfox-connect.html?back=${back}`);
+  // A login that cannot load leaves an empty window; closing it is the way out, so say why instead.
+  win.webContents.on('did-fail-load', (_failed, code, reason, _link, mainFrame) => {
+    if (mainFrame && code !== -3) finish({ ok: false, message: `ChartFox could not be opened (${reason}).` });
+  });
+  win.loadURL(url).catch(() => {});
 }));
 ipcMain.handle('webupdate:status', () => ({ enabled: WEB_UPDATES, version: pageRoot().version, shellVersion: app.getVersion(), ready: webReady ? webReady.version : null }));
 ipcMain.handle('webupdate:apply', () => applyWebUpdate());

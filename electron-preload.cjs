@@ -9,8 +9,8 @@ contextBridge.exposeInMainWorld('stratosDesktop', {
   getDiagnostics: () => ipcRenderer.invoke('bridge:diagnostics'),
   getVersion: () => ipcRenderer.invoke('app:version'),
   toggleFullscreen: () => ipcRenderer.invoke('window:fullscreen'),
-  // ChartFox sign-in in a Stratos window; resolves with the ChartFox token for this app.
-  connectChartfox: () => ipcRenderer.invoke('chartfox:connect'),
+  // Opens ChartFox's own login at the address the page made; resolves with the query ChartFox answered.
+  connectChartfox: url => ipcRenderer.invoke('chartfox:connect', url),
   // This version can show the SimBrief site inside the EFB (app/js/efb/simbrief.js).
   simbriefPage: true,
   // A newer copy of the app's pages, downloaded and verified: reload to use it.

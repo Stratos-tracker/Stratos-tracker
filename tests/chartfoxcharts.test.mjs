@@ -102,17 +102,6 @@ test('the website never answers 502, whose reason Cloudflare would replace', asy
   assert.match((await response.json()).message, /aeronav\.faa\.gov answered 404/);
 });
 
-test('the app sees the finished ChartFox sign-in at the address the website really serves', () => {
-  const main = fs.readFileSync(new URL('../electron-main.cjs', import.meta.url), 'utf8');
-  const done = new Function(`${main.match(/const CHARTFOX_SITE = .*/)[0]}\n${main.match(/const chartfoxDone = [\s\S]*?\n};/)[0]}\nreturn chartfoxDone;`)();
-  assert.equal(done('https://www.stratos-tracker.com/app/efb?cfdone=1#/charts'), true);
-  assert.equal(done('https://www.stratos-tracker.com/app/efb.html?cfdone=1#/charts'), true);
-  assert.equal(done('https://www.stratos-tracker.com/app/auth?next=%2Fapp%2Fefb%3Fcfdone%3D1'), true, 'sent on to the Stratos sign-in');
-  assert.equal(done('https://www.stratos-tracker.com/app/auth?next=%2Fapp%2Fefb'), false);
-  assert.equal(done('https://www.stratos-tracker.com/app/chartfox-connect?back=%2Fapp%2Fefb.html%3Fcfdone%3D1'), false);
-  assert.equal(done('https://www.stratos-tracker.com.evil.example/app/efb?cfdone=1'), false);
-});
-
 test('a chart published as a picture is served, and becomes a one-page PDF', async () => {
   const { default: handler, documentType } = await import('../api/chart.js');
   const { jpegPdf, isPdfBytes } = await import('../app/js/lib/charts.js');

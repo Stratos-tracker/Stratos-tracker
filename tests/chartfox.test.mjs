@@ -44,3 +44,35 @@ test('a token response keeps both tokens and when access ends', () => {
   assert.equal(tokenRecord({ error: 'invalid_grant' }), null);
   assert.equal(tokenRecord(null), null);
 });
+
+test('the desktop app opens ChartFox\'s own login and finishes the sign-in itself', async t => {
+  const { connectChartfoxInApp, chartfoxConnected, disconnectChartfox } = await import('../app/js/lib/chartfox.js');
+  const kept = new Map();
+  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };
+  let opened = '', answer = state => ({ ok: true, query: `?code=C1&state=${state}` });
+  globalThis.window = { stratosDesktop: { connectChartfox: async url => { opened = url; return answer(new URL(url).searchParams.get('state')); } } };
+  t.after(() => { delete globalThis.localStorage; delete globalThis.window; });
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => { sent.push([url, Object.fromEntries(new URLSearchParams(init.body))]); return Response.json({ access_token: 'A', refresh_token: 'R', expires_in: 3600 }); });
+
+  assert.equal(await connectChartfoxInApp(), true);
+  assert.ok(opened.startsWith('https://api.chartfox.org/oauth/authorize?'), 'straight to ChartFox, not to the Stratos website');
+  assert.equal(sent[0][0], 'https://api.chartfox.org/oauth/token');
+  assert.equal(sent[0][1].code, 'C1');
+  assert.equal(await pkceChallenge(sent[0][1].code_verifier), new URL(opened).searchParams.get('code_challenge'));
+  assert.equal(chartfoxConnected(), true);
+
+  disconnectChartfox();
+  answer = () => ({ ok: true, query: '?code=C2&state=someone-else' });
+  await assert.rejects(connectChartfoxInApp(), /did not match/);
+  answer = () => ({ ok: false, cancelled: true });
+  assert.equal(await connectChartfoxInApp(), false, 'closing the window is not an error');
+  assert.equal(chartfoxConnected(), false);
+
+  const { readFileSync } = await import('node:fs');
+  const main = readFileSync(new URL('../electron-main.cjs', import.meta.url), 'utf8');
+  const handler = main.slice(main.indexOf("ipcMain.handle('chartfox:connect'"), main.indexOf('win.loadURL(url)'));
+  assert.match(handler, /startsWith\(CHARTFOX_AUTHORIZE\)/, 'the window opens nothing but ChartFox\'s login');
+  assert.match(handler, /'will-redirect', answer/);
+  assert.doesNotMatch(main, /chartfox-connect\.html/, 'and never the website\'s page');
+});

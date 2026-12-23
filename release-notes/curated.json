@@ -1,4 +1,20 @@
 {
+  "2.4.32": {
+    "summary": "Signing in to ChartFox from the desktop app now opens ChartFox's own login and nothing else.",
+    "changelog": {
+      "features": [],
+      "improvements": [],
+      "fixes": [
+        "Sign in with ChartFox opens ChartFox's own login in a small window that closes when you are done. The Stratos website no longer opens on the way."
+      ],
+      "performance": [],
+      "ui": [],
+      "compatibility": [
+        "The new sign-in window is part of the desktop app, so install the update to get it."
+      ],
+      "other": []
+    }
+  },
   "2.4.31": {
     "summary": "The live map and your flight now share one screen, with a full screen dashboard for a second monitor. The EFB can plan in SimBrief and call GSX, takeoff speeds are recalculated, and the altitude and wind problems are fixed.",
     "changelog": {
@@ -543,23 +559,6 @@
       "ui": [
         "The top-bar Go Premium button is gone. Stratos is free, and a Support Stratos button appears only when a support page is set."
       ],
-      "compatibility": [],
-      "other": []
-    }
-  },
-  "2.4.2": {
-    "summary": "Tracking a flight in 3D now follows the 3D aircraft itself, with its trail drawn at real altitude.",
-    "changelog": {
-      "features": [],
-      "improvements": [
-        "Following a selected flight in the 3D views keeps the aircraft itself in the middle of the screen, at its altitude."
-      ],
-      "fixes": [
-        "3D views: the selected flight no longer shows a yellow ground ring and a flat orange icon beside its 3D model.",
-        "3D views: the selected flight's trail is drawn in 3D at its recorded altitude and ends at the aircraft model."
-      ],
-      "performance": [],
-      "ui": [],
       "compatibility": [],
       "other": []
     }
