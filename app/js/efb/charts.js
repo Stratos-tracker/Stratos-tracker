@@ -18,7 +18,7 @@ import { licenceFor, accessFor } from '../lib/chartdir.js';
 import { hasPro } from '../pro.js';
 import { chartCoverage } from '../lib/chartproviders.js';
 import {
-  chartCacheKey, isPdfBytes, officialChartUrl, readChartCache,
+  chartCacheKey, chartPdfBytes, isPdfBytes, officialChartUrl, readChartCache,
   validityState, validityText, writeChartCache,
 } from '../lib/charts.js';
 import { defaultBridgeBase, isHostedPage, siteApi } from '../bridge.js';
@@ -562,9 +562,7 @@ export async function mount(root, ctx) {
           lastError = reason || `The document source answered ${response.status}.`;
           continue;
         }
-        const buffer = await response.arrayBuffer();
-        if (!isPdfBytes(buffer)) { lastError = 'The source did not return a PDF document.'; continue; }
-        return new Uint8Array(buffer);
+        return await chartPdfBytes(await response.arrayBuffer());
       } catch (error) {
         lastError = error.name === 'AbortError' ? 'The document request timed out.' : error.message;
       }

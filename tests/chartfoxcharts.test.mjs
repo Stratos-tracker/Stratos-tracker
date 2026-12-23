@@ -91,7 +91,7 @@ test('a chart is looked for at every address, and a failure says why', async t =
   assert.equal(second.body.toString(), '%PDF-1.7');
   const none = await run({ 'files.chartfox.org': page, 'publisher.example': () => new Response('', { status: 403 }) });
   assert.equal(none.status, 502);
-  assert.match(none.body.message, /files\.chartfox\.org did not return a PDF document \(it sent text\/html\); publisher\.example answered 403/);
+  assert.match(none.body.message, /files\.chartfox\.org did not return a chart \(it sent text\/html\); publisher\.example answered 403/);
 });
 
 test('the website never answers 502, whose reason Cloudflare would replace', async t => {
@@ -111,4 +111,41 @@ test('the app sees the finished ChartFox sign-in at the address the website real
   assert.equal(done('https://www.stratos-tracker.com/app/auth?next=%2Fapp%2Fefb'), false);
   assert.equal(done('https://www.stratos-tracker.com/app/chartfox-connect?back=%2Fapp%2Fefb.html%3Fcfdone%3D1'), false);
   assert.equal(done('https://www.stratos-tracker.com.evil.example/app/efb?cfdone=1'), false);
+});
+
+test('a chart published as a picture is served, and becomes a one-page PDF', async () => {
+  const { default: handler, documentType } = await import('../api/chart.js');
+  const { jpegPdf, isPdfBytes } = await import('../app/js/lib/charts.js');
+  const png = Buffer.from('\x89PNG\r\n\x1a\nrest', 'latin1');
+  assert.equal(documentType(png), 'image/png');
+  assert.equal(documentType(Buffer.from('%PDF-1.7')), 'application/pdf');
+  assert.equal(documentType(Buffer.from('<!DOCTYPE html>')), '', 'a web page is not a chart');
+  assert.equal(documentType(Buffer.from('<svg onload="x">')), '');
+
+  const real = globalThis.fetch;
+  const ask = async file => {
+    globalThis.fetch = async url => (String(url).startsWith('https://api.chartfox.org/')
+      ? Response.json({ url: 'https://imageserver.fltplan.com/CYEG.png' })
+      : new Response(file.body, { headers: { 'content-type': file.type } }));
+    const out = { headers: {} };
+    const res = { setHeader(k, v) { out.headers[k] = v; }, status(code) { out.status = code; return res; }, json(b) { out.body = b; }, send(b) { out.body = b; } };
+    await handler({ query: { source: 'chartfox', id: '07f62b19-0000-4000-8000-000000000000' }, headers: { authorization: 'Bearer abc' } }, res);
+    return out;
+  };
+  try {
+    const picture = await ask({ body: png, type: 'image/png' });
+    assert.deepEqual([picture.status, picture.headers['Content-Type']], [200, 'image/png']);
+    assert.deepEqual(picture.body, png);
+    const web = await ask({ body: '<html>', type: 'text/html' });
+    assert.equal(web.status, 502);
+    assert.match(web.body.message, /imageserver\.fltplan\.com did not return a chart \(it sent text\/html\)/);
+  } finally { globalThis.fetch = real; }
+
+  const pdf = jpegPdf(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), 1000, 1500);
+  const text = Buffer.from(pdf).toString('latin1');
+  assert.ok(isPdfBytes(pdf));
+  assert.match(text, /MediaBox\[0 0 528\.00 792\.00\]/);
+  const xref = Number(text.match(/startxref\n(\d+)/)[1]);
+  assert.equal(text.slice(xref, xref + 4), 'xref');
+  [...text.matchAll(/^(\d{10}) 00000 n /gm)].forEach((m, i) => assert.ok(text.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`), `object ${i + 1}`));
 });

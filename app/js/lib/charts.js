@@ -361,6 +361,51 @@ export function isPdfBytes(buffer) {
   return bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
 }
 
+/** A one-page PDF around a JPEG, its long side as long as a letter page. */
+export function jpegPdf(jpeg, width, height) {
+  const scale = 792 / Math.max(width, height);
+  const w = (width * scale).toFixed(2), h = (height * scale).toFixed(2);
+  const draw = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+  const objects = [
+    ['<</Type/Catalog/Pages 2 0 R>>'],
+    ['<</Type/Pages/Kids[3 0 R]/Count 1>>'],
+    [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>`],
+    [`<</Length ${draw.length}>>stream\n${draw}\nendstream`],
+    [`<</Type/XObject/Subtype/Image/Width ${width}/Height ${height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpeg.length}>>stream\n`, jpeg, '\nendstream'],
+  ];
+  const parts = [], offsets = [];
+  let length = 0;
+  const add = part => { const bytes = typeof part === 'string' ? new TextEncoder().encode(part) : part; parts.push(bytes); length += bytes.length; };
+  add('%PDF-1.4\n');
+  objects.forEach((body, i) => { offsets.push(length); add(`${i + 1} 0 obj\n`); body.forEach(add); add('\nendobj\n'); });
+  const xref = length;
+  add(`xref\n0 6\n0000000000 65535 f \n${offsets.map(at => `${String(at).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+  const pdf = new Uint8Array(length);
+  let at = 0;
+  for (const part of parts) { pdf.set(part, at); at += part.length; }
+  return pdf;
+}
+
+/** A chart document as PDF bytes: a chart published as a picture (PNG, JPEG, GIF) becomes a one-page PDF. */
+export async function chartPdfBytes(buffer) {
+  if (isPdfBytes(buffer)) return new Uint8Array(buffer);
+  const url = URL.createObjectURL(new Blob([buffer]));
+  try {
+    const picture = new Image();
+    picture.src = url;
+    await picture.decode().catch(() => { throw new Error('The source did not return a chart Stratos can open.'); });
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.naturalWidth;
+    canvas.height = picture.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(picture, 0, 0);
+    const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+    return jpegPdf(new Uint8Array(await jpeg.arrayBuffer()), canvas.width, canvas.height);
+  } finally { URL.revokeObjectURL(url); }
+}
+
 /** Cache key for a downloaded chart document. */
 export function chartCacheKey(chart) {
   // The source is part of the key: two publishers can publish documents with

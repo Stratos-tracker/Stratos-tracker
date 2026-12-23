@@ -20,6 +20,8 @@
         "Aircraft no longer appear on the map when traffic is switched off.",
         "The distance scale on the map is correct at every zoom level.",
         "Signing in to ChartFox from the desktop app finishes in the app.",
+        "ChartFox charts published as pictures, such as those for Canada, now open instead of answering 502.",
+        "ChartFox charts can now be placed on the live map in the desktop app, not only in the browser.",
         "Charts are looked for at every address the source has, and a chart that cannot load says why.",
         "The weather on the briefing page fills in again.",
         "The flight timer no longer restarts when you leave the map."

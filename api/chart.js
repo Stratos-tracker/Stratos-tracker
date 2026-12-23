@@ -26,6 +26,15 @@ const ALLOWED_EAIP_CYCLE = /^\d{6}$/;
 const ALLOWED_ICAO = /^[A-Z]{4}$/;
 const MAX_BYTES = 24 * 1024 * 1024;
 
+// ChartFox also lists charts published as pictures (Canada's are PNG); the app puts those on a page itself.
+const DOCUMENT_TYPES = [['%PDF', 'application/pdf'], ['\x89PNG', 'image/png'], ['\xff\xd8\xff', 'image/jpeg'], ['GIF8', 'image/gif']];
+
+/** The type a document's own first bytes say it is, or '' when it is not a chart. Exported for tests. */
+export function documentType(body) {
+  const known = DOCUMENT_TYPES.find(([magic]) => body.subarray(0, magic.length).toString('latin1') === magic);
+  return known ? known[1] : '';
+}
+
 // HTTP header values are latin-1, but a credit line is written for people and
 // may carry a typographic dash or a copyright sign. Fold those to their plain
 // ASCII equivalents so a credit can never break the document response.
@@ -162,14 +171,14 @@ export default async function handler(req, res) {
       if (!response.ok) { reasons.push(`${host} answered ${response.status}`); continue; }
       if (Number(response.headers.get('content-length') || 0) > MAX_BYTES) { reasons.push(`${host} sent a document larger than Stratos will serve`); continue; }
       const body = Buffer.from(await response.arrayBuffer());
-      if (body.byteLength <= MAX_BYTES && body.subarray(0, 4).toString() === '%PDF') { buffer = body; break; }
-      reasons.push(`${host} did not return a PDF document (it sent ${String(response.headers.get('content-type') || 'unknown').split(';')[0]})`);
+      if (body.byteLength <= MAX_BYTES && documentType(body)) { buffer = body; break; }
+      reasons.push(`${host} did not return a chart (it sent ${String(response.headers.get('content-type') || 'unknown').split(';')[0]})`);
     }
     if (!buffer) {
       fail(res, 502, 'upstream', `The document source could not be read (${reasons.join('; ')}).`);
       return;
     }
-    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Type', documentType(buffer));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // Attribution travels with the document so it is credited wherever it is
     // rendered, not only in the page that requested it.

@@ -1783,7 +1783,7 @@ test('charts on the map: one panel with a search bar, placed only when to scale'
   assert.match(page, /<input id="mcQ" type="search"/, 'the panel has a search bar');
   assert.match(page, /'<h4>Your route<\/h4>'/, "the route's own charts come first");
   assert.match(page, /mcFitLib\.fitChart\(page\.labels,refs,/, 'a chart is placed from the names it prints');
-  assert.match(page, /if\(!fit\)\{\s*mcStatus\([^)]*'Not on the map: this chart is not drawn to scale/, 'and kept off the map when it cannot be');
+  assert.match(page, /if\(!fit\)\{\s*mcStatus\([^)]*'Not on the map: '[^;]*this chart is a picture[^;]*this chart is not drawn to scale/, 'and kept off the map when it cannot be');
   assert.match(page, /if\(l\.visible&&l\.fit&&/, 'only a placed, visible chart layer is ever drawn');
   assert.match(page, /function mcAddLayer\(layer\)\{[\s\S]{0,160}l\.icao===layer\.icao&&l\.kind===layer\.kind/, 'one layer per airport and chart kind, so charts do not pile up');
   assert.match(page, /data-layer-vis=[\s\S]{0,200}data-layer-op=[\s\S]{0,200}data-layer-off=/, 'each layer has its own toggle, opacity and remove');
@@ -1832,4 +1832,13 @@ test('the flight timer counts from the recorded start, not from when the page op
   const secs = (startTime, liveT0) => new Function('live', 'liveT0', 'Date', `return ${expr}`)({ d: { currentFlight: { startTime } } }, liveT0, { now: () => 1000000 });
   assert.equal(secs(400000, 990000), 600);
   assert.equal(secs(undefined, 990000), 10);
+});
+
+test('the Flight Deck looks finished while its scripts are still loading', async () => {
+  const fs = await import('node:fs');
+  const read = name => fs.readFileSync(new URL(`../app/${name}`, import.meta.url), 'utf8');
+  const index = read('index.html');
+  assert.match(index, /<div class="app-shell" data-collapsed="1">/, 'the menu starts at its final width');
+  assert.match(read('shell.css'), /#tabs:not\(\[data-decorated\]\) b \{ visibility: hidden; \}/, 'no placeholder symbols');
+  assert.match(index, /MS\[L\.style\]\?\.vec&&window\.maplibregl&&!window\.VFRSTYLE/, 'no other tiles before the vector map');
 });

@@ -30,6 +30,8 @@
   #tabs :is(.tab, .rail-product):hover { background: var(--hover); border-color: transparent; }
   #tabs b { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--ink); }
   #tabs svg { display: block; width: 100%; height: 100%; }
+  /* shell.js puts the icons in; the placeholders under them stay out of sight. */
+  #tabs:not([data-decorated]) b { visibility: hidden; }
   #tabs .tab span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tabs .rail-product span i { font-style: normal; }
   #tabs small { display: block; font-size: 11px; line-height: 1.25; letter-spacing: 0; color: var(--mut); }

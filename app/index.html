@@ -468,7 +468,7 @@ td,th{border-bottom:1px solid color-mix(in srgb,var(--ui2) 70%,transparent);padd
   #lay{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:min(74dvh,620px);border-radius:8px}
   #fab .fab{width:38px;height:38px}
 }
-</style><link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css"><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="efb-hud.css"><script src="js/account/gate.js"></script><script src="analytics.js" defer></script></head><body data-mobile-section="map"><div class="app-shell">
+</style><link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css"><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="efb-hud.css"><script src="js/account/gate.js"></script><script src="analytics.js" defer></script></head><body data-mobile-section="map"><div class="app-shell" data-collapsed="1">
 <nav id="tabs" aria-label="Sections"><button class="tab act" id="bMap" data-group="Fly" data-label="Flight Deck"><b>&#8982;</b><span>Flight Deck</span></button><a class="tab" href="efb.html#/briefing" data-group="Fly" data-label="Flight"><b>&#9992;</b><span>Flight</span></a><button class="tab" id="bRoute" data-group="Fly" data-label="Flight Planning"><b>&#8599;</b><span>Flight Planning</span></button><a class="tab" href="logbook.html" data-group="Fly" data-label="Logbook"><b>&#9776;</b><span>Logbook</span></a><a class="tab" href="discover.html" data-group="Explore" data-label="Explore"><b>&#10022;</b><span>Explore</span></a><a class="rail-product" href="efb.html" aria-label="Open Stratos EFB"><b>&#9635;</b><span><i>Stratos </i>EFB<small>Briefing and charts</small></span></a><a class="rail-product rail-pro" href="pro.html" aria-label="Get Stratos Pro"><b>&#9733;</b><span><i>Stratos </i>Pro<small>From $4.99/month</small></span></a><button class="tab rail-toggle" data-rail-toggle type="button" title="Collapse sidebar" aria-label="Collapse sidebar"><b>&#8249;</b><span>Collapse</span></button><a class="tab" href="pilot.html#settings" data-group="Account" data-label="Profile &amp; Settings"><b>&#9881;</b><span>Profile</span></a></nav>
 <div class="app-main">
 <div id="app">
@@ -1321,7 +1321,7 @@ function drawTrackVector(x,y,trk,gs){
 function drawOwnTri(x,y,heading,color,k){const s=11*k;cx.save();cx.translate(x,y);cx.rotate((Number(heading)||0)*R);cx.beginPath();cx.moveTo(0,-1.25*s);cx.lineTo(.95*s,s);cx.lineTo(0,.5*s);cx.lineTo(-.95*s,s);cx.closePath();cx.lineJoin='round';cx.lineWidth=3;cx.strokeStyle=RTE_CASE;cx.stroke();cx.fillStyle=color;cx.fill();cx.restore()}
 function drawAircraft(type,x,y,heading,color,size){const im=type&&acImg(type,color);cx.save();cx.translate(x,y);cx.rotate(((Number(heading)||0)*R));if(im){cx.drawImage(im,-size/2,-size/2,size,size)}else{cx.strokeStyle=color;cx.lineWidth=2;cx.beginPath();PL.forEach((p,i)=>i?cx.lineTo(p[0]*.7,p[1]*.7):cx.moveTo(p[0]*.7,p[1]*.7));cx.closePath();cx.fillStyle=color;cx.fill()}cx.restore()}
 function draw(){procTick();if(wpCard){const ck=V.lon.toFixed(5)+','+V.lat.toFixed(5)+','+V.z.toFixed(4)+','+W+'x'+H;if(ck!==cardView){cardView=ck;positionRouteCard()}}cx.setTransform(dpr,0,0,dpr,0,0);const vecBase=vecSync();if(vecBase)cx.clearRect(0,0,W,H);else{cx.fillStyle=C.bg;cx.fillRect(0,0,W,H)}
-if(CH.on&&CH.pg!='sat'){cx.fillStyle='#fbfaf6';cx.fillRect(0,0,W,H)}else if(V.mode==='globe'){globeBase()}else if(vecBase){}else if(L.style=='world'){worldLayer()}else{cx.beginPath();[LAND,...EX].forEach(po=>{po.forEach((p,i)=>{const[x,y]=sc(p[0],p[1]);i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.closePath()});if(!SAT()){cx.fillStyle=C.land;cx.fill();cx.strokeStyle=C.coast;cx.lineWidth=1.5;cx.stroke()}else drawTiles()}
+if(CH.on&&CH.pg!='sat'){cx.fillStyle='#fbfaf6';cx.fillRect(0,0,W,H)}else if(V.mode==='globe'){globeBase()}else if(vecBase||(MS[L.style]?.vec&&window.maplibregl&&!window.VFRSTYLE)){/* the vector map's style is still loading */}else if(L.style=='world'){worldLayer()}else{cx.beginPath();[LAND,...EX].forEach(po=>{po.forEach((p,i)=>{const[x,y]=sc(p[0],p[1]);i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.closePath()});if(!SAT()){cx.fillStyle=C.land;cx.fill();cx.strokeStyle=C.coast;cx.lineWidth=1.5;cx.stroke()}else drawTiles()}
 const tl=wpx(V.lon,V.lat);
 if(L.grid&&V.z<12&&!CH.on&&V.mode!=='globe'){const s=V.z<4?10:V.z<5.5?5:V.z<7?2:V.z<8.5?1:V.z<10?.5:.1,a=wun(tl[0]-W/2,tl[1]-H/2),b=wun(tl[0]+W/2,tl[1]+H/2);cx.strokeStyle=C.grid;cx.lineWidth=1;cx.fillStyle=C.coast;cx.font='10px '+MKF;cx.beginPath();
 for(let o=Math.ceil(a[0]/s)*s;o<b[0];o+=s){const x=sc(o,0)[0];cx.moveTo(x,0);cx.lineTo(x,H);cx.fillText(o.toFixed(s<1?1:0)+'°',x+2,H-100)}
@@ -4781,7 +4781,7 @@ async function mcShow(item){
     const fit=hit.fit;
     const viewer='<a href="efb.html#/charts?icao='+encodeURIComponent(item.icao)+'">Open it in Charts</a>';
     if(!fit){
-      mcStatus(item.icao+' · '+item.title,'Not on the map: this chart is not drawn to scale, or it names no point the navigation data knows. '+viewer+'.');
+      mcStatus(item.icao+' · '+item.title,'Not on the map: '+(hit.names&&!hit.names.size?'this chart is a picture, with no printed names to place it by. ':'this chart is not drawn to scale, or it names no point the navigation data knows. ')+viewer+'.');
       return
     }
     mcAddLayer(mcLayerFor(item,key,hit));
