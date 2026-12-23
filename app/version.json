@@ -1,43 +1,48 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.32",
+  "latestVersion": "2.4.33",
   "minimumSupportedVersion": "",
   "mandatory": false,
   "releaseDate": "2026-12-23",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.32/Stratos-Setup.exe",
+  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.33/Stratos-Setup.exe",
   "downloads": {
     "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.32/Stratos-Setup.exe",
-      "sha256": "923aef1c5b4ecdc0d420269a57e756ca1d53312b83ea91ac13029382c26b4e56",
-      "size": 128811279
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.33/Stratos-Setup.exe",
+      "sha256": "6790a41b231a347e3c043cc76491a5d43bea71fa5275d37027ca5efb33497ac3",
+      "size": 128813783
     },
-    "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.32/Stratos-2.4.32-mac-arm64.dmg",
-      "sha256": "0c2f58491a48bb89c84d8ddc7fb126807edb8881d71b428e6c9e2a1e5ccc5656",
-      "size": 147113147
+    "mac-x64": {
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.33/Stratos-2.4.33-mac-x64.dmg",
+      "sha256": "03461c76966cad6a749fe8d88a42ef532f48e57552abf5b7dd1ff7d108570897",
+      "size": 152610475
     },
     "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.32/Stratos-2.4.32-linux-x64.AppImage",
-      "sha256": "bdc5d81a09a1565ec9708db1556099df5466d3b9bb0a9dd1dece22bde9483c8b",
-      "size": 170228701
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.33/Stratos-2.4.33-linux-x64.AppImage",
+      "sha256": "49156bdab1533b2a3bf338cd5132dfab78d902f3989d791a42790c222132ec0e",
+      "size": 170232980
     }
   },
-  "summary": "Signing in to ChartFox from the desktop app now opens ChartFox's own login and nothing else.",
+  "summary": "Macs with Apple silicon are now offered their own installer, and an update is only offered when there is an installer for your computer.",
   "reason": "",
   "releaseNotes": [
-    "Sign in with ChartFox opens ChartFox's own login in a small window that closes when you are done. The Stratos website no longer opens on the way.",
-    "The new sign-in window is part of the desktop app, so install the update to get it."
+    "US charts, runways and the airport search load faster and more reliably.",
+    "On a Mac with Apple silicon, Stratos now offers the Apple silicon installer instead of the Intel one.",
+    "A new version is no longer offered when it has no installer for your computer. Settings, Updates says so instead.",
+    "On Apple silicon, install this version once from the website's Apple silicon link. Later updates pick the right installer by themselves."
   ],
   "notes": {
     "features": [],
-    "improvements": [],
+    "improvements": [
+      "US charts, runways and the airport search load faster and more reliably."
+    ],
     "fixes": [
-      "Sign in with ChartFox opens ChartFox's own login in a small window that closes when you are done. The Stratos website no longer opens on the way."
+      "On a Mac with Apple silicon, Stratos now offers the Apple silicon installer instead of the Intel one.",
+      "A new version is no longer offered when it has no installer for your computer. Settings, Updates says so instead."
     ],
     "performance": [],
     "ui": [],
     "compatibility": [
-      "The new sign-in window is part of the desktop app, so install the update to get it."
+      "On Apple silicon, install this version once from the website's Apple silicon link. Later updates pick the right installer by themselves."
     ],
     "other": []
   }
