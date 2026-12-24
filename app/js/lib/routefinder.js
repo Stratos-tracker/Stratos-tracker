@@ -268,13 +268,14 @@ export function typeIndex(payloads) {
 /**
  * The aircraft for a route: the type its callsign was seen on in today's live
  * traffic (exact), else the airline's most common live type that suits the
- * distance (typical), else ''. A chosen type must match what is known.
+ * distance (typical), else ''. A chosen type must match what is known;
+ * a type the airline usually flies counts even when none are in the air, as at night.
  */
 export function typeForLeg({ callsign, airline }, nm, index, wanted = '') {
   const seen = index && index.seen.get(callsign);
   if (seen) return !wanted || seen === wanted ? { type: seen, typical: false } : null;
   const fleet = (index && index.fleet.get(airline)) || [];
-  if (wanted) return typeCanFly(wanted, nm) && (!fleet.length || fleet.some(([t]) => t === wanted)) ? { type: wanted, typical: true } : null;
+  if (wanted) return typeCanFly(wanted, nm) && (!fleet.length || fleet.some(([t]) => t === wanted) || (USUAL_TYPES[airline] || []).includes(wanted)) ? { type: wanted, typical: true } : null;
   // A known airline's usual types beat a small live sample; other airlines use what they fly today.
   if (USUAL_TYPES[airline]) {
     const [short, long] = USUAL_TYPES[airline];

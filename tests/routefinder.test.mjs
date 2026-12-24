@@ -135,6 +135,9 @@ test('every route gets an aircraft: seen today exactly, else the airline\'s typi
   assert.equal(typeForLeg({ callsign: 'VIR9', airline: 'VIR' }, 4000, other).type, 'B789', 'other airlines use the live fleet of today');
   assert.equal(typeForLeg({ callsign: 'BAW117', airline: 'BAW' }, 3000, index, 'A388'), null, 'a chosen type must match what was seen');
   assert.deepEqual(typeForLeg({ callsign: 'BAW902', airline: 'BAW' }, 6000, index, 'A388'), { type: 'A388', typical: true });
+  const night = typeIndex([{ ac: [{ flight: 'BAW117', t: 'B77W' }] }]);
+  assert.deepEqual(typeForLeg({ callsign: 'BAW900', airline: 'BAW' }, 500, night, 'A320'), { type: 'A320', typical: true }, 'its usual short-haul type, though none is in the air');
+  assert.equal(typeForLeg({ callsign: 'BAW900', airline: 'BAW' }, 500, night, 'B738'), null, 'a type it does not fly');
   assert.equal(typeForLeg({ callsign: 'XYZ1', airline: 'XYZ' }, 500, null).type, 'A320', 'an unknown airline gets a generic type');
   assert.equal(typeForLeg({ callsign: 'UAE1', airline: 'UAE' }, 6000, null).type, 'A388');
 });

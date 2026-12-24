@@ -15,7 +15,7 @@ Fly as usual. Stratos follows you on a live map and saves each flight to a caree
 - **Stratos EFB:** a tablet-style flight bag with briefing, charts (US, France, Austria and UAE inside the app), weather, and performance and fuel with Pro.
 - **Phone mode:** on the same Wi-Fi, open `stratos.local` on your phone and the live flight is there, no app store needed.
 
-Tracking, the map, charts, weather, the logbook and SimBrief import are free. [Stratos Pro](https://www.stratos-tracker.com/app/pro.html) is an optional subscription ($4.99 a month or $39.99 a year) for performance, weight & balance, fuel, Route Finder, offline charts, cabin announcements, the stream overlay and more.
+Tracking, the map, charts, weather, the logbook and SimBrief import are free. [Stratos Pro](https://www.stratos-tracker.com/app/pro.html) is an optional subscription ($4.99 a month or $39.99 a year) for performance, weight & balance, fuel, Route Finder, offline charts, the stream overlay and more.
 
 ## Simulator support
 

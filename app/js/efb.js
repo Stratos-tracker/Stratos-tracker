@@ -16,7 +16,7 @@ import {
   refreshPlan, weatherFor,
 } from './efb/common.js';
 import { displayVersion } from './lib/version.js';
-import { needsPro, hasPro, proGateHtml, refreshPro } from './pro.js';
+import { needsPro, hasPro, offSale, proGateHtml, refreshPro } from './pro.js';
 import { applyAirline, resolveAirline } from './lib/airlines.js';
 import { currentFor, flightProgress, photoSteps, isLight, plainColour, wallpaperFor, wallpaperHtml, wallpaperImages } from './efb/homewidgets.js';
 import { createHomeScreen } from './efb/homescreen.js';
@@ -378,9 +378,10 @@ function readiness(parts, ofp) {
 const tile = (app, extra = '') => `<a class="hi${extra}" href="#/${app.id}" data-open="${app.id}"><i>${appIcon(app.id)}</i><span>${esc(app.name)}</span></a>`;
 
 function renderApps() {
-  dom.nav.innerHTML = APPS.map(app => `<a class="en-item" href="#/${app.id}" data-open="${app.id}" title="${esc(app.name)}">${appIcon(app.id, 21)}<span>${esc(app.name)}</span><small></small></a>`).join('');
+  const apps = APPS.filter(app => !offSale(app.id));
+  dom.nav.innerHTML = apps.map(app => `<a class="en-item" href="#/${app.id}" data-open="${app.id}" title="${esc(app.name)}">${appIcon(app.id, 21)}<span>${esc(app.name)}</span><small></small></a>`).join('');
   // A phone has the tab bar instead of the dock, so there the grid shows every app.
-  dom.grid.innerHTML = APPS.map(app => tile(app, DOCK.includes(app.id) ? ' in-dock' : '')).join('');
+  dom.grid.innerHTML = apps.map(app => tile(app, DOCK.includes(app.id) ? ' in-dock' : '')).join('');
   dom.dock.innerHTML = DOCK.map(id => tile(APPS.find(app => app.id === id))).join('');
 }
 
@@ -586,7 +587,7 @@ async function openApp(id, params = new URLSearchParams()) {
   document.title = `${app.name}, Stratos EFB`;
   dom.body.scrollTop = 0;
   if (needsPro(app) && !hasPro()) {
-    dom.body.innerHTML = proGateHtml(app.name);
+    dom.body.innerHTML = proGateHtml(app);
     refreshPro().then(pro => { if (pro && state.app === app.id) { state.app = null; openApp(app.id, params); } });
     return;
   }
@@ -645,7 +646,7 @@ function route() {
     openApp(target, search);
     return;
   }
-  if (APPS.some(app => app.id === id)) { openApp(id, params); return; }
+  if (APPS.some(app => app.id === id) && !offSale(id)) { openApp(id, params); return; }
   if (id !== HOME) history.replaceState(null, '', `#/${HOME}`);
   showHome();
 }

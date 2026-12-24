@@ -288,6 +288,10 @@ html, body { margin: 0; height: 100%; font: 14.5px/1.45 var(--face); overscroll-
   };
 </script>
 <script type="module">
+  import { shareLanding } from './js/landingcard.js';
+  window.shareLanding = id => shareLanding(window.flightById(id)).catch(() => window.showToast('The picture could not be made.'));
+</script>
+<script type="module">
   import { BUNDLED_AIRPORTS } from './js/data/airports.js';
   window.StratosAirports = BUNDLED_AIRPORTS;
 </script>
@@ -1196,6 +1200,7 @@ function openFlight(id) {
     <div class="detail-acts">
       ${replayable ? `<button class="s-btn s-btn--primary" onclick="location.href='pilot.html#/replay?flight=' + encodeURIComponent('${jsId(f.id)}')">Replay flight</button>` : ''}
       <button class="s-btn" onclick="copyPirep('${jsId(f.id)}')" title="Copy a PIREP for your virtual airline (Stratos Pro)">Copy PIREP</button>
+      ${vs === '—' ? '' : `<button class="s-btn" onclick="shareLanding('${jsId(f.id)}')">Share landing</button>`}
       <button class="s-btn" onclick="shareFlight('${jsId(f.id)}')">Share flight</button>
       <button class="s-btn s-btn--danger" onclick="deleteFlight('${jsId(f.id)}')">Delete flight</button>
     </div>`.replace(/<div class="detail-cell"><span>[^<]*<\/span><b>(?:—|not matched)<\/b><\/div>/g, '');

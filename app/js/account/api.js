@@ -108,6 +108,7 @@ export function rememberUser(user) {
         username: user.username || '',
         email: user.email || '',
         proUntil: Number(user.proUntil) || 0, // display only; the server enforces Pro
+        earlySupporter: user.earlySupporter, // absent when the server did not say
       }));
     } else {
       localStorage.removeItem(USER_KEY);

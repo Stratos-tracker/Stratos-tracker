@@ -94,6 +94,28 @@ html[data-embed] body.app-shell { padding-left: 0; }
 :is(#appbar, #tabs, .shell-dialog) :is(a, button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 #tabs :is(a, button):focus-visible { outline-offset: -2px; }
 
+/* The early supporters' discount: one line at the foot of the page until it is answered. */
+.pro-offer {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 105; box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(720px, calc(100vw - 24px)); padding: 10px 10px 10px 18px;
+  border: 1px solid var(--edge); border-radius: 14px; background: var(--ui); color: var(--mut); box-shadow: var(--lift); font: 14px/1.45 var(--face);
+}
+.pro-offer p { margin: 0 10px 0 0; }
+.pro-offer p > b:first-child { display: block; color: var(--txt); font-weight: 640; }
+.pro-offer .code { color: var(--txt); font-weight: 640; }
+.pro-offer :is(a, button) {
+  display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px;
+  background: none; color: var(--txt); font: 600 14px/1 var(--face); text-decoration: none; cursor: pointer;
+}
+.pro-offer a { background: var(--pri); color: var(--on-pri); }
+.pro-offer button:hover { background: var(--ui2); }
+.pro-offer :is(a, button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .pro-offer { bottom: calc(84px + env(safe-area-inset-bottom)); flex-wrap: wrap; padding: 14px; }
+  .pro-offer p { flex: 1 0 100%; margin: 0 0 6px; }
+  .pro-offer :is(a, button) { flex: 1; justify-content: center; }
+}
+
 /* Support dialog: shown only when a support page is configured. */
 .shell-dialog {
   max-width: 460px; width: calc(100vw - 40px); padding: 22px 24px; border-radius: 14px; border: 1px solid var(--edge);
@@ -105,4 +127,7 @@ html[data-embed] body.app-shell { padding-left: 0; }
 .shell-dialog-cta { display: inline-flex; align-items: center; gap: 8px; font-weight: 560; color: var(--ink); }
 .shell-dialog-cta svg { width: 16px; height: 16px; }
 .shell-dialog-row { display: flex; justify-content: flex-end; }
+.shell-dialog--wide { max-width: 760px; }
+.shell-dialog--wide img { display: block; width: 100%; height: auto; margin-bottom: 14px; border-radius: 10px; }
+.shell-dialog--wide .shell-dialog-row { flex-wrap: wrap; gap: 8px; }
 .shell-dialog-close { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ui2); color: var(--txt); font: 560 14px/1 var(--face); cursor: pointer; }

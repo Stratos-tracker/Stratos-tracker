@@ -95,6 +95,33 @@ test('only accounts made before the cutoff that never paid count as early suppor
   assert.equal(earlySupporter({}, { created_at: 5 }), false, 'switched off');
 });
 
+test('the app remembers who is an early supporter, and offers the discount only to them and only in time', async t => {
+  const kept = new Map(), before = globalThis.localStorage;
+  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };
+  t.after(() => { if (before === undefined) delete globalThis.localStorage; else globalThis.localStorage = before; });
+  const { rememberUser, savedUser } = await import('../app/js/account/api.js');
+  const { earlyOffer } = await import('../app/js/pro.js');
+  const day = Date.UTC(2027, 0, 10), late = Date.UTC(2027, 0, 17), user = { username: 'pilot', email: 'p@example.com', proUntil: 0 };
+  rememberUser({ ...user, earlySupporter: true });
+  assert.equal(earlyOffer(savedUser(), day), true, 'the mark survives being saved');
+  assert.equal(earlyOffer(savedUser(), late), false, 'over after January 15');
+  assert.equal(earlyOffer({ ...savedUser(), proUntil: Date.now() + 1e9 }, day), false, 'already has Pro');
+  rememberUser({ ...user, earlySupporter: false });
+  assert.equal(earlyOffer(savedUser(), day), false);
+  assert.equal(earlyOffer(null, day), false, 'signed out');
+});
+
+test('every Pro app on sale has a preview, and Cabin is off sale but kept by people with Pro', async () => {
+  const fs = await import('node:fs');
+  const { PRO_APPS, PREVIEWS, offSale, proGateHtml } = await import('../app/js/pro.js');
+  assert.deepEqual([...PRO_APPS].filter(id => !offSale(id, false)).sort(), Object.keys(PREVIEWS).sort());
+  assert.deepEqual([offSale('cabin', false), offSale('cabin', true), offSale('fuel', false)], [true, false, false]);
+  for (const id of Object.keys(PREVIEWS)) {
+    assert.ok(fs.existsSync(new URL(`../app/images/pro/${id}.webp`, import.meta.url)), `${id} has a picture`);
+    assert.match(proGateHtml({ id, name: 'X' }), /href="pro\.html"/);
+  }
+});
+
 test('checkout shows the promotion code box (EARLYPILOT) only to early supporters', async () => {
   const { env, user } = fakeEnv({ pro: false });
   user.created_at = 5;

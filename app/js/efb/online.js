@@ -61,7 +61,7 @@ function phraseology(host, ctx) {
   const callsign = `${airline ? airline.name.replace(/ (Air ?Lines|Airways|Airlines)$/i, '') : 'Stratos'} ${spokenDigits(flight.flightNumber || '123')}`;
   const dep = ofp.origin?.icao || 'KSEA', arr = ofp.destination?.icao || 'KPDX';
   const depRw = spokenRunway(ofp.origin?.rwy), arrRw = spokenRunway(ofp.destination?.rwy);
-  const sid = ofp.origin?.sid || 'the SID', star = ofp.destination?.star || 'the STAR';
+  const sid = ofp.origin?.sid || 'SID', star = ofp.destination?.star || 'STAR';
   const level = spokenLevel(flight.cruiseFt || 35000), squawk = spokenDigits('4721');
   const P = text => ['You', text], A = text => ['ATC', text];
   const CALLS = [

@@ -405,6 +405,8 @@ export function mountShell({ page = 'home' } = {}) {
   import('./update-ui.js')
     .then(({ initAppUpdates }) => initAppUpdates({ desktop: window.stratosDesktop || null }))
     .catch(() => { /* the Settings update centre still works on demand */ });
+  // After the update prompt has had its turn, so the two never stack.
+  setTimeout(() => import('./pro.js').then(({ showEarlyOffer }) => showEarlyOffer()).catch(() => { /* the Pro page says it too */ }), 7000);
 
   window.StratosShell = {
     destroy: () => {
