@@ -23,6 +23,8 @@ function installDom() {
     value: { protocol: 'http:', hostname: 'localhost', href: 'http://localhost/app/pilot.html', reload() {} },
     configurable: true,
   });
+  // Older Node versions have no sessionStorage of their own.
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => null, setItem() {}, removeItem() {} } });
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     value: {
