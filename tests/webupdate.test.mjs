@@ -27,7 +27,8 @@ function setup() {
     }
     return m;
   };
-  const fetchImpl = async url => {
+  const fetchImpl = async (url, { signal } = {}) => {
+    signal?.throwIfAborted();
     const rel = decodeURIComponent(url.replace('https://x/app/', ''));
     asked.push(rel);
     const body = served.get(rel);
@@ -49,6 +50,37 @@ test('a deploy is staged as a verified copy, downloading only the files that cha
   assert.equal(fs.readFileSync(path.join(ready.root, 'js', 'a.js'), 'utf8'), 'new');
   assert.equal(ready.build, m.build);
   assert.equal(await updater.check(ready.root), null, 'the same build is not staged twice');
+});
+
+test('the launch window hears how far the download is, and only when there is one', async () => {
+  const { publish, updater, site } = setup();
+  for (let i = 0; i < 9; i++) fs.writeFileSync(path.join(site, 'js', `n${i}.js`), `n${i}`);
+  publish();
+  assert.equal(await updater.check(undefined, { begin: async () => false }), null, 'declined: an installer goes first');
+  const seen = [], began = [];
+  const ready = await updater.check(undefined, { begin: async v => began.push(v), progress: (done, total) => seen.push(`${done}/${total}`) });
+  assert.deepEqual(began, ['2.4.30']);
+  assert.deepEqual(seen, Array.from({ length: 10 }, (_, i) => `${i + 1}/10`), 'every changed file counts once, in order');
+  assert.equal(fs.readdirSync(path.join(ready.root, 'js')).length, 10);
+  assert.equal(await updater.check(undefined, { begin: async () => assert.fail('nothing to download') }), null);
+});
+
+test('an installed copy that differs only in line ends or email markers is not an update', async () => {
+  const { publish, updater, bundled, site } = setup();
+  fs.writeFileSync(path.join(site, 'js', 'a.js'), 'one\ntwo\n');
+  fs.writeFileSync(path.join(bundled, 'js', 'a.js'), 'one\r\ntwo\r\n');
+  fs.writeFileSync(path.join(bundled, 'index.html'), '<html><head></head><!--email_off-->map<!--/email_off--></html>');
+  publish();
+  assert.equal(await updater.check(undefined, { begin: async () => assert.fail('nothing changed') }), null);
+});
+
+test('a download that is stopped leaves the running copy alone', async () => {
+  const { publish, updater, bundled, tmp } = setup();
+  publish();
+  const stop = new AbortController();
+  await assert.rejects(updater.check(undefined, { signal: stop.signal, begin: async () => { stop.abort(new Error('closed')); return true; } }));
+  assert.equal(updater.current().root, bundled);
+  assert.deepEqual(fs.readdirSync(path.join(tmp, 'web')), [], 'no half copy is left behind');
 });
 
 test('a file that does not match its hash abandons the update', async () => {

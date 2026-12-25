@@ -229,6 +229,7 @@ export function airlineVars(airline) {
     '--efb-accent-ink': luminance(accent) > 0.45 ? '#06121a' : '#ffffff',
     // The airline's own dark colour, readable on white: icons, the open app, the main button.
     '--efb-ink': air.ink,
+    '--efb-mark': air.ink,
     '--efb-airline-deep': deep,
     '--efb-airline-glow': rgba(accent, 0.26),
     '--efb-airline-wash': rgba(deep, 0.9),

@@ -234,6 +234,24 @@ test('the update centre offers no download when the release has none for this co
   handle.destroy();
 });
 
+test('the Windows app never asks about an update: it installs at launch', async () => {
+  installDom();
+  const { initAppUpdates } = await import('../app/js/update-ui.js');
+  const manifest = { schemaVersion: 1, releases: [release('99.0.0', { downloads: { windows: { url: 'https://github.com/x/Stratos-Setup.exe', sha256: 'a'.repeat(64) } } })] };
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => structuredClone(manifest), text: async () => JSON.stringify(manifest) });
+  try {
+    for (const [desktop, asks] of [[{ installUpdateDownload: async () => ({ ok: true }), getWebUpdateStatus: async () => ({ enabled: true, shellVersion: '2.4.33', ready: '99.0.0' }) }, false], [null, true]]) {
+      document.body.innerHTML = '';
+      const updates = initAppUpdates({ desktop, installedVersion: '2.4.33', delay: 0 });
+      await new Promise(resolve => setTimeout(resolve, 60));
+      assert.equal(updates.lastResult().state, 'available');
+      assert.equal(Boolean(document.querySelector('.su-backdrop, .su-toast')), asks, desktop ? 'the app stays quiet' : 'a browser is still told');
+      updates.destroy();
+    }
+  } finally { globalThis.fetch = real; }
+});
+
 test('a raw updater error is reduced to one useful sentence', async () => {
   const source = await import('node:fs').then(fs => fs.readFileSync('app/js/update-ui.js', 'utf8'));
   assert.match(source, /function friendlyMessage/, 'the centre cleans updater errors before showing them');

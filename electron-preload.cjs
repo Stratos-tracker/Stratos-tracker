@@ -15,15 +15,8 @@ contextBridge.exposeInMainWorld('stratosDesktop', {
   connectChartfox: url => ipcRenderer.invoke('chartfox:connect', url),
   // This version can show the SimBrief site inside the EFB (app/js/efb/simbrief.js).
   simbriefPage: true,
-  // A newer copy of the app's pages, downloaded and verified: reload to use it.
+  // Whether this app takes its pages from the site, and which copy is open.
   getWebUpdateStatus: () => ipcRenderer.invoke('webupdate:status'),
-  applyWebUpdate: () => ipcRenderer.invoke('webupdate:apply'),
-  onWebUpdate: callback => {
-    if (typeof callback !== 'function') return () => {};
-    const listener = (event, info) => callback(info);
-    ipcRenderer.on('webupdate:ready', listener);
-    return () => ipcRenderer.removeListener('webupdate:ready', listener);
-  },
   // Verified in the main process against the configured licence service.
   getEntitlement: () => ipcRenderer.invoke('premium:status'),
   getUpdateStatus: () => ipcRenderer.invoke('updater:status'),

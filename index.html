@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c141c">
+<meta name="theme-color" content="#101113">
 <title>Stratos – Free Flight Tracker for MSFS, X-Plane 11/12, P3D &amp; FSX</title>
 <meta name="description" content="Track your flights in Microsoft Flight Simulator 2020/2024, X-Plane 11/12, Prepar3D and FSX with Stratos. Explore live flight tracking, interactive maps, flight planning, charts and more.">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -58,8 +58,8 @@
    DIN lettering (Bahnschrift on Windows, DIN Alternate on Apple). */
 :root{
   color-scheme:dark;
-  --night:#0c141c;--night-2:#15212c;--rule:#2a3947;
-  --text:#eef2f5;--soft:#b3c0cb;--muted:#8a9aa8;
+  --night:#101113;--night-2:#17191c;--rule:#2c3035;
+  --text:#f1f2f3;--soft:#c6cacf;--muted:#a5abb2;
   --brand:#e58ae0;
   --paper:#ffffff;--ink:#14202a;--ink-soft:#485864;--paper-rule:#d3dbe1;--paper-link:#96288f;
   --head:"Bahnschrift","DIN Alternate","Inter",-apple-system,"Segoe UI",system-ui,sans-serif;
@@ -81,10 +81,10 @@ h3{font-size:21px;line-height:1.3;font-weight:600}
 p{margin:0}
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:6px;font:600 16px/1.2 var(--body);text-decoration:none;white-space:nowrap;border:1px solid transparent;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;font:600 16px/1.2 var(--body);text-decoration:none;white-space:nowrap;border:1px solid transparent;cursor:pointer}
 .btn.primary{background:var(--text);color:var(--night)}
 .btn.primary:hover{background:#fff}
-.btn.line{border-color:#5a6b79;color:var(--text);background:none}
+.btn.line{border-color:#5c636b;color:var(--text);background:none}
 .btn.line:hover{border-color:var(--text)}
 .btn.sm{min-height:40px;padding:0 16px;font-size:15px}
 .day .btn.primary{background:var(--ink);color:#fff}
@@ -96,11 +96,14 @@ p{margin:0}
 .top{position:sticky;top:0;z-index:30;background:var(--night);border-bottom:1px solid var(--rule)}
 .nav{display:flex;align-items:center;gap:32px;height:66px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
-.brand img{width:32px;height:32px;border-radius:7px}
-.brand b{font:800 18px/1 var(--body);letter-spacing:.14em}
+.brand img{width:28px;height:28px}
+.brand b{font:680 18px/1 var(--body)}
 .links{display:flex;gap:24px;margin-left:auto}
 .links a{color:var(--soft);text-decoration:none;font-size:15px}
 .links a:hover{color:var(--text);text-decoration:underline}
+.menu-btn{display:none;width:44px;height:44px;margin-right:-10px;padding:0;border:0;background:none;color:var(--text);cursor:pointer}
+.menu-btn svg{width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.menu-btn[aria-expanded=true] .bars,.menu-btn:not([aria-expanded=true]) .cross{display:none}
 
 /* Opening: what it is, then the thing itself */
 .hero{padding:52px 0 72px}
@@ -184,16 +187,21 @@ footer .line .brand{margin-right:auto}
 .legal{margin-top:22px;max-width:68em;font-size:14px}
 
 /* Phone Mode prompt (an offer, never a redirect) */
-.mode-prompt{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;display:none;flex-direction:column;gap:12px;padding:16px;border-radius:8px;background:var(--night-2);border:1px solid #5a6b79;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.mode-prompt{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;display:none;flex-direction:column;gap:12px;padding:16px;border-radius:14px;background:var(--night-2);border:1px solid #5c636b;box-shadow:0 12px 32px rgba(0,0,0,.5)}
 .mode-prompt[data-open]{display:flex}
 .mode-prompt b{display:block}
 .mode-prompt span{color:var(--soft);font-size:15px}
-.mp-actions{display:flex;gap:10px}
-.mp-actions .btn{flex:1;min-height:44px;padding:0 12px;text-align:center}
+.mp-actions{display:flex;flex-wrap:wrap;gap:10px}
+.mp-actions .btn{flex:1 0 auto;min-height:44px;padding:0 12px;text-align:center}
 
 @media (max-width:980px){
-  .links{display:none}
-  .nav{justify-content:space-between}
+  .nav{gap:14px}
+  .nav .btn{margin-left:auto}
+  .menu-btn{display:block}
+  .links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;padding:6px 28px 14px;background:var(--night);border-bottom:1px solid var(--rule);max-height:calc(100dvh - 66px);overflow-y:auto}
+  .links.open{display:flex}
+  .links a{padding:13px 0;font-size:17px;color:var(--text)}
+  .links a+a{border-top:1px solid var(--rule)}
   .flight,.devices{grid-template-columns:minmax(0,1fr);gap:44px}
   .plate{max-width:460px}
   .rows>div,.rows.get>div{grid-template-columns:200px minmax(0,1fr)}
@@ -202,6 +210,7 @@ footer .line .brand{margin-right:auto}
 @media (max-width:767px){
   body{font-size:16px}
   .wrap{padding:0 18px}
+  .links{padding:6px 18px 14px}
   .hero{padding:40px 0 52px}
   .hero .lead{font-size:17px}
   .hero .ctas .btn{flex:1 1 100%}
@@ -338,8 +347,8 @@ footer .line .brand{margin-right:auto}
 <body>
 <header class="top">
   <nav class="wrap nav" aria-label="Main">
-    <a class="brand" href="/" aria-label="Stratos home"><img src="app/icon-192.png" alt="" width="32" height="32"><b>STRATOS</b></a>
-    <div class="links">
+    <a class="brand" href="/" aria-label="Stratos home"><img src="app/images/stratos-wing.png" alt="" width="28" height="28"><b>Stratos</b></a>
+    <div class="links" id="menu">
       <a href="#features">Features</a>
       <a href="#devices">Tablet and phone</a>
       <a href="#simulators">Simulators</a>
@@ -347,6 +356,7 @@ footer .line .brand{margin-right:auto}
       <a href="#faq">Questions</a>
     </div>
     <a class="btn line sm" href="#access">Download</a>
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 7h16M4 12h16M4 17h16"/><path class="cross" d="M6 6l12 12M18 6L6 18"/></svg></button>
   </nav>
 </header>
 
@@ -365,7 +375,7 @@ footer .line .brand{margin-right:auto}
     <figure class="map">
       <picture>
         <source media="(max-width: 767px)" srcset="images/hero-map-phone.webp" width="840" height="630">
-        <img src="images/hero-map.webp" srcset="images/hero-map-1200.webp 1200w, images/hero-map.webp 2400w" sizes="(max-width: 1180px) 100vw, 1124px" width="2400" height="1350" fetchpriority="high" alt="The Stratos map showing an aircraft descending through 5,700 feet towards Los Angeles, with its flown track and other traffic labelled">
+        <img src="images/hero-map.webp" srcset="images/hero-map-1200.webp 1200w, images/hero-map.webp 2400w" sizes="(max-width: 1180px) 100vw, 1124px" width="2400" height="1350" fetchpriority="high" alt="The Stratos map showing an aircraft descending through 5,700 feet towards Los Angeles, with its flown track, other traffic and a panel showing altitude, speeds, heading and wind">
       </picture>
       <figcaption>The built-in demo flight, arriving at Los Angeles. The other aircraft are live VATSIM traffic.</figcaption>
     </figure>
@@ -426,9 +436,9 @@ footer .line .brand{margin-right:auto}
         <div class="tilt">
           <img class="body" src="images/showcase/tablet.webp" width="1400" height="1072" alt="" loading="lazy" decoding="async">
           <div class="screen">
-            <img class="on" data-f="map" src="images/showcase/tablet-map.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the map of a live approach into San Francisco, with speed, heading, altitude and vertical speed" loading="lazy" decoding="async">
-            <img data-f="charts" src="images/showcase/tablet-charts.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the ILS runway 28R approach chart for San Francisco with the aircraft drawn on it" loading="lazy" decoding="async">
-            <img data-f="efb" src="images/showcase/tablet-efb.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the home screen with a flight from London to San Francisco, its altitude and speed, and the EFB apps" loading="lazy" decoding="async">
+            <img class="on" data-f="map" src="images/showcase/tablet-map.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the map of the demo flight on final approach into Los Angeles, with altitude, speeds, heading and the next waypoint" loading="lazy" decoding="async">
+            <img data-f="charts" src="images/showcase/tablet-charts.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the ILS runway 25L approach chart for Los Angeles with the aircraft drawn on it" loading="lazy" decoding="async">
+            <img data-f="efb" src="images/showcase/tablet-efb.webp" width="1400" height="1054" alt="Stratos EFB on a tablet: the dark home screen with the flight from San Francisco to Los Angeles, the arrival weather and the EFB apps" loading="lazy" decoding="async">
           </div>
           <button class="dev-hit" type="button" aria-label="Show the tablet"></button>
           <div class="feats glass" role="group" aria-label="Tablet screens">
@@ -447,10 +457,10 @@ footer .line .brand{margin-right:auto}
               <div class="face front">
           <img class="body" src="images/showcase/phone.webp" width="600" height="1256" alt="" loading="lazy" decoding="async">
           <div class="screen">
-            <img class="on" data-f="map" src="images/showcase/phone-map.webp" width="600" height="1298" alt="Stratos Phone Mode: the live map of an approach into San Francisco, with the route and the airports pinned below" loading="lazy" decoding="async">
-            <img data-f="charts" src="images/showcase/phone-charts.webp" width="600" height="1298" alt="Stratos Phone Mode: the ILS runway 28R approach chart for San Francisco with the aircraft drawn on it" loading="lazy" decoding="async">
-            <img data-f="weather" src="images/showcase/phone-weather.webp" width="600" height="1298" alt="Stratos Phone Mode: decoded METAR and wind for San Francisco" loading="lazy" decoding="async">
-            <img data-f="apps" src="images/showcase/phone-apps.webp" width="600" height="1298" alt="Stratos Phone Mode: the home screen with the EFB apps: charts, weather, performance, fuel and more" loading="lazy" decoding="async">
+            <img class="on" data-f="map" src="images/showcase/phone-map.webp" width="600" height="1298" alt="Stratos Phone Mode: the live map of the demo flight on final approach into Los Angeles, with its flown track" loading="lazy" decoding="async">
+            <img data-f="charts" src="images/showcase/phone-charts.webp" width="600" height="1298" alt="Stratos Phone Mode: the ILS runway 25L approach chart for Los Angeles with the aircraft drawn on it" loading="lazy" decoding="async">
+            <img data-f="weather" src="images/showcase/phone-weather.webp" width="600" height="1298" alt="Stratos Phone Mode: the METAR for Los Angeles, decoded" loading="lazy" decoding="async">
+            <img data-f="apps" src="images/showcase/phone-apps.webp" width="600" height="1298" alt="Stratos Phone Mode: the home screen with the flight, the arrival weather and the EFB apps" loading="lazy" decoding="async">
             <span class="island" aria-hidden="true"></span>
           </div>
           <button class="dev-hit" type="button" aria-label="Look closer at the phone"></button>
@@ -619,7 +629,7 @@ footer .line .brand{margin-right:auto}
 <footer>
   <div class="wrap">
     <div class="line">
-      <a class="brand" href="/"><img src="app/icon-192.png" alt="" width="32" height="32"><b>STRATOS</b></a>
+      <a class="brand" href="/"><img src="app/images/stratos-wing.png" alt="" width="28" height="28"><b>Stratos</b></a>
       <a href="app/logbook.html">Logbook</a>
       <a href="app/pro.html">Stratos Pro</a>
       <a href="https://github.com/Stratos-tracker/Stratos-tracker/blob/main/SOURCES_AND_LICENSING.md" target="_blank" rel="noopener">Data sources</a>
@@ -633,6 +643,18 @@ footer .line .brand{margin-right:auto}
 </footer>
 
 <script src="guides/send-to-pc.js" defer></script>
+<script>
+(function () {
+  var button = document.querySelector('.menu-btn'), menu = document.getElementById('menu');
+  function set(open) { button.setAttribute('aria-expanded', String(open)); menu.classList.toggle('open', open); }
+  button.addEventListener('click', function () { set(button.getAttribute('aria-expanded') !== 'true'); });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && menu.classList.contains('open')) { set(false); button.focus(); }
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.nav')) set(false); });
+})();
+</script>
 <div class="mode-prompt" id="mode-prompt" role="dialog" aria-live="polite" aria-label="Phone Mode suggestion">
   <div>
     <b>You're using Stratos on a mobile device.</b>

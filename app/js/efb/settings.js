@@ -48,7 +48,7 @@ export async function mount(root, ctx) {
 
   const PAGES = {
     display: prefs => `<section class="e-card"><h3>Screen</h3>
-        ${row('Colours', 'Day for a bright room, Night for the cockpit.', seg('theme', 'Colours', THEMES, document.documentElement.dataset.theme || 'day'))}
+        ${row('Colours', 'Day for a bright room, Night for the cockpit.', seg('theme', 'Colours', THEMES, document.documentElement.dataset.theme || 'night'))}
         ${row('Movement', 'Apps open and close with an animation.', seg('motion', 'Movement', [['full', 'On'], ['reduced', 'Off']], prefs.motion === 'reduced' ? 'reduced' : 'full'))}</section>
       ${wallpaper(prefs)}
       <section class="e-card"><h3>Home screen</h3><p class="e-muted">Add, remove, resize and move the widgets.</p><div class="e-row gap"><button class="e-btn" type="button" data-edit="start">Edit the home screen</button></div></section>`,

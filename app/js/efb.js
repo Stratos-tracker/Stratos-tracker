@@ -230,7 +230,7 @@ function syncWallpaper() {
 const THEME_KEY = 'stratos.efb.theme';
 const THEMES = ['day', 'night', 'contrast'];
 export function setTheme(name) {
-  const theme = THEMES.includes(name) ? name : 'day';
+  const theme = THEMES.includes(name) ? name : 'night';
   try { localStorage.setItem(THEME_KEY, theme); } catch (_) { /* private mode */ }
   document.documentElement.dataset.theme = theme;
   syncThemeButtons();

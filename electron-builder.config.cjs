@@ -39,6 +39,8 @@ module.exports = {
     'electron-main.cjs',
     'electron-preload.cjs',
     'electron-webupdate.cjs',
+    'electron-update-window.cjs',
+    'update-window/**/*',
     'app/**/*',
     '!app/sw.js',
     '!app/**/*.map',

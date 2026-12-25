@@ -6,16 +6,13 @@
  * bouncing off the gate on the next page.
  */
 import * as api from './api.js';
-import { safeNext } from './ui.js';
+import { carryNext, safeNext } from './ui.js';
 
 
 // Whatever destination the gate sent us here for is carried into both choices,
 // so signing in from a deep link still lands where the pilot was going.
 const next = safeNext('index.html');
-for (const link of document.querySelectorAll('[data-next-into]')) {
-  const target = link.dataset.nextInto;
-  if (target) link.setAttribute('href', `${target}?next=${encodeURIComponent(next)}`);
-}
+carryNext();
 
 // A pilot who is not ready to make an account can still fly: the choice is
 // remembered on this device, and Settings offers the account again later.

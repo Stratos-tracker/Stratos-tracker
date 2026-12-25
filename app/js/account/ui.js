@@ -66,18 +66,31 @@ export function setBusy(button, busy, busyLabel = 'Working…') {
 }
 
 /**
- * A next= target is only honoured when it is a path on this site. An absolute
- * URL, a protocol-relative URL or anything with a scheme is discarded, so the
+ * A destination is only honoured when it is a path on this site, query and hash
+ * included. Anything with a scheme is discarded, and the browser's own URL
+ * parser decides the rest ("//evil", "/\\evil", a tab in the middle), so the
  * login page can never be used as an open redirect.
  */
+export function sitePath(raw, fallback = 'index.html') {
+  if (!raw || /^\s*[a-z][a-z0-9+.-]*:/i.test(raw)) return fallback;
+  try {
+    const url = new URL(raw, location.href);
+    return url.protocol === location.protocol && url.host === location.host ? raw : fallback;
+  } catch (_) { return fallback; }
+}
+
 export function safeNext(fallback = 'index.html') {
-  let raw = '';
-  try { raw = new URLSearchParams(location.search).get('next') || ''; } catch (_) { raw = ''; }
-  if (!raw) return fallback;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return fallback;
-  if (raw.startsWith('//') || raw.startsWith('\\')) return fallback;
-  if (!/^[\w./#?=&%-]+$/.test(raw)) return fallback;
-  return raw;
+  return sitePath(new URLSearchParams(location.search).get('next'), fallback);
+}
+
+/** Keep the destination on the links between the sign-in pages. */
+export function carryNext() {
+  const next = safeNext('');
+  if (!next) return;
+  for (const link of document.querySelectorAll('a')) {
+    const href = link.getAttribute('href');
+    if (/^(auth|login|signup|forgot)\.html$/.test(href)) link.setAttribute('href', `${href}?next=${encodeURIComponent(next)}`);
+  }
 }
 
 export function goTo(url) {
@@ -88,13 +101,13 @@ export function goTo(url) {
 export async function guard({ signedIn, next = 'index.html', login = 'auth.html' } = {}) {
   const api = await import('./api.js');
   if (!api.savedToken()) {
-    if (signedIn) goTo(`${login}?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}`);
+    if (signedIn) goTo(`${login}?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search + location.hash)}`);
     return null;
   }
   try {
     const user = await api.session();
     if (!user) {
-      if (signedIn) goTo(`${login}?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}`);
+      if (signedIn) goTo(`${login}?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search + location.hash)}`);
       return null;
     }
     if (!signedIn) goTo(next);

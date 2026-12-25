@@ -7,6 +7,7 @@
  * Rules
  *   · Signed in — the app opens as usual.
  *   · "Skip for now" — the app opens and Settings offers the account later.
+ *   · The demo flight (index.html#demo) — plays without being asked anything.
  *   · Neither — the sign-in page, with the destination remembered.
  *
  * Where it applies
@@ -66,9 +67,9 @@
     // on this app; the page name is what the destination needs to be.
     if (isFile) {
       var parts = location.pathname.split('/');
-      return parts[parts.length - 1] + location.search;
+      return parts[parts.length - 1] + location.search + location.hash;
     }
-    return location.pathname + location.search;
+    return location.pathname + location.search + location.hash;
   }
 
   function signInUrl() {
@@ -84,7 +85,7 @@
 
   var current = token();
   if (!current) {
-    if (skipped()) return;
+    if (skipped() || location.hash === '#demo') return;
     location.replace(signInUrl());
     return;
   }

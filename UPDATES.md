@@ -58,9 +58,20 @@ reached, Stratos carries on and checks again later.
 **Update Now** opens the published installer for the running platform (Windows
 installer, macOS DMG, Linux AppImage). In the desktop app the URL is opened by
 the main process, which only accepts `github.com` and `stratos-tracker.com`
-addresses. Nothing installs silently: the user runs the installer, and the
-logbook, routes, aircraft profiles, settings and SimBrief configuration are
-never touched.
+addresses. The logbook, routes, aircraft profiles, settings and SimBrief
+configuration are never touched.
+
+The desktop app does not ask. `updateBeforeOpening()` in `electron-main.cjs`
+checks for an update at launch, before the app window exists, and installs it
+behind a small progress window (`electron-update-window.cjs`, `update-window/`):
+
+- **Windows:** the installer from `version.json`, checked against its SHA-256.
+  It closes the app and starts the new version, which finishes the progress.
+- **Every platform:** the web updates described below.
+- No answer in 3 seconds, a failure, a stalled download or Escape opens the
+  installed version. A failed installer waits before it is tried again.
+- A Mac or Linux release on a new installer line still shows the dialog, since
+  the app cannot run that installer. `STRATOS_NO_AUTO_UPDATE=1` turns it all off.
 
 Downloads are chosen by platform: `windows`, `mac-arm64`, `mac-x64`,
 `linux-x64`, falling back to the manifest's `downloadUrl`. A release with no
@@ -72,15 +83,14 @@ says Intel, so the desktop shell states the real architecture
 
 The desktop app's pages come from the site. Every site build publishes
 `app/web-manifest.json` (a sha256 per file, the web version and the installer
-line it was built for, e.g. `2.4`). Every 30 minutes the app downloads the files
-that changed into `<userData>/web/<build>/` and checks each one against its hash.
-It then shows **A new Stratos build is ready → Reload now**. The next launch uses
-the new copy anyway. Code is `electron-webupdate.cjs`.
+line it was built for, e.g. `2.4`). At launch the app downloads the files that
+changed into `<userData>/web/<build>/`, checks each one against its hash, and
+opens the new copy. Code is `electron-webupdate.cjs`.
 
 - A release on the same line (2.4.x on a 2.4 install) never asks for the
   installer; it arrives this way.
-- **Bridge, `electron-main.cjs` or preload changes need the installer: bump the
-  minor (2.5.0).** A manifest for another line is ignored, so a 2.4 install
+- **Bridge, `electron-main.cjs` or preload changes need the installer. Windows
+  gets it at launch; for Mac and Linux to be told, bump the minor (2.5.0).** A manifest for another line is ignored, so a 2.4 install
   keeps its pages until the user installs 2.5.
 - `STRATOS_WEB_UPDATES=0` turns it off; `npm start` never updates itself.
 

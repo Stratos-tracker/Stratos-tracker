@@ -220,8 +220,16 @@
   html[data-ui="new"] .g3-credit { left: auto; right: 14px; top: auto; bottom: 8px; max-width: 60%; text-align: right; }
   .own-live #p3dctl { right: 376px; }
 }
-/* Side by side with the live panel once there is room; narrower, the open panel covers it. */
+/* Side by side with the live panel once there is room; narrower, the live panel
+   shrinks to its figures and the open panel sits under it. */
 @media (min-width: 1100px) { .own-live #sheet { right: 376px; } }
+@media (min-width: 768px) and (max-width: 1099px) {
+  .own-live.sheet-open #tel { width: 390px; max-width: calc(100% - 86px); max-height: calc(50% - 20px); }
+  .own-live.sheet-open .tel-main { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.35fr); }
+  .own-live.sheet-open #tel .tel-main b { font-size: 21px; }
+  .own-live.sheet-open #tel :is(.tel-next, .tel-apts, .tel-extra, .tel-dash, .tel-more) { display: none; }
+  .own-live.sheet-open #sheet { top: calc(var(--tel-h, 50%) + 26px); max-height: calc(100% - var(--tel-h, 50%) - 40px); }
+}
 @media (prefers-reduced-motion: reduce) { #qbox #sb, #qbox #q, #qGo, .tel-more svg { transition: none !important; } }
 
 /* ── Phone ──────────────────────────────────────────────────────────────── */

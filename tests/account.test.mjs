@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { toSnapshot } from '../app/js/account/live.js';
 import {
@@ -100,7 +101,7 @@ test('account: an error carries the status the caller switches on', () => {
 test('account: a next= target can only be a path on this site', () => {
   const withSearch = search => {
     const previous = globalThis.location;
-    globalThis.location = { search };
+    globalThis.location = new URL(`https://stratos.test/app/auth${search}`);
     const value = safeNext();
     if (previous === undefined) delete globalThis.location;
     else globalThis.location = previous;
@@ -112,6 +113,29 @@ test('account: a next= target can only be a path on this site', () => {
   assert.equal(withSearch('?next=https%3A%2F%2Fevil.example'), 'index.html');
   assert.equal(withSearch('?next=%2F%2Fevil.example'), 'index.html');
   assert.equal(withSearch('?next=javascript%3Aalert(1)'), 'index.html');
+  for (const bad of ['/\\evil.example', '\\\\evil.example', '/\t/evil.example', ' https://evil.example', '\thttps://evil.example', 'https:/evil.example', 'data:text/html,x']) {
+    assert.equal(withSearch(`?next=${encodeURIComponent(bad)}`), 'index.html', JSON.stringify(bad));
+  }
+});
+
+test('account: the sign-in gate keeps the whole destination, and lets the demo through', () => {
+  const gate = readFileSync(new URL('../app/js/account/gate.js', import.meta.url), 'utf8');
+  const open = href => {
+    let sentTo = '';
+    const store = { getItem: () => null };
+    const location = Object.assign(new URL(href), { replace: url => { sentTo = url; } });
+    new Function('location', 'localStorage', 'sessionStorage', gate)(location, store, store);
+    return sentTo;
+  };
+  const back = sentTo => {
+    const previous = globalThis.location;
+    globalThis.location = new URL(sentTo, 'https://stratos.test/app/');
+    try { return safeNext(); } finally { if (previous === undefined) delete globalThis.location; else globalThis.location = previous; }
+  };
+  assert.equal(open('https://stratos.test/app/#demo'), '', 'no sign-in page before the demo');
+  const sentTo = open('https://stratos.test/app/pilot?tab=a%20b#settings?panel=phone');
+  assert.match(sentTo, /^auth\.html\?next=/);
+  assert.equal(back(sentTo), '/app/pilot?tab=a%20b#settings?panel=phone');
 });
 
 test('account: a remembered session outlives the tab, a short one does not', () => {

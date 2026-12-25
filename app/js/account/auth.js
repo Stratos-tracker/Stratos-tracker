@@ -7,7 +7,7 @@
 
 import * as api from './api.js';
 import {
-  $, $$, showAlert, hideAlert, setBusy, safeNext, guard, goTo,
+  $, $$, showAlert, hideAlert, setBusy, carryNext, safeNext, sitePath, guard, goTo,
   passwordScore, strengthLabel,
 } from './ui.js';
 
@@ -270,7 +270,10 @@ async function socialButtons() {
     button.className = `btn btn--wide auth-social__btn auth-social__btn--${id}`;
     button.innerHTML = `${SOCIAL_ICONS[id] || ''}<span>Continue with ${name}</span>`;
     button.addEventListener('click', () => {
-      const params = { intent: page === 'signup' ? 'signup' : 'login', next: safeNext('index.html') };
+      const next = safeNext('index.html');
+      // The relay only carries a plain page name, so this tab keeps the full destination.
+      try { sessionStorage.setItem(NEXT_KEY, next); } catch (_) { /* private mode */ }
+      const params = { intent: page === 'signup' ? 'signup' : 'login', next };
       if (page === 'signup') {
         if (!$('#accept')?.checked) return fail(`Accept the Terms of Service and Privacy Policy, then continue with ${name}.`);
         params.terms = '1';
@@ -287,6 +290,8 @@ async function socialButtons() {
   box.hidden = false;
 }
 
+const NEXT_KEY = 'stratos.auth.next';
+
 /** Back from a provider: finish the sign-in, or show why it did not work. */
 async function socialReturn() {
   const hash = new URLSearchParams(location.hash.slice(1));
@@ -296,8 +301,9 @@ async function socialReturn() {
   try {
     const result = await api.exchangeHandoff(hash.get('oauth'), { remember: hash.get('remember') !== '0' });
     succeed(`Signed in${result?.user?.username ? `, ${result.user.username}` : ''}. Opening the map…`);
-    const next = hash.get('next') || 'index.html';
-    goTo(/^[A-Za-z0-9_-]+\.html(\?[^#]*)?$/.test(next) ? next : 'index.html');
+    let kept = '';
+    try { kept = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch (_) { /* private mode */ }
+    goTo(sitePath(kept || hash.get('next')));
     return true;
   } catch (error) {
     fail(error.message);
@@ -307,6 +313,7 @@ async function socialReturn() {
 
 const pages = { login: signIn, signup: signUp, forgot, reset, verify };
 const start = pages[page];
+carryNext();
 if (page === 'login' || page === 'signup') {
   socialReturn().then(done => { if (!done) { socialButtons(); if (start) start(); } });
 } else if (start) start();

@@ -1198,7 +1198,7 @@ const hm=h=>{if(!isFinite(h))return'–';const m=Math.round(h*60);return Math.fl
 /* Inside the EFB the map wears the EFB's theme and leaves the Flight Deck's own alone. */
 const IN_EFB=document.documentElement.classList.contains('embed-efb');
 function theme(t){try{if(!IN_EFB)localStorage.setItem('dl.theme',t)}catch(_){}document.documentElement.dataset.theme=t;const tb=$('#bTheme');if(tb)tb.textContent={day:'Day',night:'Night',contrast:'High'}[t];document.querySelectorAll('[data-theme-set]').forEach(b=>b.classList.toggle('on',b.dataset.themeSet===t));const cs=getComputedStyle(document.documentElement);['bg','land','coast','grid','ap','nav','route','own','txt','trf','mut'].forEach(n=>C[n]=cs.getPropertyValue('--'+n).trim());document.querySelector('meta[name=theme-color]').content=C.bg}
-theme((function(){try{return IN_EFB?localStorage.getItem('stratos.efb.theme')||'day':localStorage.getItem('dl.theme')||'night'}catch(e){return'night'}})());
+theme((function(){try{return IN_EFB?localStorage.getItem('stratos.efb.theme')||'night':localStorage.getItem('dl.theme')||'night'}catch(e){return'night'}})());
 document.querySelectorAll('[data-theme-set]').forEach(b=>b.onclick=()=>theme(b.dataset.themeSet));theme(document.documentElement.dataset.theme||'night');
 /* The bitmap must always match the canvas box. A window resize is not the only
    thing that moves it: the shell collapses the rail after the first paint, a
@@ -2252,7 +2252,7 @@ function deckBar(){let b=document.getElementById('deckbar');if(!b){b=document.cr
   const apt=(c,r)=>c?'<div class="db-apt"><i>'+r+'</i><b>'+c+'</b><a href="efb.html#/airport?icao='+c+'">Airport</a><a href="efb.html#/charts?icao='+c+'">Charts</a></div>':'';
   const html=apt(dep,'From')+apt(arr,'To')+'<a class="db-ofp" href="efb.html#/briefing">OFP</a>';
   if(b.innerHTML!==html)b.innerHTML=html}
-function render(){const s=$('#sheet');tabHi();fpRender();deckBar();if(!panel){s.style.display='none';return}s.style.display='block';
+function render(){const s=$('#sheet');$('#app').classList.toggle('sheet-open',!!panel);tabHi();fpRender();deckBar();if(!panel){s.style.display='none';return}s.style.display='block';
 if(panel=='fsum'){s.innerHTML=fsumHtml();return}if(panel=='live'){s.innerHTML=liveHtml();return}if(panel=='data'){s.innerHTML=dataHtml();return}if(panel=='wx'){s.innerHTML=wxHtml();return}if(panel=='charts'){s.innerHTML=chHtml();return}if(panel=='sel'&&sel){const o=sel;if(o.k=='apt'){getMetar(o);s.innerHTML=aptHtml(o);return}
 if(o.k=='apt')getMetar(o);if(o.k=='apt')s.innerHTML=`<h3>${o.id} · ${o.name}</h3><div class="m">Elev ${o.elev} ft · TWR ${o.twr} · ATIS ${o.atis}</div><div class="m">Runways: ${pairs(o).map(p=>p.map(x=>String(x).padStart(2,'0')).join('/')).join(', ')}</div><code>${o.metar}</code><div class="m">${dec(o.metar)}</div><div class="m">${mAge(o)}</div><div class="m">Real-time reports from AviationWeather.gov via the bridge. Wind uses gusts.</div><div class="m">${o.rws?'':'Unverified placeholder data. Import the data pack (Data tab) for real runways, frequencies and layout.<br>'}${o.lat.toFixed(3)}, ${o.lon.toFixed(3)}${liveOk()?' - '+Math.round(dist(own,o))+' nm from you':''}</div>${rwTable(o)}<div class="row"><button onclick="openChart(sel)">Layout</button><button onclick="chSel=sel;panel='charts';render()">Charts</button><button onclick="addSel()">Add to route</button><button onclick="chartMap()">Zoom in</button></div>`;
 else if(o.k=='nav')s.innerHTML=`<h3>${o.id} · ${o.name}</h3><div class="m">${o.type} · ${o.freq} · ${o.lat.toFixed(3)}, ${o.lon.toFixed(3)}</div><div class="row"><button onclick="addSel()">Add to route</button></div>`;
@@ -3727,6 +3727,7 @@ else x=`I\n1100 Version\nCYCLE 2610\nADEP ${o[0].id}\nADES ${o.at(-1).id}\nNUMEN
 $('#ex').innerHTML='<div class="m">Copy into a .'+f+' file:</div><textarea readonly></textarea>';const t=$('#ex textarea');t.value=x;t.focus();t.select()};
 /* The five-tab shell links Flight Planning to index.html#plan, so a fresh load
    or a hash change opens the planning workspace instead of landing on the map. */
+new ResizeObserver(()=>$('#app').style.setProperty('--tel-h',$('#tel').offsetHeight+'px')).observe($('#tel'));
 function openHashPanel(){if(location.hash=='#plan'){panel='route';render()}}
 openHashPanel();
 addEventListener('hashchange',()=>{if(location.hash=='#plan'){panel='route';render()}});

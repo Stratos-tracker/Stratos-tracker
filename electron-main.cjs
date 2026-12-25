@@ -4,9 +4,11 @@ const fs = require('node:fs');
 const http = require('node:http');
 const net = require('node:net');
 const { spawn, spawnSync } = require('node:child_process');
+const { once } = require('node:events');
 const crypto = require('node:crypto');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 const { createWebUpdater } = require('./electron-webupdate.cjs');
+const { openUpdateWindow } = require('./electron-update-window.cjs');
 
 // Optional at runtime: a build that somehow shipped without the dependency still
 // opens, it just cannot update itself.
@@ -43,14 +45,12 @@ let mainWindow = null;
 
 // ── Web updates ──────────────────────────────────────────────────────
 // The pages come from the newest verified copy of the site's /app/ (see
-// electron-webupdate.cjs), so a deploy is a reload, not a reinstall. Only a
+// electron-webupdate.cjs), so a deploy is picked up at launch, not a reinstall. Only a
 // packaged build updates itself; `npm start` always runs the checkout's files.
 // STRATOS_WEB_UPDATES=0 turns it off.
 const WEB_UPDATES = process.env.STRATOS_WEB_UPDATES !== '0' && (app.isPackaged || process.env.STRATOS_WEB_UPDATES === '1');
-const WEB_CHECK_MS = 30 * 60 * 1000;
 let webUpdater = null;
 let webLoaded = null; // { root, version, build } the window is showing
-let webReady = null;  // a verified copy waiting for a reload
 function webUpdates() {
   if (!webUpdater) webUpdater = createWebUpdater({ dir: path.join(app.getPath('userData'), 'web'), bundled: path.join(__dirname, 'app'), shellVersion: app.getVersion(), log: line => note(line) });
   return webUpdater;
@@ -58,39 +58,6 @@ function webUpdates() {
 function pageRoot() {
   if (!webLoaded) webLoaded = WEB_UPDATES ? webUpdates().current() : { root: path.join(__dirname, 'app'), version: app.getVersion(), build: '' };
   return webLoaded;
-}
-let webChecking = false;
-async function checkWebUpdate() {
-  if (!WEB_UPDATES || webChecking) return;
-  webChecking = true;
-  try {
-    const ready = await webUpdates().check(pageRoot().root);
-    if (ready) {
-      webReady = ready;
-      webUpdates().cleanup(pageRoot().root, ready.root);
-      for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send('webupdate:ready', { version: ready.version });
-    }
-  } catch (error) {
-    note(`Web update skipped: ${error && error.message ? error.message : error}`);
-  } finally {
-    webChecking = false;
-  }
-}
-/** Reload the window from the staged copy, on the same page it was showing. */
-function applyWebUpdate() {
-  if (!webReady || !mainWindow || mainWindow.isDestroyed()) return false;
-  const from = pageRoot().root;
-  let rel = 'index.html', hash = '';
-  try {
-    const url = new URL(mainWindow.webContents.getURL());
-    hash = url.hash.replace(/^#/, '');
-    const r = path.relative(from, fileURLToPath(url));
-    if (r && !r.startsWith('..') && !path.isAbsolute(r) && fs.existsSync(path.join(webReady.root, r))) rel = r;
-  } catch (_) { /* not a file page; open the map */ }
-  webLoaded = { root: webReady.root, version: webReady.version, build: webReady.build };
-  webReady = null;
-  mainWindow.loadURL(pathToFileURL(path.join(webLoaded.root, rel)).href + (hash ? '#' + hash : ''));
-  return true;
 }
 let bridgeChild = null;
 let bridgeOwned = false;
@@ -600,7 +567,7 @@ function messagePage(title, lines) {
   return 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
 }
 
-function createWindow() {
+function createWindow(reveal = window => window.show()) {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -680,7 +647,7 @@ function createWindow() {
   } else {
     window.loadFile(index);
   }
-  window.once('ready-to-show', () => window.show());
+  window.once('ready-to-show', () => reveal(window));
   window.on('closed', () => { if (mainWindow === window) mainWindow = null; });
   window.webContents.on('did-finish-load', () => broadcast());
 }
@@ -758,8 +725,7 @@ ipcMain.handle('chartfox:connect', (_event, url) => new Promise(resolve => {
   });
   win.loadURL(url).catch(() => {});
 }));
-ipcMain.handle('webupdate:status', () => ({ enabled: WEB_UPDATES, version: pageRoot().version, shellVersion: app.getVersion(), ready: webReady ? webReady.version : null }));
-ipcMain.handle('webupdate:apply', () => applyWebUpdate());
+ipcMain.handle('webupdate:status', () => ({ enabled: WEB_UPDATES, version: pageRoot().version, shellVersion: app.getVersion(), ready: null }));
 ipcMain.handle('bridge:diagnostics', () => diagnostics());
 
 // ── Premium entitlement ──────────────────────────────────────────────
@@ -884,7 +850,7 @@ ipcMain.handle('updates:open-download', async (_event, url) => {
 // reopens Stratos when it is done.
 let installing = false;
 ipcMain.handle('updates:install-download', (_event, url, sha256) => installWindowsUpdate(url, sha256));
-async function installWindowsUpdate(url, sha256) {
+async function installWindowsUpdate(url, sha256, { signal, onProgress = () => {}, beforeRun = async () => {} } = {}) {
   if (process.platform !== 'win32' || !app.isPackaged) return { ok: false, unsupported: true, message: 'In-app install is for the packaged Windows app.' };
   let parsed = null;
   try { parsed = new URL(String(url || '')); } catch (_) { return { ok: false, message: 'That update link is not a URL.' }; }
@@ -895,7 +861,7 @@ async function installWindowsUpdate(url, sha256) {
   installing = true;
   try {
     note(`Downloading the update installer: ${parsed}`);
-    const response = await electronNet.fetch(parsed.toString());
+    const response = await electronNet.fetch(parsed.toString(), { signal });
     if (!response.ok) throw new Error(`The download failed (HTTP ${response.status}).`);
     const total = Number(response.headers.get('content-length')) || 0;
     const hash = crypto.createHash('sha256');
@@ -903,14 +869,18 @@ async function installWindowsUpdate(url, sha256) {
     let got = 0, lastSent = 0;
     for await (const chunk of response.body) {
       hash.update(chunk); chunks.push(chunk); got += chunk.length;
-      if (total && Date.now() - lastSent > 250) { lastSent = Date.now(); broadcastUpdate({ state: 'downloading', percent: Math.round((got / total) * 100) }); }
+      if (total && Date.now() - lastSent > 250) { lastSent = Date.now(); onProgress(got / total); broadcastUpdate({ state: 'downloading', percent: Math.round((got / total) * 100) }); }
     }
     if (hash.digest('hex') !== want) throw new Error('The downloaded installer did not match its published checksum; nothing was installed.');
     const file = path.join(app.getPath('temp'), `Stratos-Setup-${Date.now()}.exe`);
     fs.writeFileSync(file, Buffer.concat(chunks.map(c => Buffer.from(c))));
     broadcastUpdate({ state: 'downloaded', percent: 100, installing: true });
+    onProgress(1);
+    await beforeRun();
     note(`Installer verified; running ${file} silently and quitting.`);
-    spawn(file, ['/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    const installer = spawn(file, ['/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true });
+    await once(installer, 'spawn'); // rejects when Windows or an antivirus blocks it
+    installer.unref();
     setTimeout(() => app.quit(), 600);
     return { ok: true };
   } catch (error) {
@@ -933,32 +903,121 @@ function isNewerVersion(candidate, current) {
   return false;
 }
 
-// On launch, a newer Windows release installs itself: the same verified, silent
-// installer as the Update button, then Stratos reopens on the new version.
-// One attempt per version a day, so a failing installer cannot loop every launch.
+// ── Updating at launch ───────────────────────────────────────────────
+// An update installs before the app opens, in its own small window and without a
+// question. Only what has a newer copy shows that window; everything else (up to
+// date, offline, a site that does not answer in time) opens the app straight away.
 const LAUNCH_UPDATE_URL = 'https://www.stratos-tracker.com/app/version.json';
-async function launchUpdate() {
-  if (process.platform !== 'win32' || !app.isPackaged || smokeMode || process.env.STRATOS_NO_AUTO_UPDATE === '1') return;
-  const marker = path.join(app.getPath('userData'), 'auto-update.json');
+const LAUNCH_CHECK_MS = 3000;
+const LAUNCH_STALL_MS = 20000;
+// How much of the bar is the download; the rest is the installer replacing the app.
+const DOWNLOAD_SHARE = 0.9;
+const markerFile = () => path.join(app.getPath('userData'), 'auto-update.json');
+let updateWindow = null;
+
+/** The newer Windows installer to run now, or null. A version that failed waits, so it cannot loop every launch. */
+async function newInstaller() {
+  if (process.platform !== 'win32' || !app.isPackaged) return null;
   try {
-    const response = await electronNet.fetch(LAUNCH_UPDATE_URL, { cache: 'no-store' });
+    const response = await electronNet.fetch(LAUNCH_UPDATE_URL, { cache: 'no-store', signal: AbortSignal.timeout(LAUNCH_CHECK_MS) });
     if (!response.ok) throw new Error(`version.json answered ${response.status}`);
     const manifest = await response.json();
     const version = String(manifest.latestVersion || '');
     const win = manifest.downloads && manifest.downloads.windows;
-    if (!isNewerVersion(version, app.getVersion()) || !win || !win.url || !win.sha256) return;
+    if (!isNewerVersion(version, app.getVersion()) || !win || !win.url || !win.sha256) return null;
     let last = null;
-    try { last = JSON.parse(fs.readFileSync(marker, 'utf8')); } catch (_) { /* first try */ }
-    if (last && last.version === version && Date.now() - Number(last.at) < 24 * 3600 * 1000) {
-      note(`Stratos ${version} already tried to install today; waiting for the Update button.`);
-      return;
+    try { last = JSON.parse(fs.readFileSync(markerFile(), 'utf8')); } catch (_) { /* first try */ }
+    if (last && last.version === version && Date.now() < Number(last.until)) {
+      note(`Stratos ${version} did not install last time; trying again later.`);
+      return null;
     }
-    fs.writeFileSync(marker, JSON.stringify({ version, at: Date.now() }));
-    note(`Stratos ${version} is available; installing it now.`);
-    broadcastUpdate({ state: 'downloading', percent: 0, version, automatic: true });
-    await installWindowsUpdate(win.url, win.sha256);
+    return { version, url: win.url, sha256: win.sha256 };
   } catch (error) {
     note(`Launch update check failed: ${error && error.message ? error.message : error}`);
+    return null;
+  }
+}
+
+/** Resolves to true when an installer is running and the app must not open, else false. */
+async function updateBeforeOpening() {
+  if (process.env.STRATOS_NO_AUTO_UPDATE === '1') return false;
+  const stop = new AbortController();
+  let last = Date.now(), label = '', skipped = false;
+  const show = (text, from = 0) => {
+    last = Date.now();
+    label = text;
+    // Closing the window means "open Stratos now": the update waits for the next launch.
+    updateWindow = openUpdateWindow({ text, from, isQuitting: () => quitting, onSkip: () => { skipped = true; stop.abort(new Error('Closed before it finished.')); } });
+  };
+  const progress = value => { last = Date.now(); updateWindow.stall(false); updateWindow.text(label); updateWindow.progress(value); };
+  const finish = async version => { clearInterval(watch); await updateWindow.finish(`Stratos ${version}`); };
+  const watch = setInterval(() => {
+    const quiet = Date.now() - last;
+    if (!updateWindow || quiet < 4000) return;
+    updateWindow.stall(true); updateWindow.text('Waiting for the connection');
+    if (quiet > LAUNCH_STALL_MS) stop.abort(new Error('The connection stopped.'));
+  }, 1000);
+  const wait = (version, hours) => { try { fs.writeFileSync(markerFile(), JSON.stringify({ version, until: Date.now() + hours * 3600 * 1000 })); } catch (_) { /* retried next launch */ } };
+  const failed = async error => {
+    clearInterval(watch);
+    note(`Launch update failed: ${error && error.message ? error.message : error}`);
+    if (updateWindow && !skipped) await updateWindow.fail(`The update did not finish. Opening Stratos ${pageRoot().version}.`);
+    return false;
+  };
+  try {
+    // The installer closed the app and this is the new version opening: finish the logo it started.
+    let installed = null;
+    try { installed = JSON.parse(fs.readFileSync(markerFile(), 'utf8')); } catch (_) { /* no update yet */ }
+    if (installed && installed.installing) {
+      wait(installed.version, 24);
+      if (installed.version === app.getVersion() && Date.now() - Number(installed.at) < 15 * 60 * 1000) {
+        show(`Installing Stratos ${installed.version}`, DOWNLOAD_SHARE);
+        await finish(installed.version);
+        return false;
+      }
+    }
+
+    const installer = newInstaller();
+    // Page updates are for every platform; an installer brings its own pages, so it goes first.
+    const pages = WEB_UPDATES ? webUpdates().check(pageRoot().root, {
+      signal: stop.signal,
+      timeout: LAUNCH_CHECK_MS,
+      begin: async version => {
+        if (await installer) return false;
+        show(version === pageRoot().version ? 'Updating Stratos' : `Updating to Stratos ${version}`);
+        return true;
+      },
+      progress: (done, total) => progress(done / total),
+    }) : Promise.resolve(null);
+    pages.catch(() => {}); // read below, after the installer
+
+    const release = await installer;
+    if (release) {
+      show(`Downloading Stratos ${release.version}`);
+      const result = await installWindowsUpdate(release.url, release.sha256, {
+        signal: stop.signal,
+        onProgress: value => progress(value * DOWNLOAD_SHARE),
+        beforeRun: async () => {
+          clearInterval(watch);
+          updateWindow.text(`Installing Stratos ${release.version}. Stratos closes now and reopens by itself.`);
+          fs.writeFileSync(markerFile(), JSON.stringify({ version: release.version, installing: true, at: Date.now() }));
+          await new Promise(resolve => setTimeout(resolve, 2200));
+        },
+      });
+      if (result.ok) return true;
+      if (!skipped) wait(release.version, 1);
+      return await failed(result.message);
+    }
+    const ready = await pages;
+    if (ready) {
+      webLoaded = { root: ready.root, version: ready.version, build: ready.build };
+      await finish(ready.version);
+    }
+    return false;
+  } catch (error) {
+    return failed(error);
+  } finally {
+    clearInterval(watch);
   }
 }
 
@@ -981,10 +1040,10 @@ if (!gotLock) {
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
-    }
+    } else if (updateWindow) updateWindow.focus();
   });
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     // A smoke run is headless: no bridge, no window, just the updater and its
     // receipt. It must never start a second bridge on a developer machine.
     if (smokeMode) {
@@ -1045,15 +1104,10 @@ if (!gotLock) {
 
     setState('starting', 'Starting the simulator bridge…');
     startBridge();
+    if (await updateBeforeOpening()) return;
     if (WEB_UPDATES) webUpdates().cleanup(pageRoot().root);
-    createWindow();
+    createWindow(updateWindow ? window => updateWindow.openInto(window) : undefined);
     startAutoUpdate();
-    // After the window has drawn, so the download progress has somewhere to show.
-    setTimeout(launchUpdate, 4000);
-    if (WEB_UPDATES) {
-      setTimeout(checkWebUpdate, 5000).unref?.();
-      setInterval(checkWebUpdate, WEB_CHECK_MS).unref?.();
-    }
     clearInterval(probeTimer);
     probeTimer = setInterval(async () => {
       if (quitting) return;

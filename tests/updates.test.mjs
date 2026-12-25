@@ -623,9 +623,9 @@ test('the Windows app installs a newer release by itself at launch, once a day a
   assert.equal(isNewerVersion('2.4.22', '2.4.23'), false, 'an older manifest never downgrades');
   assert.equal(isNewerVersion('', '2.4.23'), false);
   assert.equal(isNewerVersion('x.y', '2.4.23'), false);
-  assert.match(main, /setTimeout\(launchUpdate, 4000\)/, 'checked shortly after the window opens');
-  assert.match(main, /await installWindowsUpdate\(win\.url, win\.sha256\)/, 'the same verified installer as the Update button');
-  assert.match(main, /24 \* 3600 \* 1000/, 'a failing installer is retried at most once a day');
+  assert.match(main, /if \(await updateBeforeOpening\(\)\) return;[\s\S]{0,120}createWindow\(/, 'an update installs before the app window exists');
+  assert.match(main, /await installWindowsUpdate\(release\.url, release\.sha256, /, 'the same verified installer as the Update button');
+  assert.match(main, /wait\(installed\.version, 24\)/, 'a failing installer is retried at most once a day');
   const ui = fs.readFileSync(new URL('../app/js/update-ui.js', import.meta.url), 'utf8');
   assert.match(ui, /state\.dialogOpen \|\| state\.autoInstall/, 'no "Update now" question while it installs itself');
 });

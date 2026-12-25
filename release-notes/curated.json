@@ -1,4 +1,30 @@
 {
+  "2.4.34": {
+    "summary": "Updates install by themselves when you open Stratos, in a small window with live progress. The EFB now matches the dark look of the map app.",
+    "changelog": {
+      "features": [
+        "Updates install by themselves when you open Stratos. A small window shows the progress as the wing fills, then Stratos opens. Press Escape to skip it and open right away."
+      ],
+      "improvements": [
+        "“Watch a demo flight” on the website starts the demo straight away, with no sign-in page first."
+      ],
+      "fixes": [
+        "Signing in, signing up or skipping now takes you back to the exact page you came from.",
+        "On a small window, Flight Planning no longer covers the flight data panel.",
+        "On narrow phones, both buttons of the mobile notice fit on the screen.",
+        "The Windows app no longer downloads pages that have not changed."
+      ],
+      "performance": [],
+      "ui": [
+        "The EFB uses the same dark colours, borders and magenta accent as the map app. Light mode is still there in its settings.",
+        "The website has a menu on phones, and new pictures of the app as it looks today."
+      ],
+      "compatibility": [
+        "On Windows, the new update window appears from the next update on. On Mac and Linux, install this version once from the website to get it."
+      ],
+      "other": []
+    }
+  },
   "2.4.33": {
     "summary": "Macs with Apple silicon are now offered their own installer, and an update is only offered when there is an installer for your computer.",
     "changelog": {

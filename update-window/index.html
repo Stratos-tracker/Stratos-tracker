@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Updating Stratos</title>
+<!-- The small window Stratos shows at launch while an update installs (electron-update-window.cjs).
+     The same page then runs once more over the whole app window, where the box grows into it. -->
+<style>
+@font-face{font-family:Inter;font-weight:100 900;src:url(../app/fonts/InterVariable.woff2) format("woff2")}
+:root{--bg:#101113;--edge:#34393f;--txt:#f1f2f3;--mut:#a5abb2;--x:50%;--y:50%}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--txt);font:15px/1.45 Inter,system-ui,sans-serif;user-select:none;cursor:default}
+/* ── The update window ── */
+.box{position:absolute;left:calc(var(--x) - 150px);top:calc(var(--y) - 150px);width:300px;height:300px;border-radius:26px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px var(--edge),0 10px 30px rgba(0,0,0,.4);opacity:0;visibility:hidden;transform:scale(.9)}
+.box.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s ease-out,transform .7s cubic-bezier(.16,1,.3,1)}
+.wing{position:absolute;inset:0;width:300px;height:300px}
+.num,.say{position:absolute;left:0;right:0;margin:0;text-align:center}
+.num{top:190px;display:flex;justify-content:center;align-items:baseline;font-size:36px;font-weight:560;line-height:44px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;transition:opacity .3s,transform .5s cubic-bezier(.3,0,.2,1)}
+.num small{margin-left:3px;font-size:18px;font-weight:500;letter-spacing:0;color:var(--mut)}
+/* Each digit is a strip of 0 to 9 that rolls */
+.dig{display:block;height:44px;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);transition:width .3s,opacity .3s}
+.dig span{display:block;will-change:transform}.dig i{display:block;height:44px;font-style:normal}
+.dig.no{width:0!important;opacity:0}
+.say{top:238px;padding:0 24px;font-size:13.5px;line-height:1.4;color:var(--mut);transition:opacity .22s,transform .5s cubic-bezier(.16,1,.3,1),color .4s}
+.say.swap{opacity:0}
+.box.done .num,.box.fail .num{opacity:0;transform:translateY(-10px)}
+.box.done .say{transition-delay:0s,.2s,.2s;transform:translateY(-34px) scale(1.2);color:var(--txt)}
+.box.fail .say{transition-delay:0s,.2s,.2s;transform:translateY(-32px);color:var(--txt)}
+/* The box growing into the app window */
+.panel{position:absolute;inset:0;background:var(--bg);visibility:hidden}
+.panel.set{visibility:visible;clip-path:inset(calc(var(--y) - 150px) calc(100% - var(--x) - 150px) calc(100% - var(--y) - 150px) calc(var(--x) - 150px) round 26px)}
+.panel.open{clip-path:inset(var(--in) round 8px);transition:clip-path .85s cubic-bezier(.5,0,.1,1)}
+.panel.gone{opacity:0;transition:opacity .35s ease-out}
+.set~.box{background:none;box-shadow:none}
+.set~.box,.set~.box *{transition:none}
+.open~.box{opacity:0;transform:scale(1.12);transition:opacity .34s ease-in,transform .7s cubic-bezier(.3,.05,.1,1)}
+@media(prefers-reduced-motion:reduce){.box,.num,.say,.dig,.panel{transition-duration:.01s!important}}
+</style></head><body>
+<div class="panel" id="panel"></div>
+<main class="box" id="box">
+  <canvas class="wing" id="wing" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+  <p class="num" aria-hidden="true"><span id="num" style="display:contents"></span><small>%</small></p>
+  <p class="say" id="say" role="status"></p>
+</main>
+<script src="logo.js"></script>
+<script>
+const $ = id => document.getElementById(id), box = $('box'), panel = $('panel');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ── The wing: light enters at the root and flows through every feather at once ──
+   FIELD says how far the light travels to reach each point, REACH how far it must be for each percent of the area. */
+const LUT = REACH, FAR = LUT[LUT.length - 1];
+const SHADER = `#version 300 es
+precision highp float;
+uniform sampler2D T; uniform float size, time, flow, front, bend, idle, live, burst, wind;
+out vec4 o;
+const vec2 ORG = vec2(84., 148.), SPAN = vec2(384., 216.);
+const vec3 BG = vec3(.0627, .0667, .0745), WHITE = vec3(.945, .949, .953), MAG = vec3(.898, .541, .878);
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float at(ivec2 i) { vec4 c = texelFetch(T, clamp(i, ivec2(0), ivec2(767, 431)), 0); return (c.r * 65280. + c.g * 255.) / 65535. * ${FAR}; }
+float dist(vec2 p) { vec2 s = (p - ORG) * 2. - .5, f = fract(s); ivec2 i = ivec2(floor(s));
+  return mix(mix(at(i), at(i + ivec2(1, 0)), f.x), mix(at(i + ivec2(0, 1)), at(i + ivec2(1, 1)), f.x), f.y); }
+float cover(vec2 p, float lod) { vec2 uv = (p - ORG) / SPAN; vec2 k = smoothstep(vec2(0.), vec2(.03), uv) * smoothstep(vec2(0.), vec2(.03), 1. - uv);
+  return textureLod(T, uv, lod).b * k.x * k.y; }
+vec2 flex(vec2 p) { // the whole wing bends as one piece, tips the most
+  float u = clamp((p.x - 118.) / 327., 0., 1.4);
+  p.y += bend * 30. * pow(u, 1.5) * (.6 + .4 * smoothstep(340., 170., p.y)) + bend * 5. + idle * sin(time * 1.7 - u * 2.4) * 3.4 * u * u;
+  return p; }
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, size - gl_FragCoord.y) / size * 300.;
+  float unit = 1.5946; vec2 p0 = vec2(96., 160.) + (px - vec2(39., 48.)) * unit, p = flex(p0);
+  float s = unit * 75. / size, lod = max(0., log2(unit * 2. * 300. / size) - 1.);
+  float m = (cover(p + vec2(-s, -s * .4), lod) + cover(p + vec2(s * .4, -s), lod) + cover(p + vec2(s, s * .4), lod) + cover(p + vec2(-s * .4, s), lod)) * .25;
+  // Strands follow the feathers: they fan out from the shoulder.
+  float d = dist(p), th = atan(p.y - 248., p.x - 40.);
+  float n1 = noise(vec2(th * 21., d * .009 - flow * .8)), n2 = noise(vec2(th * 46. + 9., d * .013 - flow * 1.5));
+  float edge = front - d + (n1 * .74 + n2 * .26 - .5) * 40. * live;
+  float fill = smoothstep(-20., 22., edge), heat = exp(-pow((edge - 6.) / (edge > 6. ? 44. : 24.), 2.));
+  // Air: only there while the update is moving, faster when the download is.
+  float air = 0.;
+  for (int i = 0; i < 7; i++) { float k = float(i), y = 22. + k * 27. + 7. * hash(vec2(k, 1.)), side = y < 108. ? -1. : 1.;
+    float dev = side * 13. * exp(-pow((px.x - 150.) / 88., 2.)) * exp(-abs(y - 108.) / 62.) - bend * 5. * px.x / 300.;
+    float ph = fract(px.x / 430. - flow * (.34 + .1 * hash(vec2(k, 3.))) + hash(vec2(k, 7.)));
+    air += exp(-pow((px.y - y - dev) / .8, 2.)) * smoothstep(.2, .8, ph) * smoothstep(1., .8, ph); }
+  vec3 c = BG + WHITE * air * wind * .13 * smoothstep(196., 150., px.y) * smoothstep(0., 46., px.x) * smoothstep(300., 240., px.x);
+  float halo = (cover(p, 4.2) + cover(p + vec2(9, 0), 5.) + cover(p - vec2(9, 0), 5.) + cover(p + vec2(0, 11), 5.4) + cover(p - vec2(0, 11), 5.4)) * .2;
+  c += MAG * halo * (exp(-pow((front - d) / 44., 2.)) * .5 * live + burst * .55);
+  vec3 ghost = BG + WHITE * .085;
+  ghost += MAG * smoothstep(.52, .95, n2) * exp(-max(-edge, 0.) / 46.) * .5 * live;
+  vec3 lit = mix(WHITE, vec3(.965, .80, .95), smoothstep(.5, .95, noise(vec2(th * 11. + 3., d * .011 - flow * .55))) * .75 * live);
+  lit = mix(lit, MAG, heat * .8 * live);
+  c = mix(c, mix(ghost, lit, fill), m);
+  o = vec4(c + (hash(gl_FragCoord.xy + fract(time)) - .5) / 255., 1.);
+}`;
+function plain(c, dpr) {
+  const path = new Path2D(LOGO), k = dpr / 1.5946;
+  return ({ p }) => {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 300 * dpr, 300 * dpr); c.setTransform(k, 0, 0, k, 39 * dpr - 96 * k, 48 * dpr - 160 * k);
+    c.fillStyle = 'rgba(241,242,243,.1)'; c.fill(path); if (!p) return;
+    const x = 60 + p * 390, g = c.createLinearGradient(x, 0, x + 40, 0);
+    g.addColorStop(0, '#f1f2f3'); g.addColorStop(p < 1 ? .5 : 1, p < 1 ? '#e58ae0' : '#f1f2f3'); g.addColorStop(1, p < 1 ? 'rgba(229,138,224,0)' : '#f1f2f3');
+    c.fillStyle = g; c.fill(path);
+  };
+}
+const Wing = (cv => {
+  const dpr = Math.max(1.5, Math.min(3, devicePixelRatio || 1)); cv.width = cv.height = Math.round(300 * dpr);
+  // No graphics card to draw with (safe mode, some virtual machines): the plain logo fills from left to right.
+  const gl = cv.getContext('webgl2', { alpha: false, antialias: false, failIfMajorPerformanceCaveat: true });
+  if (!gl) return plain(cv.getContext('2d'), dpr);
+  const P = gl.createProgram(), U = {};
+  for (const [t, src] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2[3](vec2(-1,-1),vec2(3,-1),vec2(-1,3))[gl_VertexID],0,1);}'], [gl.FRAGMENT_SHADER, SHADER]]) {
+    const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh)); gl.attachShader(P, sh);
+  }
+  gl.linkProgram(P); gl.useProgram(P); gl.viewport(0, 0, cv.width, cv.height);
+  for (const k of ['size', 'time', 'flow', 'front', 'bend', 'idle', 'live', 'burst', 'wind']) U[k] = gl.getUniformLocation(P, k);
+  let ready = false; const im = new Image();
+  im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    ready = true; };
+  im.src = FIELD;
+  return u => { if (!ready) return; gl.uniform1f(U.size, cv.width); for (const k in u) if (U[k]) gl.uniform1f(U[k], u[k]); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+})($('wing'));
+const reach = p => { const i = Math.min(LUT.length - 2, p * (LUT.length - 1) | 0), f = p * (LUT.length - 1) - i; // light travelled at this percent
+  return LUT[i] + (LUT[i + 1] - LUT[i]) * f - 40 * (1 - p) ** 8 + 40 * p ** 14; };
+
+/* The rolling number */
+const digits = [100, 10, 1].map(unit => { const d = document.createElement('span'); d.className = 'dig'; d.innerHTML = '<span>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<i>${n}</i>`).join('') + '</span>'; $('num').append(d); return { d, strip: d.firstChild, unit }; });
+function number(v, dt) { // v: 0..100. Each digit rolls to its next number and always finishes the roll, even if the download stalls.
+  for (const g of digits) {
+    const to = Math.floor(v / g.unit + 1e-9), from = g.at ?? to;
+    g.at = calm || to < from || to - from < .004 ? to : ease(from, to, 17, dt);
+    g.strip.style.transform = `translateY(${-44 * (g.at % 10)}px)`;
+    g.d.classList.toggle('no', g.unit > 1 && v < g.unit);
+  }
+}
+
+/* ── Motion: everything is a spring, so nothing starts, stops or changes speed suddenly ── */
+let target = 0, stalled = false, last = 0, doneAt = 0, onDone = null;
+const M = { p: 0, v: 0, bend: 0, bv: 0, flow: 0, live: 1, wind: 0, burst: 0, idle: 1 };
+const spring = (x, v, to, w, z, dt) => { v += (w * w * (to - x) - 2 * z * w * v) * dt; return [x + v * dt, v]; };
+const ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+function step(now, dt) {
+  const fail = box.classList.contains('fail'), t = doneAt ? (now - doneAt) / 1000 : 0;
+  for (let i = 0; i < 4; i++) {
+    if (!fail) [M.p, M.v] = spring(M.p, M.v, target, 4.6, 1, dt / 4);
+    // One wingbeat when it is full: gather, lift, settle.
+    const to = calm ? 0 : doneAt ? (t < .2 ? -.75 : t < .46 ? 1.5 : 0) : Math.min(.3, M.v * .9);
+    [M.bend, M.bv] = spring(M.bend, M.bv, to, doneAt ? 10.5 : 4, doneAt ? .62 : 1, dt / 4);
+  }
+  if (target === 1 && M.p > .9985 && !doneAt) { doneAt = now; $('wing').setAttribute('aria-valuenow', 100); onDone?.(); }
+  const off = doneAt || fail;
+  M.flow += calm ? 0 : dt * (stalled || fail ? .1 : doneAt ? 1.5 : .38 + Math.min(1.1, M.v * 5));
+  M.live = ease(M.live, fail ? 0 : doneAt ? 0 : stalled ? .5 + .22 * Math.sin(now / 520) : 1, off ? 3.2 : 4, dt);
+  M.wind = ease(M.wind, calm || fail ? 0 : doneAt ? (t < .6 ? 1.6 : 0) : stalled ? .15 : .55 + Math.min(.6, M.v * 3), 3, dt);
+  M.burst = ease(M.burst, doneAt && t < .34 ? 1.25 : 0, t < .34 ? 7 : 2.6, dt);
+  M.idle = ease(M.idle, calm || off ? 0 : 1, 3, dt);
+}
+function paint(now, dt = 1 / 60) {
+  Wing({ p: M.p, time: calm ? 0 : now / 1000 % 1000, flow: M.flow, front: reach(Math.min(1, Math.max(0, M.p))), bend: M.bend, idle: M.idle, live: M.live, burst: M.burst, wind: M.wind });
+  number(doneAt ? 100 : Math.min(99.4, M.p * 100 + .05), dt);
+}
+requestAnimationFrame(function loop(now) { const dt = Math.min(.034, (now - last) / 1000); last = now; step(now, dt); paint(now, dt); requestAnimationFrame(loop); });
+
+
+/* ── Called by electron-update-window.cjs ── */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let saying = 0;
+function text(s) { const e = $('say'); if (e.dataset.s === s) return; e.dataset.s = s; clearTimeout(saying);
+  if (!e.textContent || calm) { e.textContent = s; return; } e.classList.add('swap'); saying = setTimeout(() => { e.textContent = s; e.classList.remove('swap'); }, 200); }
+function begin(from, s) { target = M.p = from; text(s); box.classList.add('on'); }
+function progress(p) { target = Math.max(target, Math.min(1, p)); $('wing').setAttribute('aria-valuenow', Math.round(target * 100)); }
+function stall(on) { stalled = on; }
+/** Fill the logo, one wingbeat, and settle. */
+function finish(s) { return new Promise(r => { onDone = async () => { box.classList.add('done'); text(s); await wait(calm ? 900 : 1650); r(true); }; progress(1); }); }
+async function fail(s) { box.classList.add('fail'); text(s); await wait(2600); return true; }
+const state = () => ({ M, target, over: doneAt > 0, classes: box.className, say: $('say').dataset.s });
+/** The same resting picture, in the window that covers the app. x, y: where its middle goes. */
+async function restore(s, x, y) {
+  for (const [k, v] of [['--x', x], ['--y', y]]) document.documentElement.style.setProperty(k, v + 'px');
+  Object.assign(M, s.M); target = s.target; if (s.over) doneAt = performance.now() - 1e5;
+  panel.classList.add('set'); box.className = s.classes; $('say').textContent = $('say').dataset.s = s.say;
+  await document.fonts.load('15px Inter'); await wait(120); return true;
+}
+async function grow(inset) { document.documentElement.style.setProperty('--in', inset); panel.classList.add('open'); await wait(calm ? 30 : 870); return true; }
+async function leave() { panel.classList.add('gone'); await wait(calm ? 30 : 360); return true; }
+</script></body></html>
