@@ -13,7 +13,9 @@
   .app-shell { --rail: 244px; }
   .app-shell[data-collapsed="1"] { --rail: 78px; }
   body.app-shell { padding-left: var(--rail); }
-  body.app-shell > #tabs { position: fixed; inset: 0 auto 0 0; z-index: 50; }
+  /* Between the iPad's status bar and home indicator, or the last item is cut off. */
+  div.app-shell { height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+  body.app-shell > #tabs { position: fixed; inset: env(safe-area-inset-top, 0px) auto env(safe-area-inset-bottom, 0px) 0; height: auto; z-index: 50; }
   #tabs {
     box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; width: var(--rail); height: 100%; padding: 12px 10px;
     overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent;

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 import { handleAccountApi } from '../relay/worker/src/accounts.js';
 
@@ -119,4 +120,17 @@ test('Pro is locked on the web but stays open inside the iPhone app, which canno
   } finally {
     if (ua) Object.defineProperty(globalThis, 'navigator', ua); else delete globalThis.navigator;
   }
+});
+
+test('ios app: the screen stays on in the EFB and the live map, at the address with or without .html', () => {
+  const source = fs.readFileSync(new URL('../app/js/native-app.js', import.meta.url), 'utf8');
+  const keptOn = pathname => {
+    const calls = [];
+    const window = { addEventListener() {}, Capacitor: { nativePromise: async plugin => { calls.push(plugin); }, nativeCallback() {} } };
+    const document = { documentElement: { classList: { add() {} } }, head: { appendChild() {} }, createElement: () => ({}) };
+    vm.runInNewContext(source, { window, document, location: { pathname }, navigator: { userAgent: 'Mozilla/5.0 (iPad) StratosApp/iOS' } });
+    return calls.includes('KeepAwake');
+  };
+  for (const path of ['/app/efb', '/app/efb.html', '/app/live', '/app/live.html']) assert.equal(keptOn(path), true, path);
+  for (const path of ['/app/', '/app/logbook', '/app/efb-guide']) assert.equal(keptOn(path), false, path);
 });

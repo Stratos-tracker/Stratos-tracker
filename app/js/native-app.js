@@ -35,8 +35,8 @@
     else location.href = match[1] + hash;
   });
 
-  // The EFB and the live map are meant to sit on a cockpit mount: keep the screen on there.
-  if (/\/(efb|live)\.html$/.test(location.pathname)) call('KeepAwake', 'keepAwake').catch(function () {});
+  // The EFB and the live map are meant to sit on a cockpit mount: keep the screen on there. The site drops ".html".
+  if (/\/(efb|live)(\.html)?$/.test(location.pathname)) call('KeepAwake', 'keepAwake').catch(function () {});
 
   // Flight events from the account live feed (LiveFeed dispatches stratos:live with each frame).
   var lastAirborne = null, asked = false, arrivalAt = 0, demoArrival = false;
