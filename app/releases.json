@@ -3,57 +3,104 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.34",
-    "releasedAt": "2026-12-25",
+    "version": "2.4.35",
+    "releasedAt": "2026-12-27",
     "severity": "normal",
-    "summary": "Updates install by themselves when you open Stratos, in a small window with live progress. The EFB now matches the dark look of the map app.",
+    "summary": "ChartFox charts open again, your aircraft sits in the right place on approach charts, and the follow button is now in the tracking panel.",
     "changelog": {
-      "features": [
-        "Updates install by themselves when you open Stratos. A small window shows the progress as the wing fills, then Stratos opens. Press Escape to skip it and open right away."
-      ],
+      "features": [],
       "improvements": [
-        "“Watch a demo flight” on the website starts the demo straight away, with no sign-in page first."
+        "ChartFox charts load straight from their publisher, with the Stratos server as a backup.",
+        "If Stratos cannot match an approach chart with confidence, it shows no aircraft instead of one in the wrong place."
       ],
       "fixes": [
-        "Signing in, signing up or skipping now takes you back to the exact page you came from.",
-        "On a small window, Flight Planning no longer covers the flight data panel.",
-        "On narrow phones, both buttons of the mobile notice fit on the screen.",
-        "The Windows app no longer downloads pages that have not changed."
+        "Many ChartFox charts, such as ILS Y RWY 31 at Málaga, no longer stop with a 503 error.",
+        "Your aircraft is placed using the chart's map and scale, not the side view at the bottom of the page.",
+        "On iPhone and iPad, the screen stays on in the EFB, and the menu fits between the iPad's bars."
       ],
       "performance": [],
       "ui": [
-        "The EFB uses the same dark colours, borders and magenta accent as the map app. Light mode is still there in its settings.",
-        "The website has a menu on phones, and new pictures of the app as it looks today."
+        "Follow your aircraft with an icon at the top right of the tracking panel. It replaces the checkbox and the button in the charts panel.",
+        "The callsign is at the top left of the tracking panel."
       ],
       "compatibility": [
-        "On Windows, the new update window appears from the next update on. On Mac and Linux, install this version once from the website to get it."
+        "On Mac and Linux, install this version once from the website so that every publisher's charts can load directly."
       ],
       "other": []
     },
     "downloads": {
       "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.34/Stratos-Setup.exe",
-        "sha256": "d100f02d9262ab9e9410805c6644d73ab5382f6ffb83f8425b03aa2d3a41d746",
-        "size": 129841022
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-Setup.exe",
+        "sha256": "e9d4f83ef4256908134a49a0c050ef9ca1b6a17a05926ec30dc5487223188e45",
+        "size": 129851649
       },
       "mac-arm64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.34/Stratos-2.4.34-mac-arm64.dmg",
-        "sha256": "b9d23f127c4eb15cffd1fbb7414d6528b910e63df16a0e3b97f2795d4feb3595",
-        "size": 148162182
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-mac-arm64.dmg",
+        "sha256": "e05aa2ac0843eddd9d283bedaa7f26da544981d4be998e8bfd118a30fd310f6e",
+        "size": 148192727
       },
       "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.34/Stratos-2.4.34-mac-x64.dmg",
-        "sha256": "b45d9cb67aa2af4134305320c027ea6b016f4013b79c69dacd145a54e4ec3a87",
-        "size": 153635599
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-mac-x64.dmg",
+        "sha256": "91837cdc832563ecb2f9bc09d243406eea07f40782d7cda8b5941c1e8d0201f7",
+        "size": 153658789
       },
       "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.34/Stratos-2.4.34-linux-x64.AppImage",
-        "sha256": "ac0fff3cd6ed2c43717f82aeac70d838c4d983e4bb971ec75962d693bbcdca4a",
-        "size": 171270331
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-linux-x64.AppImage",
+        "sha256": "30e9a9bc04149a54f3942d7ab346af1cfd06b726a65568ee7b34d49e6449bf1d",
+        "size": 171282577
       }
     }
   },
   "releases": [
+    {
+      "version": "2.4.35",
+      "releasedAt": "2026-12-27",
+      "severity": "normal",
+      "summary": "ChartFox charts open again, your aircraft sits in the right place on approach charts, and the follow button is now in the tracking panel.",
+      "changelog": {
+        "features": [],
+        "improvements": [
+          "ChartFox charts load straight from their publisher, with the Stratos server as a backup.",
+          "If Stratos cannot match an approach chart with confidence, it shows no aircraft instead of one in the wrong place."
+        ],
+        "fixes": [
+          "Many ChartFox charts, such as ILS Y RWY 31 at Málaga, no longer stop with a 503 error.",
+          "Your aircraft is placed using the chart's map and scale, not the side view at the bottom of the page.",
+          "On iPhone and iPad, the screen stays on in the EFB, and the menu fits between the iPad's bars."
+        ],
+        "performance": [],
+        "ui": [
+          "Follow your aircraft with an icon at the top right of the tracking panel. It replaces the checkbox and the button in the charts panel.",
+          "The callsign is at the top left of the tracking panel."
+        ],
+        "compatibility": [
+          "On Mac and Linux, install this version once from the website so that every publisher's charts can load directly."
+        ],
+        "other": []
+      },
+      "downloads": {
+        "windows": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-Setup.exe",
+          "sha256": "e9d4f83ef4256908134a49a0c050ef9ca1b6a17a05926ec30dc5487223188e45",
+          "size": 129851649
+        },
+        "mac-arm64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-mac-arm64.dmg",
+          "sha256": "e05aa2ac0843eddd9d283bedaa7f26da544981d4be998e8bfd118a30fd310f6e",
+          "size": 148192727
+        },
+        "mac-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-mac-x64.dmg",
+          "sha256": "91837cdc832563ecb2f9bc09d243406eea07f40782d7cda8b5941c1e8d0201f7",
+          "size": 153658789
+        },
+        "linux-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-linux-x64.AppImage",
+          "sha256": "30e9a9bc04149a54f3942d7ab346af1cfd06b726a65568ee7b34d49e6449bf1d",
+          "size": 171282577
+        }
+      }
+    },
     {
       "version": "2.4.34",
       "releasedAt": "2026-12-25",
@@ -1398,55 +1445,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.6/Stratos-2.4.6-linux-x64.AppImage",
           "sha256": "6775b2c0027c38098a97846bfdb46a24f7ae628ca147135e1df64ff76a6aea88",
           "size": 160324465
-        }
-      }
-    },
-    {
-      "version": "2.4.5",
-      "releasedAt": "2026-11-17",
-      "severity": "normal",
-      "summary": "A phone layout built for the cockpit: map tools in one rail, your departure and arrival charts one tap away, and a cleaner map.",
-      "changelog": {
-        "features": [
-          "Phone Flight Deck: a tray above the tab bar pins your departure and arrival airports with their charts, plus a Sync with flight switch."
-        ],
-        "improvements": [
-          "Phone Flight Deck: the map tools sit in one rail on the left, with search opening beside it on demand.",
-          "Phone tab bar: Map, Plan, Flights, Charts and More, so every label has room; More holds the EFB apps, Airports, Weather and Profile.",
-          "Phone map labels no longer pile up: a label without room is left out, and navaids appear one zoom step later.",
-          "The EFB flight planner on a phone shows airports and your route when zoomed out, adding navaids and fixes as you zoom in."
-        ],
-        "fixes": [
-          "Phone: the Flight Deck search no longer runs under the map buttons.",
-          "Phone: the EFB home dock no longer covers the last row of apps."
-        ],
-        "performance": [],
-        "ui": [
-          "Phone: the floating Plan button and the empty flight plan and procedures cards are gone from the map; the Plan tab opens the planner."
-        ],
-        "compatibility": [],
-        "other": []
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.5/Stratos-Setup.exe",
-          "sha256": "0a54ff684d6f9006b9b9f5341006dc2d140e4cb8726c6ba88b9047c3b74da1d0",
-          "size": 119513323
-        },
-        "mac-arm64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.5/Stratos-2.4.5-mac-arm64.dmg",
-          "sha256": "c9c787477e36f49a608e5a5ff03d20a8fac5f61b7f441478f8d1fa0393fc465c",
-          "size": 137622587
-        },
-        "mac-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.5/Stratos-2.4.5-mac-x64.dmg",
-          "sha256": "bda6ec7810959b68e1ff7a37097e8b4706aa8b68fac08626cbc5d2eecfb6a6e6",
-          "size": 143046340
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.5/Stratos-2.4.5-linux-x64.AppImage",
-          "sha256": "426d66ce2fe24ba60203aea9f7e2e3ee77ca358b89909625946124e981968b34",
-          "size": 160345052
         }
       }
     }
