@@ -25,7 +25,7 @@ import { defaultBridgeBase, isHostedPage, siteApi } from '../bridge.js';
 import { ChartViewer } from '../pilot/charts.js';
 import { plateReferences } from '../lib/plate.js';
 import { placeOnChart } from '../lib/chartfit.js';
-import { canSignInHere, CHARTFOX_SIGN_IN_ORIGIN, chartfoxConnected, chartfoxToken, connectChartfox, connectChartfoxInApp, disconnectChartfox } from '../lib/chartfox.js';
+import { canSignInHere, CHARTFOX_SIGN_IN_ORIGIN, chartfoxConnected, chartfoxFile, connectChartfox, connectChartfoxInApp, disconnectChartfox } from '../lib/chartfox.js';
 import { cachedGet, chartRecord, groupedSections, metaText, shortChartName } from './chartfoxcharts.js';
 import {
   FREENAV_HOME, FREENAV_NOTICE, freenavForIcao, isFreenavIcao, loadFreenavIndex,
@@ -140,7 +140,6 @@ function documentUrls(chart) {
   // document URL from a name the provider did not publish.
   let query;
   // ChartFox needs the user's token, which only the site's proxy forwards.
-  if (chart.source === 'chartfox') return [siteApi(`/api/chart?source=chartfox&id=${encodeURIComponent(chart.pdf)}`)];
   if (chart.source === 'austrocontrol-eaip') {
     query = `source=austrocontrol&icao=${encodeURIComponent(chart.icao || '')}&cycle=${encodeURIComponent(chart.cycle || '')}&pdf=${encodeURIComponent(chart.pdf)}`;
   } else if (chart.source === 'sia-france') {
@@ -547,14 +546,13 @@ export async function mount(root, ctx) {
 
   /** The PDF of one chart from its source, or an error saying why not. */
   async function downloadChart(chart) {
+    if (chart.source === 'chartfox') return chartPdfBytes(await chartfoxFile(chart.pdf));
     let lastError = 'The document source did not answer.';
-    const token = chart.source === 'chartfox' ? await chartfoxToken() : null;
-    if (chart.source === 'chartfox' && !token) throw new Error('Sign in to ChartFox to open its charts.');
     for (const candidate of documentUrls(chart)) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
-        const response = await fetch(candidate, { cache: 'no-store', signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+        const response = await fetch(candidate, { cache: 'no-store', signal: controller.signal });
         clearTimeout(timer);
         if (!response.ok) {
           // The proxy says why (an upstream status, a timeout, a refused name): show that.

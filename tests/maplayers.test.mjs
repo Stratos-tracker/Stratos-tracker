@@ -89,6 +89,31 @@ test('on a chart not drawn to scale, the aircraft stays on the printed leg and f
   assert.ok(!off || !off.leg, 'far off the route it does not pretend to be on a leg');
 });
 
+test('on an approach chart the aircraft is placed by the map, not by the side view that repeats its fixes', async () => {
+  const { placeOnChart, sheetOverlay } = await import('../app/js/lib/chartfit.js');
+  // A 1:500 000 sheet, north up: the plan view is drawn to scale around (200, 250).
+  const perDeg = 6371000 * Math.PI / 180 / (500000 * 0.0254 / 72), kx = Math.cos(36 * Math.PI / 180);
+  const spot = (lat, lon) => [200 + (lon + 4) * perDeg * kx, 250 - (lat - 36) * perDeg];
+  const refs = new Map([['AAAAA', { lat: 36, lon: -4 }], ['BBBBB', { lat: 36.1, lon: -4.15 }], ['CCCCC', { lat: 36.25, lon: -4.1 }]]);
+  const plan = [...refs].map(([text, r]) => ({ text, r, at: spot(r.lat, r.lon) }));
+  const labels = [
+    { text: '1:500 000', x: 60, y: 540 },
+    ...plan.map((p, i) => ({ text: p.text, x: 100 + i * 80, y: 700 })), // the side view, printed first
+    ...plan.map(p => ({ text: p.text, x: p.at[0] + 25, y: p.at[1] - 8 })),
+  ];
+  const symbols = [...plan.map(p => ({ x: p.at[0], y: p.at[1] })), ...plan.map((p, i) => ({ x: 100 + i * 80, y: 712 })), { x: 215, y: 262 }];
+  for (const [lat, lon] of [[36, -4], [36.1, -4.15], [36.15, -4.05]]) {
+    const at = placeOnChart(labels, refs, lat, lon, { symbols }), want = spot(lat, lon);
+    assert.ok(Math.hypot(at.x - want[0], at.y - want[1]) < 1, `${lat} ${lon} is on the map view`);
+    assert.ok(Math.abs(at.rot) < .01);
+  }
+  assert.equal(placeOnChart(labels, refs, 38, -4, { symbols }), null, 'off the sheet, it is not shown');
+  const project = (lat, lon) => [lon, -Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI];
+  const layer = sheetOverlay(labels.map(l => ({ ...l, x: l.x * 2, y: l.y * 2 })), symbols, refs, project, 2);
+  const [px, py] = spot(36.25, -4.1).map(v => v * 2), [wx, wy] = project(36.25, -4.1);
+  assert.ok(Math.hypot(layer.a * px - layer.b * py + layer.tx - wx, layer.b * px + layer.a * py + layer.ty - wy) < .003, 'the same map lines up as a layer');
+});
+
 test('the scale bar is as long as the distance it names, whatever the map', () => {
   const page = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
   const source = page.match(/^function mapScale\(\)\{.*$/m)[0];
@@ -109,7 +134,7 @@ test('aircraft from the bridge obey the traffic sources, and full screen is allo
   const read = file => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
   const page = read('app/index.html');
   assert.match(page, /if\(trAdsb\(\)&&live\.d\.trt!==live\.trt\)\{live\.trt=live\.d\.trt;wtMerge\(/, 'OpenSky switched off, no OpenSky aircraft');
-  assert.match(page, /id=\\?"lvFol\\?"/, 'following the aircraft is a choice in Live tracking');
+  assert.match(page, /<button class="tel-fol" id="tFol" type="button" aria-pressed="false" aria-label="Follow the aircraft"/, 'following the aircraft is an icon in the tracking panel');
   assert.match(read('electron-main.cjs'), /const allowed = new Set\(\[[^\]]*'fullscreen'/);
   assert.match(read('app/js/efb/navigator.js'), /allow="fullscreen \*"/, 'a page opened from disk has no origin to match');
 });

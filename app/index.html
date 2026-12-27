@@ -512,9 +512,10 @@ td,th{border-bottom:1px solid color-mix(in srgb,var(--ui2) 70%,transparent);padd
 
 <div id="cv"><div class="cvh"><button id="cvx" aria-label="Back">&#8592;</button><div class="cvt"><b id="cvi"></b><span id="cvn"></span><span id="cvm"></span></div><button id="cvf">Fit</button></div><div class="seg" id="cvs"></div></div><div id="ci"></div>
 <div id="chart"></div>
-<div id="mc" hidden role="dialog" aria-label="Charts on the map"><header>Charts on map<button type="button" id="mcX" aria-label="Close the charts panel">&#10005;</button></header><input id="mcQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search: OMDB, OMDB STAR, EHAM ILS 18R" aria-label="Search charts"><div id="mcList"></div><div id="mcNow" hidden><div class="mc-ctl"><button type="button" id="mcAll" aria-pressed="true">Hide charts</button><button type="button" id="mcFol" aria-pressed="false" title="Keep the aircraft in the middle of the map">Follow aircraft</button><button type="button" id="mcFull" title="Full-screen map">Full screen</button></div><div id="mcLayers"></div><b id="mcName"></b><span id="mcMsg"></span></div></div>
+<div id="mc" hidden role="dialog" aria-label="Charts on the map"><header>Charts on map<button type="button" id="mcX" aria-label="Close the charts panel">&#10005;</button></header><input id="mcQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search: OMDB, OMDB STAR, EHAM ILS 18R" aria-label="Search charts"><div id="mcList"></div><div id="mcNow" hidden><div class="mc-ctl"><button type="button" id="mcAll" aria-pressed="true">Hide charts</button><button type="button" id="mcFull" title="Full-screen map">Full screen</button></div><div id="mcLayers"></div><b id="mcName"></b><span id="mcMsg"></span></div></div>
 <div id="sheet" class="box"></div>
 <div id="tel" class="box" aria-label="Live flight telemetry">
+<div class="tel-head"><b id="tCS">—</b><button class="tel-fol" id="tFol" type="button" aria-pressed="false" aria-label="Follow the aircraft" title="Follow the aircraft"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/><path transform="translate(4.2 4.2) scale(.65)" d="M21 15.8v-1.9l-7.6-4.7V4a1.4 1.4 0 0 0-2.8 0v5.2L3 13.9v1.9l7.6-2.4v5l-2 1.5v1.4l3.4-1 3.4 1v-1.4l-2-1.5v-5L21 15.8Z"/></svg></button></div>
 <div class="tel-trip" id="tTRIP" hidden><b id="tDEP">—</b><span class="tel-track" id="tBar" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path transform="rotate(90 12 12)" d="M21 15.8v-1.9l-7.6-4.7V4a1.4 1.4 0 0 0-2.8 0v5.2L3 13.9v1.9l7.6-2.4v5l-2 1.5v1.4l3.4-1 3.4 1v-1.4l-2-1.5v-5L21 15.8Z"/></svg></span><b id="tARR">—</b></div>
 <div class="tel-state" id="tST" data-k="offline" role="status"><b id="tSTl">Not connected</b><span id="tSTd"></span></div>
 <dl class="tel-main">
@@ -528,7 +529,6 @@ td,th{border-bottom:1px solid color-mix(in srgb,var(--ui2) 70%,transparent);padd
 <div class="tel-next" id="tNX" hidden><span>Next <b id="tNV">—</b></span><span><b id="tDN">—</b> NM in <b id="tET">—</b></span></div>
 <div class="tel-apts" id="tAP" hidden></div>
 <dl class="tel-extra" id="telExtra">
-<div class="tel-cell"><dt>Callsign</dt><dd><b id="tCS">—</b></dd></div>
 <div class="tel-cell"><dt>Aircraft</dt><dd><b id="tTY">—</b></dd></div>
 <div class="tel-cell"><dt>Phase</dt><dd><b id="tPH">—</b></dd></div>
 <div class="tel-cell"><dt>Arrival</dt><dd><b id="tEA">—</b></dd></div>
@@ -1840,7 +1840,8 @@ cv.addEventListener('touchend',e=>{if(e.touches.length<2){pinch=null;drag=null}}
 cv.onwheel=e=>{e.preventDefault();V.in=null;setFol(false);if(V.mode==='globe'){globeZoomAbout(e.clientX,e.clientY,2**(-e.deltaY*0.0025));return}const base=V.tz==null?V.z:V.tz,targetZ=Math.max(2.5,Math.min(17.5,base-e.deltaY*0.0025)),c=wpx(V.lon,V.lat,V.z),geo=wun(c[0]+e.clientX-W/2,c[1]+e.clientY-H/2,V.z);V.anchor={sx:e.clientX,sy:e.clientY,geo};V.tz=targetZ};
 $('#bZi').onclick=()=>{V.in=null;setFol(false);if(window.STRATOS_3D&&!document.getElementById('globe3d').hidden){window.STRATOS_3D.zoomBy(1.4);return}if(V.mode==='globe'){globeZoomAbout(W/2,H/2,1.4);return}V.anchor={sx:W/2,sy:H/2,geo:[V.lon,V.lat]};V.tz=Math.min(17.5,(V.tz==null?V.z:V.tz)+.7)};
 $('#bZo').onclick=()=>{V.in=null;setFol(false);if(window.STRATOS_3D&&!document.getElementById('globe3d').hidden){window.STRATOS_3D.zoomBy(1/1.4);return}if(V.mode==='globe'){globeZoomAbout(W/2,H/2,1/1.4);return}V.anchor={sx:W/2,sy:H/2,geo:[V.lon,V.lat]};V.tz=Math.max(2.5,(V.tz==null?V.z:V.tz)-.7)};
-function folUi(){const b=$('#lvFol');if(b)b.checked=V.fol}
+function folUi(){$('#tFol').setAttribute('aria-pressed',V.fol?'true':'false')}
+$('#tFol').onclick=()=>{setFol(!V.fol);render()};
 function setFol(v){V.fol=!!v;folUi();const gd=document.getElementById('globe3d');if(gd&&!gd.hidden&&window.STRATOS_3D)window.STRATOS_3D.setFollow(V.fol);if(V.fol){const q=sel&&sel.k=='trf'?sel:own;if(Number.isFinite(q.lon)&&Number.isFinite(q.lat)){V.lon=wrapLon(q.lon);V.lat=q.lat}}}
 /* The Flight Deck's 3D view is the same recorded track and the same Track3DView
    module as the Navigator. A left drag orbits, a right drag pitches; the map
@@ -3523,7 +3524,7 @@ function tkts(v){const n=tnum(v);return n==null?'—':Math.round(n).toLocaleStri
 function tfpm(v){const n=tnum(v);if(n==null)return '—';const r=Math.round(n/10)*10;return (r>0?'+':'')+r.toLocaleString('en-US')}
 function drawBank(v){const b=tnum(v);tset('tBK',b==null?'—':Math.round(Math.abs(b))+'°'+(b>2?' right':b<-2?' left':''))}
 function efbClock(){const d=new Date();const t=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');tset('ebUtc',t+'Z');tset('tUTC',t+':'+String(d.getUTCSeconds()).padStart(2,'0'))}
-function efbBar(ok){const o=trackedTraffic(),useOwn=!!ok&&!o,d=useOwn?(live.d||{}):{};efbClock();const call=o?(o.id||o.callsign||'—'):(useOwn?(d.callsign||d.registration||'—'):'—');const kind=o?(o.type||o.aircraft||'—'):(useOwn?(d.aircraftType||d.aircraft||'—'):'—');tset('tCS',String(call).toUpperCase());tset('tTY',String(kind).toUpperCase());tset('ebCall',o?o.id:(useOwn?(d.callsign||d.registration||'—'):'STRATOS'));tset('ebType',o?(o.type||'—'):(useOwn?(d.aircraftType||d.aircraft||'—'):'No simulator'));tset('ebPhase',o?'—':(useOwn?String(d.flightPhase||d.phase||'—').replace(/_/g,' ').toUpperCase():'OFFLINE'));tset('ebWx',useOwn&&d.windDir!=null&&d.windSpd!=null?tdeg(d.windDir)+' / '+Math.round(Number(d.windSpd))+' KT':'');const link=document.getElementById('ebLink');if(link){const on=!!liveOk()||!!o;link.classList.toggle('on',on);tset('ebLink',on?'LIVE':'NO LINK')}tset('tSRC',o?(o.source==='vatsim'?'VATSIM':o.source==='adsb'?'ADS-B':'TRAFFIC'):(useOwn?(d.src||'simulator'):'—'))}
+function efbBar(ok){const o=trackedTraffic(),useOwn=!!ok&&!o,d=useOwn?(live.d||{}):{};efbClock();const call=o?(o.id||o.callsign||'—'):(useOwn?(d.callsign||d.registration||'No callsign'):'—');const kind=o?(o.type||o.aircraft||'—'):(useOwn?(d.aircraftType||d.aircraft||'—'):'—');tset('tCS',String(call).toUpperCase());tset('tTY',String(kind).toUpperCase());tset('ebCall',o?o.id:(useOwn?(d.callsign||d.registration||'—'):'STRATOS'));tset('ebType',o?(o.type||'—'):(useOwn?(d.aircraftType||d.aircraft||'—'):'No simulator'));tset('ebPhase',o?'—':(useOwn?String(d.flightPhase||d.phase||'—').replace(/_/g,' ').toUpperCase():'OFFLINE'));tset('ebWx',useOwn&&d.windDir!=null&&d.windSpd!=null?tdeg(d.windDir)+' / '+Math.round(Number(d.windSpd))+' KT':'');const link=document.getElementById('ebLink');if(link){const on=!!liveOk()||!!o;link.classList.toggle('on',on);tset('ebLink',on?'LIVE':'NO LINK')}tset('tSRC',o?(o.source==='vatsim'?'VATSIM':o.source==='adsb'?'ADS-B':'TRAFFIC'):(useOwn?(d.src||'simulator'):'—'))}
 /* A selected VATSIM pilot is a real traffic source, not a simulator snapshot.
    The strip is only filled with fields the feed actually carries; IAS, TAS,
    vertical speed and wind stay em dashes. The filed route supplies the next
@@ -3717,7 +3718,7 @@ setInterval(()=>{
 },5000);
 addEventListener('online',()=>{if(live.on&&live.base)openStream(live.base)});
 function disc(){if(live.es)live.es.close();live.on=false;live.base='';live.d=null;live.seen=0;$('#bLive').classList.remove('on');if(panel=='live')render()}
-function liveHtml(){const web=location.protocol=='http:'||location.protocol=='file:',ok=liveOk(),lb=location.protocol=='http:'?location.origin:'http://127.0.0.1:8765';return `<h3>Live tracking</h3><div class="m"><b>Traffic:</b> ${wtTxt()}${WT.src?' via '+WT.src:''}.</div><div class="m" style="margin-top:8px"><b>Simulator link (optional)</b></div><div class="m">${ok?'● Receiving live data from the simulator':live.on?'Waiting for your simulator…':'Not connected'}</div>`+(ok?'<label class="lay-check"><input type="checkbox" id="lvFol"'+(V.fol?' checked':'')+' onchange="setFol(this.checked);render()"><span>Follow my aircraft</span></label>':'')+'<div class="m">To see your own aircraft, open the Stratos app on the PC you fly on and start a flight. There is nothing to set up in the simulator.</div>'+(ok?'':'<div class="row"><button onclick="startDemoFlight()">Watch a demo flight</button></div>')+(web?'<div class="row"><button onclick="connect(\''+lb+'\')">Reconnect</button><button onclick="disc()">Disconnect</button></div>':'')}
+function liveHtml(){const web=location.protocol=='http:'||location.protocol=='file:',ok=liveOk(),lb=location.protocol=='http:'?location.origin:'http://127.0.0.1:8765';return `<h3>Live tracking</h3><div class="m"><b>Traffic:</b> ${wtTxt()}${WT.src?' via '+WT.src:''}.</div><div class="m" style="margin-top:8px"><b>Simulator link (optional)</b></div><div class="m">${ok?'● Receiving live data from the simulator':live.on?'Waiting for your simulator…':'Not connected'}</div>`+'<div class="m">To see your own aircraft, open the Stratos app on the PC you fly on and start a flight. There is nothing to set up in the simulator.</div>'+(ok?'':'<div class="row"><button onclick="startDemoFlight()">Watch a demo flight</button></div>')+(web?'<div class="row"><button onclick="connect(\''+lb+'\')">Reconnect</button><button onclick="disc()">Disconnect</button></div>':'')}
 $('#bLive').onclick=()=>{panel=panel=='live'?null:'live';render()};
 window.addSel=()=>{if(sel)addWp(sel)};window.rm=i=>{route.splice(i,1);save();trav=0;render()};window.defRoute=defRoute;
 const dms=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;return(v<0?n:p)+d+'° '+m+"' "+s.toFixed(2)+'"'};
@@ -4744,7 +4745,11 @@ function mcAddLayer(layer){
 }
 async function mcPlace(item,page){
   const refs=await mcPlate.plateReferences(item.icao);
-  const fit=mcFitLib.fitChart(page.labels,refs,(lat,lon)=>wpx(lon,lat,0),{metresPerUnit:lat=>40075016*Math.cos(lat*R)/SZ});
+  const project=(lat,lon)=>wpx(lon,lat,0);
+  // The chart's own map, when it is drawn to scale; otherwise the names alone, if they agree.
+  const sheet=mcFitLib.sheetOverlay(page.labels,page.symbols,refs,project,page.pixelScale);
+  if(sheet)return sheet;
+  const fit=mcFitLib.fitChart(page.labels,refs,project,{metresPerUnit:lat=>40075016*Math.cos(lat*R)/SZ});
   // Fixes that agree only to within kilometres mean a chart not drawn to scale (most STARs): keep it off the map.
   return fit&&fit.medianM<=MC_MAX_ERROR_M?fit:null;
 }
@@ -4756,9 +4761,9 @@ async function mcFit(item){
   if(!hit){
       let page;
       if(item.cf){
-        const cf=await import('./js/lib/chartfox.js'),tk=await cf.chartfoxToken();
-        if(!tk)throw new Error('Connect ChartFox in Charts to place its charts.');
-        page=await mcPlate.renderChart('/api/chart?source=chartfox&id='+encodeURIComponent(item.cf.id),{maxWidth:2400,headers:{Authorization:'Bearer '+tk}});
+        const cf=await import('./js/lib/chartfox.js');
+        if(!await cf.chartfoxToken())throw new Error('Connect ChartFox in Charts to place its charts.');
+        page=await mcPlate.renderChart(await cf.chartfoxFile(item.cf.id),{maxWidth:2400});
       }else{
         const entry=await mcPlate.plateChart(item.icao);
         page=await mcPlate.renderChart(mcPlate.chartDocumentUrl(item.icao,{chart:item.chart},entry.cycle),{maxWidth:2400});
@@ -4845,8 +4850,8 @@ async function cfxRefresh(){
         const item=mcCfItem(icao,chart,linked.cfc),ck='cf:'+chart.id;
         let hit=MC.cache.get(ck);
         if(!hit){
-          const tk=await linked.cf.chartfoxToken();if(!tk||token!==CFX.token)return;
-          const page=await mcPlate.renderChart('/api/chart?source=chartfox&id='+encodeURIComponent(chart.id),{maxWidth:2400,headers:{Authorization:'Bearer '+tk}});
+          const file=await linked.cf.chartfoxFile(chart.id);if(token!==CFX.token)return;
+          const page=await mcPlate.renderChart(file,{maxWidth:2400});
           hit={canvas:page.canvas,fit:await mcPlace(item,page)};MC.cache.set(ck,hit);
         }
         if(token!==CFX.token)return;
@@ -4889,7 +4894,6 @@ function mcClose(){$('#mc').hidden=true;$('#bMc').setAttribute('aria-expanded','
   $('#mcLayers').addEventListener('click',e=>{const b=e.target.closest('[data-layer-off]');if(!b)return;const l=MC.layers[Number(b.dataset.layerOff)];
     MC.layers.splice(Number(b.dataset.layerOff),1);MC.current='';mcRender();mcLayersRender();draw()});
   $('#mcAll').onclick=()=>{MC.on=!MC.on;mcLayersRender();draw()};
-  $('#mcFol').onclick=()=>{setFol(!V.fol);$('#mcFol').setAttribute('aria-pressed',V.fol?'true':'false')};
   $('#mcFull').onclick=fullScreen;
   document.addEventListener('click',e=>{const b=e.target.closest('[data-mapchart]');if(b)mcOpen(b.dataset.mapchart)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mc').hidden)mcClose()});

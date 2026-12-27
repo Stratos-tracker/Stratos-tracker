@@ -12,6 +12,9 @@
  * move to a server-side session if Stratos ever gains user accounts with one.
  */
 
+import { siteApi } from '../bridge.js';
+import { isPdfBytes } from './charts.js';
+
 export const CHARTFOX_CLIENT_ID = '01a1fe7e-cdcb-7300-b68d-baf156a6ad44';
 export const CHARTFOX_API = 'https://api.chartfox.org';
 export const CHARTFOX_AUTHORIZE = `${CHARTFOX_API}/oauth/authorize`;
@@ -237,4 +240,46 @@ export async function chartfoxGet(path, fetchImpl = fetch) {
     return response.json();
   }
   throw Object.assign(new Error('ChartFox no longer accepts this sign-in. Connect again.'), { code: 'signed-out' });
+}
+
+/* A PDF or a picture (PNG, JPEG, GIF) by its first bytes: an address can answer with a web page instead. */
+function isDocument(buffer) {
+  const [a, b, c] = new Uint8Array(buffer, 0, Math.min(3, buffer.byteLength));
+  return isPdfBytes(buffer) || (a === 0x89 && b === 0x50) || (a === 0xff && b === 0xd8) || (a === 0x47 && b === 0x49 && c === 0x46);
+}
+
+/** One ChartFox chart's file (PDF or picture) as an ArrayBuffer. It is read straight
+ *  from where ChartFox says it is, over the user's own connection; many aviation
+ *  authorities are slow or closed to a cloud server. The Stratos server is asked only
+ *  when that is refused, for a publisher that does not allow web pages to read it. */
+export async function chartfoxFile(id, fetchImpl = fetch) {
+  const chart = await chartfoxGet(`/v2/charts/${encodeURIComponent(id)}`, fetchImpl);
+  if (!chart) throw new Error('ChartFox no longer has this chart.');
+  if (chart.requires_preauth) throw new Error('ChartFox shows this chart on chartfox.org only.');
+  const signIn = { Authorization: `Bearer ${await chartfoxToken(fetchImpl)}` };
+  const direct = [...new Set([chart.url, chart.source_url])].filter(url => typeof url === 'string' && /^https:\/\//.test(url));
+  let reason = '';
+  for (const url of [...direct, siteApi(`/api/chart?source=chartfox&id=${encodeURIComponent(id)}`)]) {
+    const proxy = !direct.includes(url);
+    // The sign-in goes to ChartFox's own hosts and the Stratos server, never to a publisher.
+    const headers = proxy || /(^|\.)chartfox\.org$/i.test(new URL(url).hostname) ? signIn : undefined;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const response = await fetchImpl(url, { cache: 'no-store', signal: controller.signal, headers });
+      if (response.ok) {
+        const buffer = await response.arrayBuffer();
+        if (isDocument(buffer)) return buffer;
+        reason = 'The document source did not return a chart.';
+      } else {
+        const said = proxy ? await response.json().then(body => body && body.message).catch(() => '') : '';
+        reason = said || `The document source answered ${response.status}.`;
+      }
+    } catch (error) {
+      reason = error.name === 'AbortError' ? 'The document source took too long to answer.' : reason || error.message;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new Error(reason);
 }

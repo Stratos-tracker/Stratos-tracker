@@ -1135,7 +1135,7 @@ test('a selected aircraft can be followed and shows its filed airport pair', asy
 test('the live tracking strip names the callsign and aircraft type', async () => {
   const fs = await import('node:fs');
   const page = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
-  assert.match(page, /<dt>Callsign<\/dt><dd><b id="tCS">—<\/b>/, 'the panel has a callsign readout');
+  assert.match(page, /<div class="tel-head"><b id="tCS">—<\/b>/, 'the panel opens with the callsign');
   assert.match(page, /<dt>Aircraft<\/dt><dd><b id="tTY">—<\/b>/, 'the panel has an aircraft type readout');
   assert.match(page, /const call=o\?\(o\.id\|\|o\.callsign\|\|'—'\)/, 'a selected target supplies its callsign');
   assert.match(page, /const kind=o\?\(o\.type\|\|o\.aircraft\|\|'—'\)/, 'a selected target supplies its type');

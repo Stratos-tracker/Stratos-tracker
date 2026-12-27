@@ -48,6 +48,14 @@
 #tel span, #tel small { font-size: inherit; color: inherit; }
 #tel [hidden] { display: none !important; }
 #tel b { display: inline; font-size: inherit; font-weight: 640; }
+/* Whose flight this is, and the one control that keeps the map on it. */
+.tel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin: -7px -9px 9px 0; }
+#tel .tel-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; letter-spacing: .01em; }
+.tel-fol { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--mut); cursor: pointer; transition: background-color .16s ease, color .16s ease; }
+.tel-fol:hover { background: var(--hover); color: var(--ink); }
+.tel-fol[aria-pressed="true"] { background: var(--open); color: var(--on-open); }
+.tel-fol svg { width: 24px; height: 24px; fill: currentColor; }
+.tel-fol .ln { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .tel-trip { display: flex; align-items: center; gap: 14px; margin-bottom: 11px; }
 #tel .tel-trip b { font-size: 27px; line-height: 1; letter-spacing: -.02em; }
 .tel-track { position: relative; flex: 1; height: 20px; --pg: 10%; }
@@ -230,7 +238,7 @@
   .own-live.sheet-open #tel :is(.tel-next, .tel-apts, .tel-extra, .tel-dash, .tel-more) { display: none; }
   .own-live.sheet-open #sheet { top: calc(var(--tel-h, 50%) + 26px); max-height: calc(100% - var(--tel-h, 50%) - 40px); }
 }
-@media (prefers-reduced-motion: reduce) { #qbox #sb, #qbox #q, #qGo, .tel-more svg { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #qbox #sb, #qbox #q, #qGo, .tel-more svg, .tel-fol { transition: none !important; } }
 
 /* ── Phone ──────────────────────────────────────────────────────────────── */
 /* Planning lives in the menu here, so the map carries no plan or procedure panels. */

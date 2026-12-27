@@ -138,3 +138,40 @@ test('a chart published as a picture is served, and becomes a one-page PDF', asy
   assert.equal(text.slice(xref, xref + 4), 'xref');
   [...text.matchAll(/^(\d{10}) 00000 n /gm)].forEach((m, i) => assert.ok(text.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`), `object ${i + 1}`));
 });
+
+test('a ChartFox chart is read straight from its publisher, and through the server only when that is refused', async () => {
+  const kept = new Map([['stratos.chartfox.token', JSON.stringify({ access: 'abc', refresh: 'r', expiresAt: Date.now() + 3600e3 })]]);
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) } });
+  try {
+    const { chartfoxFile } = await import('../app/js/lib/chartfox.js');
+    const pdf = new TextEncoder().encode('%PDF-1.7').buffer, web = new TextEncoder().encode('<html>').buffer;
+    const file = body => ({ ok: true, status: 200, arrayBuffer: async () => body });
+    const record = { url: 'https://aip.enaire.es/a.pdf', source_url: 'https://files.chartfox.org/a.pdf' };
+    const run = async (answers, chart = record) => {
+      const asked = [];
+      const fake = async (url, init) => {
+        const host = new URL(url, 'https://site.test').hostname;
+        if (host === 'api.chartfox.org') return { ok: true, status: 200, json: async () => chart };
+        const at = String(url).includes('/api/chart?') ? 'server' : host;
+        asked.push([at, Boolean(init.headers && init.headers.Authorization)]);
+        if (!answers[at]) throw new TypeError('Failed to fetch');
+        return answers[at];
+      };
+      return { asked, result: await chartfoxFile('id-1', fake).catch(error => error) };
+    };
+    const direct = await run({ 'aip.enaire.es': file(pdf) });
+    assert.equal(direct.result, pdf);
+    assert.deepEqual(direct.asked, [['aip.enaire.es', false]], 'the publisher is asked first and never sees the sign-in');
+    const fallback = await run({ 'files.chartfox.org': file(web), server: file(pdf) });
+    assert.equal(fallback.result, pdf);
+    assert.deepEqual(fallback.asked, [['aip.enaire.es', false], ['files.chartfox.org', true], ['server', true]], 'a web page is not a chart: the next address is tried');
+    const none = await run({ server: { ok: false, status: 503, json: async () => ({ message: 'aip.enaire.es answered 403' }) } });
+    assert.equal(none.result.message, 'aip.enaire.es answered 403', 'the reason reaches the pilot');
+    const closed = await run({}, { ...record, requires_preauth: true });
+    assert.match(closed.result.message, /chartfox\.org only/);
+    assert.deepEqual(closed.asked, []);
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete globalThis.localStorage;
+  }
+});

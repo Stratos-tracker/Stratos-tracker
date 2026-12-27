@@ -1089,7 +1089,12 @@ if (!gotLock) {
       let hostname = '';
       try { hostname = new URL(details.url).hostname; } catch (_) {}
       const headers = { ...(details.responseHeaders || {}) };
-      if (corsHosts.has(hostname)) {
+      const type = String((Object.entries(headers).find(([name]) => name.toLowerCase() === 'content-type') || [])[1] || '');
+      // A chart is read from whichever authority publishes it, so any document or picture may be read.
+      const document = /^(application\/pdf|image\/(png|jpeg|gif))\b/i.test(type);
+      if (corsHosts.has(hostname) || document) {
+        // Two of this header count as none, so a publisher's own goes first.
+        for (const name of Object.keys(headers)) if (name.toLowerCase() === 'access-control-allow-origin') delete headers[name];
         headers['Access-Control-Allow-Origin'] = ['*'];
         headers['Access-Control-Allow-Headers'] = ['Content-Type, X-Stratos-Token'];
         headers['Access-Control-Allow-Methods'] = ['GET, POST, OPTIONS'];

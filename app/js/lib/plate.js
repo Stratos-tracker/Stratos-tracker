@@ -7,6 +7,7 @@
 // the map from the names it prints (lib/chartfit.js).
 
 import { siteApi } from '../bridge.js';
+import { pageSymbols } from './chartfit.js';
 import { chartPdfBytes } from './charts.js';
 import { endpointsFor } from './procdeck.js';
 
@@ -105,13 +106,17 @@ export function chartQuery(icao, entry, cycle) {
   return `cycle=${encodeURIComponent(chart.cycle || cycle || '')}&file=${encodeURIComponent(chart.pdf || '')}`;
 }
 
-/** Render page one of a document to a canvas at a resolution the map can zoom. */
-export async function renderChart(url, { maxWidth = 2000, page: pageNumber = 1, labels: wantLabels = true, scale: wantScale = 0, headers } = {}) {
+/** Render page one of a document (its address, or its bytes) to a canvas at a resolution the map can zoom. */
+export async function renderChart(source, { maxWidth = 2000, page: pageNumber = 1, labels: wantLabels = true, scale: wantScale = 0 } = {}) {
   const pdfjs = await loadPdfjs();
-  const response = await fetch(url.startsWith('/') ? siteApi(url) : url, { headers });
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || `The chart source answered ${response.status}.`);
+  let bytes = source;
+  if (typeof source === 'string') {
+    const response = await fetch(source.startsWith('/') ? siteApi(source) : source);
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || `The chart source answered ${response.status}.`);
+    bytes = await response.arrayBuffer();
+  }
   const doc = await pdfjs.getDocument({
-    data: await chartPdfBytes(await response.arrayBuffer()),
+    data: await chartPdfBytes(bytes),
     standardFontDataUrl: new URL('../../vendor/pdfjs/standard_fonts/', import.meta.url).href,
   }).promise;
   const page = await doc.getPage(Math.max(1, Math.min(pageNumber, doc.numPages)));
@@ -164,6 +169,7 @@ export async function renderChart(url, { maxWidth = 2000, page: pageNumber = 1, 
 
   return {
     canvas,
+    symbols: wantLabels ? await pageSymbols(page, pdfjs.OPS).catch(() => []) : [], // in page points
     width: canvas.width,
     height: canvas.height,
     pages: doc.numPages,

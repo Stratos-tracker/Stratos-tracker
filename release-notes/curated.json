@@ -1,4 +1,28 @@
 {
+  "2.4.35": {
+    "summary": "ChartFox charts open again, your aircraft sits in the right place on approach charts, and the follow button is now in the tracking panel.",
+    "changelog": {
+      "features": [],
+      "improvements": [
+        "ChartFox charts load straight from their publisher, with the Stratos server as a backup.",
+        "If Stratos cannot match an approach chart with confidence, it shows no aircraft instead of one in the wrong place."
+      ],
+      "fixes": [
+        "Many ChartFox charts, such as ILS Y RWY 31 at Málaga, no longer stop with a 503 error.",
+        "Your aircraft is placed using the chart's map and scale, not the side view at the bottom of the page.",
+        "On iPhone and iPad, the screen stays on in the EFB, and the menu fits between the iPad's bars."
+      ],
+      "performance": [],
+      "ui": [
+        "Follow your aircraft with an icon at the top right of the tracking panel. It replaces the checkbox and the button in the charts panel.",
+        "The callsign is at the top left of the tracking panel."
+      ],
+      "compatibility": [
+        "On Mac and Linux, install this version once from the website so that every publisher's charts can load directly."
+      ],
+      "other": []
+    }
+  },
   "2.4.34": {
     "summary": "Updates install by themselves when you open Stratos, in a small window with live progress. The EFB now matches the dark look of the map app.",
     "changelog": {
