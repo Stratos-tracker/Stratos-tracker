@@ -3,55 +3,102 @@
   "product": "stratos",
   "source": "https://github.com/Stratos-tracker/Stratos-tracker",
   "latest": {
-    "version": "2.4.35",
-    "releasedAt": "2026-12-27",
+    "version": "2.4.36",
+    "releasedAt": "2026-12-29",
     "severity": "normal",
-    "summary": "ChartFox charts open again, your aircraft sits in the right place on approach charts, and the follow button is now in the tracking panel.",
+    "summary": "Route Finder has more ways to pick a flight, a simpler flight time control, and fictional flights.",
     "changelog": {
-      "features": [],
+      "features": [
+        "Fictional flights: a believable airline, flight number and route that Stratos makes up, always marked as fictional.",
+        "Filter by kind of flight, such as cargo, regional, island or a challenging airport, and by region.",
+        "Six ideas to start from when you have no flight in mind."
+      ],
       "improvements": [
-        "ChartFox charts load straight from their publisher, with the Stratos server as a backup.",
-        "If Stratos cannot match an approach chart with confidence, it shows no aircraft instead of one in the wrong place."
+        "Each flight appears as soon as it is found, and you can ask for more.",
+        "Search real routes, flights in the air now, or fictional ones."
       ],
-      "fixes": [
-        "Many ChartFox charts, such as ILS Y RWY 31 at Málaga, no longer stop with a 503 error.",
-        "Your aircraft is placed using the chart's map and scale, not the side view at the bottom of the page.",
-        "On iPhone and iPad, the screen stays on in the EFB, and the menu fits between the iPad's bars."
+      "fixes": [],
+      "performance": [
+        "Route Finder starts loading routes while you are still choosing."
       ],
-      "performance": [],
       "ui": [
-        "Follow your aircraft with an icon at the top right of the tracking panel. It replaces the checkbox and the button in the charts panel.",
-        "The callsign is at the top left of the tracking panel."
+        "Pick a flight time with one tap, or set your own shortest and longest time. This replaces the slider."
       ],
-      "compatibility": [
-        "On Mac and Linux, install this version once from the website so that every publisher's charts can load directly."
-      ],
+      "compatibility": [],
       "other": []
     },
     "downloads": {
       "windows": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-Setup.exe",
-        "sha256": "e9d4f83ef4256908134a49a0c050ef9ca1b6a17a05926ec30dc5487223188e45",
-        "size": 129851649
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-Setup.exe",
+        "sha256": "beef611edc3959e46052603679f636626d2318445e7274e15130692251d57020",
+        "size": 129873330
       },
       "mac-arm64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-mac-arm64.dmg",
-        "sha256": "e05aa2ac0843eddd9d283bedaa7f26da544981d4be998e8bfd118a30fd310f6e",
-        "size": 148192727
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-mac-arm64.dmg",
+        "sha256": "1a8aa4f70ba6c5d18e4aa1cc45448c3582c15aad7737b1a98792b0b8f66cf1b8",
+        "size": 148210348
       },
       "mac-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-mac-x64.dmg",
-        "sha256": "91837cdc832563ecb2f9bc09d243406eea07f40782d7cda8b5941c1e8d0201f7",
-        "size": 153658789
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-mac-x64.dmg",
+        "sha256": "62708e89cf5be9da3a6d979529cc8148f3fac99c1e48604a25a5f806b47820a6",
+        "size": 153683956
       },
       "linux-x64": {
-        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.35/Stratos-2.4.35-linux-x64.AppImage",
-        "sha256": "30e9a9bc04149a54f3942d7ab346af1cfd06b726a65568ee7b34d49e6449bf1d",
-        "size": 171282577
+        "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-linux-x64.AppImage",
+        "sha256": "3e5cbf227cc4295f28f3d34969dbc095e3c71c3141d13b1bbc037eecb21a1b36",
+        "size": 171310927
       }
     }
   },
   "releases": [
+    {
+      "version": "2.4.36",
+      "releasedAt": "2026-12-29",
+      "severity": "normal",
+      "summary": "Route Finder has more ways to pick a flight, a simpler flight time control, and fictional flights.",
+      "changelog": {
+        "features": [
+          "Fictional flights: a believable airline, flight number and route that Stratos makes up, always marked as fictional.",
+          "Filter by kind of flight, such as cargo, regional, island or a challenging airport, and by region.",
+          "Six ideas to start from when you have no flight in mind."
+        ],
+        "improvements": [
+          "Each flight appears as soon as it is found, and you can ask for more.",
+          "Search real routes, flights in the air now, or fictional ones."
+        ],
+        "fixes": [],
+        "performance": [
+          "Route Finder starts loading routes while you are still choosing."
+        ],
+        "ui": [
+          "Pick a flight time with one tap, or set your own shortest and longest time. This replaces the slider."
+        ],
+        "compatibility": [],
+        "other": []
+      },
+      "downloads": {
+        "windows": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-Setup.exe",
+          "sha256": "beef611edc3959e46052603679f636626d2318445e7274e15130692251d57020",
+          "size": 129873330
+        },
+        "mac-arm64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-mac-arm64.dmg",
+          "sha256": "1a8aa4f70ba6c5d18e4aa1cc45448c3582c15aad7737b1a98792b0b8f66cf1b8",
+          "size": 148210348
+        },
+        "mac-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-mac-x64.dmg",
+          "sha256": "62708e89cf5be9da3a6d979529cc8148f3fac99c1e48604a25a5f806b47820a6",
+          "size": 153683956
+        },
+        "linux-x64": {
+          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-linux-x64.AppImage",
+          "sha256": "3e5cbf227cc4295f28f3d34969dbc095e3c71c3141d13b1bbc037eecb21a1b36",
+          "size": 171310927
+        }
+      }
+    },
     {
       "version": "2.4.35",
       "releasedAt": "2026-12-27",
@@ -1401,50 +1448,6 @@
           "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.7/Stratos-2.4.7-linux-x64.AppImage",
           "sha256": "4667e4b823a03ebabedf9bdc65105dbab22e7d27351b29e0fc82f0ecafb8251b",
           "size": 160324839
-        }
-      }
-    },
-    {
-      "version": "2.4.6",
-      "releasedAt": "2026-11-17",
-      "severity": "normal",
-      "summary": "Phones always open the phone layout, including after visiting the EFB, and the download panel is gone from the map.",
-      "changelog": {
-        "features": [],
-        "improvements": [
-          "Phone: the Status panel sits just above the charts tray, and the map credit moves to the top right."
-        ],
-        "fixes": [
-          "Phone: coming back to the map from the EFB, a new tab or a relaunched app no longer shows the older layout.",
-          "Phone: the phone layout is detected correctly on first load; the page set its width before the viewport was known."
-        ],
-        "performance": [],
-        "ui": [
-          "The Download Stratos panel is removed from the Flight Deck map."
-        ],
-        "compatibility": [],
-        "other": []
-      },
-      "downloads": {
-        "windows": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.6/Stratos-Setup.exe",
-          "sha256": "4eb50f07e69785b497caaa5f13d26ab52d89e6a16b0de09abf2ef4ef34ea5d17",
-          "size": 119500069
-        },
-        "mac-arm64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.6/Stratos-2.4.6-mac-arm64.dmg",
-          "sha256": "9f91246c7a8e6010ea6233f89a02d1ac62c7cfd4dc333cc6ed36e523cbe29800",
-          "size": 137594537
-        },
-        "mac-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.6/Stratos-2.4.6-mac-x64.dmg",
-          "sha256": "bc1615baa728a898dce8495b31e2572633c36124fc6a718ae5d16d3f348f3b6a",
-          "size": 143032411
-        },
-        "linux-x64": {
-          "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.6/Stratos-2.4.6-linux-x64.AppImage",
-          "sha256": "6775b2c0027c38098a97846bfdb46a24f7ae628ca147135e1df64ff76a6aea88",
-          "size": 160324465
         }
       }
     }
