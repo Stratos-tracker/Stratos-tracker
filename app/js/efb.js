@@ -49,7 +49,7 @@ export const APPS = [
   { id: 'checklists', name: 'Checklists', subtitle: 'Normal and emergency procedures', module: './efb/checklists.js' },
   { id: 'airport', name: 'Airports', subtitle: 'Runways, frequencies and ground chart', module: './efb/airport.js' },
   { id: 'flightplan', name: 'Route Builder', subtitle: 'Build a route and send it to the map', module: './efb/flightplan.js' },
-  { id: 'routes', name: 'Route Finder', subtitle: 'Real flights to fly', module: './efb/routes.js' },
+  { id: 'routes', name: 'Route Finder', subtitle: 'Flights to fly next', module: './efb/routes.js' },
   { id: 'cabin', name: 'Cabin', subtitle: 'Passenger announcements', module: './efb/cabin.js' },
   { id: 'ground', name: 'GSX', subtitle: 'Boarding, fuel, catering and pushback', module: './efb/ground.js' },
   { id: 'online', name: 'Online', subtitle: 'VATSIM controllers and phraseology', module: './efb/online.js' },

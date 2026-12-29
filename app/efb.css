@@ -848,11 +848,22 @@ body.efb .cab-play { display: grid; place-items: center; width: 48px; height: 48
 /* ── Route finder, logbook, scratchpad ─────────────────────────────── */
 
 .rf-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .rf-go { width: 100%; }
-.rf .e-label output { float: right; color: var(--txt); font-family: var(--mono); }
-.rf-track { position: relative; height: 44px; } .rf-track::before, .rf-track i { content: ''; position: absolute; top: 20px; height: 4px; border-radius: 2px; } .rf-track::before { inset-inline: 0; background: var(--rule-2); } .rf-track i { background: var(--acc); }
-.rf-track input { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; appearance: none; background: none; pointer-events: none; }
-.rf-track input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 28px; height: 28px; border: 2px solid var(--acc); border-radius: 50%; background: var(--ui); cursor: grab; }
-.rf-track input::-moz-range-thumb { pointer-events: auto; width: 24px; height: 24px; border: 2px solid var(--acc); border-radius: 50%; background: var(--ui); cursor: grab; }
+.rf-about { margin: 8px 0 14px; }
+.rf-time { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+body.efb .rf-time button { min-height: 44px; padding: 0 4px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--well); color: var(--txt); font-size: 14px; white-space: nowrap; }
+body.efb .rf-time button:hover { border-color: var(--mut); }
+body.efb .rf-time button[aria-pressed="true"] { border-color: var(--txt); background: color-mix(in srgb, var(--txt) 16%, var(--well)); font-weight: 600; }
+.rf-exact { margin-top: 12px; }
+.rf .stack { display: block; } #rf-status:not(:empty) { margin-bottom: 20px; }
+body.efb .rf :is(.e-seg button, .rf-row .e-btn) { min-height: 44px; }
+.rf-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+body.efb .rf-ideas button { min-height: 72px; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--well); color: var(--txt); text-align: left; }
+body.efb .rf-ideas button:hover { border-color: var(--mut); }
+.rf-ideas b { display: block; font-size: 15.5px; font-weight: 620; }
+.rf-ideas span { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.35; color: var(--mut); }
+.rf-more { width: 100%; margin-top: 14px; }
+.rf-more[hidden], #rf-ideas[hidden] { display: none; }
+#rf-results { scroll-margin-top: 12px; }
 .rf-row { display: grid; grid-template-columns: minmax(176px, 1.3fr) minmax(76px, 1fr) minmax(80px, 1fr) minmax(76px, 1fr) 96px auto; align-items: center; gap: 12px; min-height: 68px; padding: 9px 0; border-bottom: 1px solid var(--rule); } .rf-row:last-child { border-bottom: 0; }
 .rf-row b, .rf-row span { display: block; overflow: hidden; text-overflow: ellipsis; } .rf-row b { font-size: 16px; font-weight: 640; line-height: 1.25; } .rf-row div > span { font-size: 12.5px; color: var(--mut); white-space: nowrap; } .rf-row em { font-size: 12.5px; font-style: normal; color: var(--gn); }
 .rf-id { display: flex; align-items: center; gap: 12px; min-width: 0; } .rf-id > div { min-width: 0; } .rf-id img { flex: none; width: 62px; height: 34px; padding: 4px; object-fit: contain; background: #fff; border-radius: 10px; }

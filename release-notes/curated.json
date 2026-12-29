@@ -1,4 +1,27 @@
 {
+  "2.4.36": {
+    "summary": "Route Finder has more ways to pick a flight, a simpler flight time control, and fictional flights.",
+    "changelog": {
+      "features": [
+        "Fictional flights: a believable airline, flight number and route that Stratos makes up, always marked as fictional.",
+        "Filter by kind of flight, such as cargo, regional, island or a challenging airport, and by region.",
+        "Six ideas to start from when you have no flight in mind."
+      ],
+      "improvements": [
+        "Each flight appears as soon as it is found, and you can ask for more.",
+        "Search real routes, flights in the air now, or fictional ones."
+      ],
+      "fixes": [],
+      "performance": [
+        "Route Finder starts loading routes while you are still choosing."
+      ],
+      "ui": [
+        "Pick a flight time with one tap, or set your own shortest and longest time. This replaces the slider."
+      ],
+      "compatibility": [],
+      "other": []
+    }
+  },
   "2.4.35": {
     "summary": "ChartFox charts open again, your aircraft sits in the right place on approach charts, and the follow button is now in the tracking panel.",
     "changelog": {

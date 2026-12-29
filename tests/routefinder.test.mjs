@@ -27,9 +27,9 @@ test('block time grows with distance and depends on the aircraft class', () => {
   assert.equal(cruiseKt('A20N'), 450);
   assert.equal(blockMinutes(450, 'A20N'), 85);
   assert.ok(blockMinutes(450, 'AT76') > blockMinutes(450, 'A20N'));
-  assert.ok(matchesDuration(85, '1-2'));
-  assert.ok(!matchesDuration(85, 'lt1'));
-  assert.ok(matchesDuration(600, 'gt8') && matchesDuration(600, 'any'));
+  assert.ok(matchesDuration(85, '60-120'));
+  assert.ok(!matchesDuration(85, '-60'));
+  assert.ok(matchesDuration(600, '480-') && matchesDuration(600, '-'));
 });
 
 test('adsbdb routes become airports with coordinates; broken ones are dropped', () => {
@@ -60,11 +60,11 @@ test('the SimBrief uplink carries callsign, type and both airports', () => {
 test('a search returns matching real flights and honours the flight-time filter', async () => {
   const fetchTraffic = async url => (url.endsWith('/B77W') ? { ac: [{ flight: 'BAW117', t: 'B77W' }, { flight: 'BAW5', t: 'B77W' }] } : { ac: [] });
   const fetchRoute = async cs => (cs === 'BAW117' ? BAW117 : { response: 'unknown callsign' });
-  const long = await findRoutes({ type: 'B77W', duration: '4-8', fetchTraffic, fetchRoute });
+  const long = await findRoutes({ type: 'B77W', duration: '240-480', fetchTraffic, fetchRoute });
   assert.equal(long.results.length, 1);
   assert.equal(long.results[0].callsign, 'BAW117');
   assert.ok(long.results[0].distanceNm > 2900 && long.results[0].distanceNm < 3000, `${long.results[0].distanceNm} nm`);
-  const short = await findRoutes({ type: 'B77W', duration: 'lt1', fetchTraffic, fetchRoute });
+  const short = await findRoutes({ type: 'B77W', duration: '-60', fetchTraffic, fetchRoute });
   assert.equal(short.results.length, 0);
   await assert.rejects(findRoutes({ type: 'B77W', fetchTraffic: async () => { throw new Error('down'); }, fetchRoute }), /unavailable/);
 });
@@ -103,7 +103,7 @@ test('an all-flights search filters by departure and arrival without live traffi
   const fetchText = async url => files[url.split('/').pop()] ?? null;
   const { results } = await findAllRoutes({ airline: 'BAW', from: 'EGLL', fetchText });
   assert.deepEqual(results.map(r => r.callsign).sort(), ['BAW1', 'BAW3']);
-  const long = await findAllRoutes({ airline: 'BAW', from: 'EGLL', duration: '4-8', fetchText });
+  const long = await findAllRoutes({ airline: 'BAW', from: 'EGLL', duration: '240-480', fetchText });
   assert.deepEqual(long.results.map(r => `${r.origin.icao}-${r.destination.icao}`), ['EGLL-KJFK']);
 });
 
@@ -117,10 +117,77 @@ test('a big airline whose routes are split by first digit is still found', async
   assert.deepEqual(results.map(r => r.callsign).sort(), ['RYR12', 'RYR81']);
 });
 
-test('the flight-time slider passes a minute range', async () => {
-  const { matchesDuration } = await import('../app/js/lib/routefinder.js');
-  assert.ok(matchesDuration(90, [60, 120]) && matchesDuration(120, [60, 120]));
-  assert.ok(!matchesDuration(130, [60, 120]) && matchesDuration(1500, [480, Infinity]));
+test('a live feed that never answers does not hold up the flights', async () => {
+  const { findAllRoutes } = await import('../app/js/lib/routefinder.js');
+  const files = {
+    'DLH-all.csv': 'h\nDLH400,DLH,400,DLH,EDDF-KJFK\n',
+    'ED.csv': 'h\nEDDF,Frankfurt,EDDF,FRA,Frankfurt,DE,50.03,8.57,364\n',
+    'KJ.csv': 'h\nKJFK,JFK,KJFK,JFK,New York,US,40.64,-73.78,13\n',
+  };
+  const started = Date.now();
+  const { results } = await findAllRoutes({ airline: 'DLH', fetchText: async url => files[url.split('/').pop()] ?? null, fetchTraffic: () => new Promise(() => {}) });
+  assert.deepEqual(results.map(r => [r.callsign, r.type, r.typical]), [['DLH400', 'A359', true]], 'the usual aircraft stands in');
+  assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms`);
+});
+
+test('flights are told of as they are found, and a second search brings new ones', async () => {
+  const { findAllRoutes } = await import('../app/js/lib/routefinder.js');
+  const rows = Array.from({ length: 30 }, (_, i) => `TST${i + 1},TST,${i + 1},TST,ENXX-${['LZAA', 'LZBB', 'LZCC'][i % 3]}`).join('\n');
+  const files = { 'TST-all.csv': `h\n${rows}\n`, 'EN.csv': 'h\nX,X,ENXX,,X,GB,51,0,0\n', 'LZ.csv': 'h\nA,A,LZAA,,A,SK,48,17,0\nB,B,LZBB,,B,SK,49,20,0\nC,C,LZCC,,C,SK,47,19,0\n' };
+  const seen = [], fetchText = async url => files[url.split('/').pop()] ?? null;
+  const { results } = await findAllRoutes({ airline: 'TST', fetchText, onFound: f => seen.push(f.callsign) });
+  assert.equal(results.length, 12);
+  assert.deepEqual(seen, results.map(f => f.callsign));
+  assert.equal(new Set(results.slice(0, 3).map(f => f.destination.icao)).size, 3, 'different places before repeats');
+  const more = await findAllRoutes({ airline: 'TST', skip: seen, fetchText });
+  assert.equal(more.results.length, 12);
+  assert.ok(more.results.every(f => !seen.includes(f.callsign)));
+});
+
+test('a search with nothing chosen mixes airlines', async () => {
+  const { findAllRoutes } = await import('../app/js/lib/routefinder.js');
+  const fetchText = async url => {
+    const [, airline] = /([A-Z]{3})-all\.csv$/.exec(url) || [];
+    if (airline) return `h\n${Array.from({ length: 40 }, (_, i) => `${airline}${i + 1},${airline},${i + 1},${airline},EHAA-E${'BDFGH'[i % 5]}${'ABCDEFGH'[i % 8]}A`).join('\n')}`;
+    const [, prefix] = /\/([A-Z]{2})\.csv$/.exec(url) || [];
+    return prefix ? `h\n${[...'ABCDEFGH'].map((c, i) => `x,x,${prefix}${c}A,,x,XX,${45 + i},${5 + i},0`).join('\n')}` : null;
+  };
+  const { results } = await findAllRoutes({ fetchText });
+  const by = {};
+  results.forEach(f => { by[f.airline] = (by[f.airline] || 0) + 1; });
+  assert.equal(results.length, 12);
+  assert.ok(Object.keys(by).length >= 4 && Math.max(...Object.values(by)) <= 4, JSON.stringify(by));
+});
+
+test('region and kind of flight narrow the legs and the airlines', async () => {
+  const { legFilter, airlinesFor } = await import('../app/js/lib/routefinder.js');
+  const { CARRIERS, KINDS, regionOf } = await import('../app/js/data/carriers.js');
+  assert.deepEqual(['EGLL', 'KJFK', 'PANC', 'PHNL', 'MMMX', 'SBGR', 'OMDB', 'OPKC', 'LLBG', 'FACT', 'RJTT', 'UUEE', 'YSSY', 'GCTS'].map(regionOf),
+    ['eu', 'na', 'na', 'oc', 'la', 'la', 'me', 'as', 'me', 'af', 'as', 'eu', 'oc', 'eu']);
+  const island = legFilter({ kind: 'island', region: 'eu' });
+  assert.ok(island('EGLL', 'LPMA') && island('LPMA', 'EGLL') && !island('EGLL', 'LFPG') && !island('KJFK', 'LPMA'));
+  const cargo = KINDS.find(k => k.id === 'cargo').airlines;
+  assert.deepEqual([...airlinesFor({ kind: 'cargo' })].sort(), [...cargo].sort());
+  assert.equal(CARRIERS.get(airlinesFor({ from: 'YSSY' })[0]).region, 'oc', 'local airlines are read first');
+  assert.ok(airlinesFor({ type: 'A388' }).every(a => CARRIERS.get(a).types.includes('A388')));
+  for (const k of KINDS) for (const a of k.airlines || []) assert.ok(CARRIERS.has(a), a);
+  for (const c of CARRIERS.values()) assert.ok(c.types.length >= 2 && c.name && c.types.every(t => /^[A-Z0-9]{3,4}$/.test(t)) && c.bases.length && c.bases.every(a => /^[A-Z]{4}$/.test(a)), c.icao);
+});
+
+test('fictional flights are marked, flyable and keep to the filters', async () => {
+  const { inventRoutes, typeCanFly } = await import('../app/js/lib/routefinder.js');
+  const offline = async () => { throw new Error('offline'); };
+  const any = await inventRoutes({ fetchText: offline });
+  assert.equal(any.results.length, 12, 'needs no connection');
+  assert.ok(any.results.every(f => f.fictional && typeCanFly(f.type, f.distanceNm) && parseCallsign(f.callsign)));
+  const { CARRIERS } = await import('../app/js/data/carriers.js');
+  assert.ok(any.results.every(f => [f.origin.icao, f.destination.icao].some(a => CARRIERS.get(f.airline).bases.includes(a))), 'from or to a base of the airline');
+  const pair = await inventRoutes({ from: 'EGLL', to: 'KJFK', fetchText: offline });
+  assert.ok(pair.results.length > 1 && new Set(pair.results.map(f => f.airline)).size === pair.results.length, 'several airlines on a chosen pair');
+  const chosen = await inventRoutes({ airline: 'RYR', from: 'EGLL', duration: '120-240', fetchText: offline });
+  assert.ok(chosen.results.length > 0 && chosen.results.every(f => f.airline === 'RYR' && f.origin.icao === 'EGLL' && f.blockMinutes >= 120 && f.blockMinutes <= 240));
+  assert.ok((await inventRoutes({ type: 'A388', fetchText: offline })).results.every(f => f.type === 'A388'));
+  assert.equal((await inventRoutes({ from: 'ZZZZ', fetchText: offline })).results.length, 0);
 });
 
 test('every route gets an aircraft: seen today exactly, else the airline\'s typical type', async () => {
@@ -189,4 +256,18 @@ test('LHBP: an aircraft on remote stand R275 is on R275, never the bus gate A18 
   const line = [...gates, ['parking_position', 'R275', [[47.4355, 19.2645], [47.43440, 19.26556]]]];
   assert.equal(standAt(line, { lat: 47.43442, lon: 19.26554 }).ref, 'R275');
   assert.equal(standAt(lhbp, { lat: 47.43360, lon: 19.26510 }), null, 'on no stand: nothing, not the nearest terminal gate');
+});
+
+test('an exact flight time keeps its two ends in order', async () => {
+  const { withLimit, matchesDuration: fits, TIME_STEPS, DURATIONS, durationRange } = await import('../app/js/lib/routefinder.js');
+  assert.equal(withLimit('-', 'min', 90), '90-');
+  assert.equal(withLimit('90-', 'max', 135), '90-135');
+  assert.ok(fits(90, '90-135') && fits(135, '90-135') && !fits(136, '90-135') && !fits(89, '90-135'));
+  assert.equal(withLimit('60-120', 'min', 240), '240-300', 'the other end moves along');
+  assert.equal(withLimit('240-480', 'max', 300), '240-300');
+  assert.equal(withLimit('240-300', 'max', 120), '60-120');
+  assert.equal(withLimit('-120', 'min', 1080), '1080-', 'past the longest time: no maximum');
+  assert.equal(withLimit('90-135', 'min', 0), '-135');
+  assert.equal(withLimit('90-135', 'max', 0), '90-');
+  assert.ok(DURATIONS.every(d => durationRange(d.id).every(t => !t || t === Infinity || TIME_STEPS.includes(t))));
 });

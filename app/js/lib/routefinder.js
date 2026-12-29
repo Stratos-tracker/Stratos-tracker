@@ -7,9 +7,12 @@
  * Virtual Radar Server standing data (updated daily), whether or not one is
  * airborne now. Block time is estimated from the great-circle distance and the
  * type's typical cruise speed; it is a planning figure, not the timetable.
+ * Fictional flights: an airline, number and route made up here, and marked so.
  */
 
 import { distanceNm } from './geo.js';
+import { BUNDLED_AIRPORTS } from '../data/airports.js';
+import { CARRIERS, KINDS, regionOf } from '../data/carriers.js';
 
 // Common airliner types searched when no type is chosen.
 export const ROUTE_TYPES = [
@@ -27,13 +30,36 @@ export const ROUTE_TYPES = [
 export const DEFAULT_TYPES = ['A20N', 'A320', 'A321', 'A21N', 'B738', 'B38M', 'B77W', 'B789'];
 
 export const DURATIONS = [
-  { id: 'any', label: 'Any', min: 0, max: Infinity },
-  { id: 'lt1', label: '< 1 h', min: 0, max: 60 },
-  { id: '1-2', label: '1–2 h', min: 60, max: 120 },
-  { id: '2-4', label: '2–4 h', min: 120, max: 240 },
-  { id: '4-8', label: '4–8 h', min: 240, max: 480 },
-  { id: 'gt8', label: '8 h +', min: 480, max: Infinity },
+  { id: '-', label: 'Any' },
+  { id: '-60', label: 'Up to 1 h' },
+  { id: '60-120', label: '1 to 2 h' },
+  { id: '120-240', label: '2 to 4 h' },
+  { id: '240-480', label: '4 to 8 h' },
+  { id: '480-', label: '8 h or more' },
 ];
+const every = (from, to, step) => Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
+/** The exact times offered, in minutes: finer steps for short flights. */
+export const TIME_STEPS = [...every(15, 240, 15), ...every(270, 600, 30), ...every(660, 1080, 60)];
+
+/** '60-120' -> [60, 120]; either end may be left out: '-60', '480-', '-'. */
+export function durationRange(duration) {
+  const [, min, max] = /^(\d*)-(\d*)$/.exec(duration) || [];
+  return [Number(min) || 0, Number(max) || Infinity];
+}
+
+/** The range after one end is set to `value` minutes (0: no limit); an end left on the wrong side moves along with it. */
+export function withLimit(duration, end, value) {
+  let [min, max] = durationRange(duration);
+  const width = max - min;
+  if (end === 'min') {
+    min = value;
+    if (min >= max) max = TIME_STEPS.find(t => t >= min + width) || Infinity;
+  } else {
+    max = value || Infinity;
+    if (min >= max) min = TIME_STEPS.findLast(t => t <= max - width) || 0;
+  }
+  return `${min || ''}-${max === Infinity ? '' : max}`;
+}
 
 /** 'BAW117' -> { callsign, airline: 'BAW', number: '117' }; general aviation and junk -> null. */
 export function parseCallsign(raw) {
@@ -56,11 +82,10 @@ export function cruiseKt(type) {
 /** Block minutes: airborne time at the type's cruise plus 25 minutes of taxi, climb and approach. */
 export const blockMinutes = (nm, type) => Math.round((nm / cruiseKt(type)) * 60 + 25);
 
-/** duration: a DURATIONS id, or [minMinutes, maxMinutes] from the slider. */
+/** duration: minutes as 'min-max', both included. */
 export function matchesDuration(minutes, duration) {
-  if (Array.isArray(duration)) return minutes >= duration[0] && minutes <= duration[1];
-  const d = DURATIONS.find(x => x.id === duration) || DURATIONS[0];
-  return minutes >= d.min && minutes < d.max;
+  const [min, max] = durationRange(duration);
+  return minutes >= min && minutes <= max;
 }
 
 const airport = a => (a && /^[A-Z0-9]{4}$/.test(a.icao_code || '') && Number.isFinite(a.latitude) && Number.isFinite(a.longitude)
@@ -161,54 +186,94 @@ export function simbriefUrl(f) {
   return `https://dispatch.simbrief.com/options/custom?${q}`;
 }
 
+/* ---- What a search allows ---- */
+const shuffled = items => {
+  const list = [...items];
+  for (let i = list.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list;
+};
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const kindOf = id => KINDS.find(k => k.id === id) || {};
+
+/** The airports a leg may join: the two boxes, the region it leaves from, and the kind of airport. */
+export function legFilter({ from = '', to = '', region = '', kind = '' }) {
+  const places = kindOf(kind).airports;
+  return (a, b) => (!from || a === from) && (!to || b === to) && (!region || regionOf(a) === region) && (!places || places.includes(a) || places.includes(b));
+}
+
+/** The airlines worth searching, in random order, those based where the flight starts or ends first. */
+export function airlinesFor({ type = '', airline = '', from = '', to = '', region = '', kind = '' }) {
+  if (airline) return [airline];
+  const all = [...CARRIERS.values()].filter(c => !kindOf(kind).airlines || kindOf(kind).airlines.includes(c.icao));
+  const flyers = type ? all.filter(c => c.types.includes(type)) : all;
+  const homes = [region, regionOf(from), regionOf(to)].filter(Boolean);
+  const list = shuffled(flyers.length ? flyers : all);
+  return [...list.filter(c => homes.includes(c.region)), ...list.filter(c => !homes.includes(c.region))].map(c => c.icao);
+}
+
 const routeCache = new Map();
 
 /**
  * Real flights matching the filters. fetchTraffic(url) answers adsb.lol JSON
  * (the page decides proxy or direct); fetchRoute(callsign) answers adsbdb JSON.
+ * onFound(flight) is told of each one at once; `skip` holds callsigns already shown.
  */
-export async function findRoutes({ type = '', airline = '', from = '', to = '', duration = 'any', fetchTraffic, fetchRoute, limit = 12, maxLookups = (from || to) ? 150 : 60, onProgress = () => {} }) {
-  const types = type ? [String(type).toUpperCase()] : DEFAULT_TYPES;
+export async function findRoutes({ type = '', airline = '', from = '', to = '', region = '', kind = '', duration = '-', skip = [], fetchTraffic, fetchRoute, limit = 12, maxLookups = (from || to || region || kindOf(kind).airports) ? 150 : 60, onFound = () => {}, onProgress = () => {} }) {
+  const types = type ? [String(type).toUpperCase()] : kind === 'regional' ? ['AT76', 'DH8D', 'E190', 'E75L', 'CRJ9'] : DEFAULT_TYPES;
+  const airlines = kind === 'regional' ? null : kindOf(kind).airlines;
+  const allowed = legFilter({ from, to, region, kind });
   // One retry: the live feed refuses the odd request when several arrive at once.
   const live = url => fetchTraffic(url).catch(() => new Promise(r => setTimeout(r, 700)).then(() => fetchTraffic(url))).catch(() => null);
-  const payloads = await Promise.all(types.map(t => live(`https://api.adsb.lol/v2/type/${encodeURIComponent(t)}`)));
-  if (payloads.every(p => !p)) throw new Error('Live flight data is unavailable right now.');
-  const pool = candidatesFrom(payloads, { airline });
-  // Random order, so each search offers different ideas.
-  for (let i = pool.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const results = [];
-  let looked = 0;
-  for (let i = 0; i < pool.length && results.length < limit && looked < maxLookups; i += 6) {
-    const batch = pool.slice(i, i + 6);
-    looked += batch.length;
-    const routes = await Promise.all(batch.map(async c => {
+  const seen = new Set(skip), shown = seen.size, pool = [], later = [], results = [], counts = new Map(), waiting = new Set();
+  let looked = 0, answered = false, mixed = true;
+  for (const t of types) {
+    const arrival = live(`https://api.adsb.lol/v2/type/${encodeURIComponent(t)}`).then(payload => {
+      waiting.delete(arrival);
+      answered ||= Boolean(payload);
+      for (const c of candidatesFrom([payload], { airline })) {
+        if (seen.has(c.callsign) || (airlines && !airlines.includes(c.airline))) continue;
+        seen.add(c.callsign);
+        pool.splice(Math.floor(Math.random() * (pool.length + 1)), 0, c); // random order: each search offers different ideas
+      }
+    });
+    waiting.add(arrival);
+  }
+  // At most three from one airline and four of one type, until there is nothing else left.
+  const common = c => mixed && ((!airline && counts.get(c.airline) >= 3) || (!type && counts.get(c.type) >= 4));
+  const worker = async () => {
+    while (results.length < limit && looked < maxLookups) {
+      if (!pool.length) {
+        if (waiting.size) { await Promise.race(waiting); continue; }
+        if (!later.length) return;
+        mixed = false;
+        pool.push(...later.splice(0));
+      }
+      const c = pool.pop();
+      if (common(c)) { later.push(c); continue; }
+      looked += 1;
       // A callsign the database does not know stays cached as null; a failed lookup is forgotten so it is tried again.
       if (!routeCache.has(c.callsign)) routeCache.set(c.callsign, fetchRoute(c.callsign).then(fromAdsbdb).catch(() => { routeCache.delete(c.callsign); return null; }));
-      return routeCache.get(c.callsign);
-    }));
-    batch.forEach((c, k) => {
-      const r = routes[k];
-      if (!r || results.length >= limit || (from && r.origin.icao !== from) || (to && r.destination.icao !== to)) return;
-      const nm = Math.round(distanceNm(r.origin, r.destination));
-      const minutes = blockMinutes(nm, c.type);
-      if (matchesDuration(minutes, duration)) results.push({ ...c, ...r, distanceNm: nm, blockMinutes: minutes });
-    });
-    onProgress({ looked, found: results.length, pool: pool.length });
-  }
-  return { results, pool: pool.length, looked };
+      const r = await routeCache.get(c.callsign);
+      if (r && results.length < limit && allowed(r.origin.icao, r.destination.icao)) {
+        const nm = Math.round(distanceNm(r.origin, r.destination)), minutes = blockMinutes(nm, c.type);
+        if (common(c)) later.push(c);
+        else if (matchesDuration(minutes, duration)) {
+          const flight = { ...c, ...r, distanceNm: nm, blockMinutes: minutes };
+          for (const key of [c.airline, c.type]) counts.set(key, (counts.get(key) || 0) + 1);
+          results.push(flight);
+          onFound(flight);
+        }
+      }
+      onProgress({ looked, found: results.length });
+    }
+  };
+  await Promise.all(Array.from({ length: 10 }, worker));
+  if (!answered) throw new Error('Live flight data is unavailable right now.');
+  return { results, pool: seen.size - shown, looked };
 }
 
 // ---- All flights: the VRS standing data (github.com/vradarserver/standing-data) ----
 export const VRS = 'https://raw.githubusercontent.com/vradarserver/standing-data/main';
-// Searched when no airline is chosen: large carriers across every region.
-// Each default airline's usual [short-haul, long-haul] type, for routes no live flight has shown today.
-export const USUAL_TYPES = {
-  BAW: ['A320', 'B77W'], DLH: ['A20N', 'A359'], AFR: ['A320', 'B77W'], KLM: ['B738', 'B789'], UAE: ['B77W', 'A388'],
-  QTR: ['B738', 'B77W'], THY: ['A321', 'B77W'], DAL: ['A321', 'A359'], AAL: ['A321', 'B789'], UAL: ['B38M', 'B789'],
-  SIA: ['B38M', 'A359'], QFA: ['B738', 'B789'], ANA: ['A321', 'B77W'], CPA: ['A333', 'A359'], EZY: ['A320', 'A320'], RYR: ['B738', 'B738'],
-};
-export const DEFAULT_AIRLINES = ['BAW', 'DLH', 'AFR', 'KLM', 'UAE', 'QTR', 'THY', 'DAL', 'AAL', 'UAL', 'SIA', 'QFA', 'ANA', 'CPA', 'EZY', 'RYR'];
-
 const csvRows = text => String(text || '').replace(/^﻿/, '').split(/\r?\n/).slice(1).filter(Boolean).map(l => l.split(','));
 
 /** An airline's route file -> one leg per row: { callsign, airline, number, from, to }. Multi-stop flights become their legs. */
@@ -242,16 +307,13 @@ export function typeCanFly(type, nm) {
   return nm <= 3500;
 }
 
-const vrsCache = new Map();
-const cachedText = (url, fetchText) => {
-  if (!vrsCache.has(url)) vrsCache.set(url, fetchText(url).catch(() => { vrsCache.delete(url); return null; }));
+const vrsCache = new Map(); // url -> parsed rows: the big route files are read once
+const cachedRows = (url, fetchText, parse) => {
+  if (!vrsCache.has(url)) vrsCache.set(url, fetchText(url).then(text => (text === null ? null : parse(text))).catch(() => { vrsCache.delete(url); return null; }));
   return vrsCache.get(url);
 };
+const airportFor = async (icao, fetchText) => (await cachedRows(`${VRS}/airports/schema-01/${icao[0]}/${icao.slice(0, 2)}.csv`, fetchText, parseVrsAirports))?.get(icao) || null;
 
-/**
- * Real airline routes matching the filters, airborne now or not.
- * fetchText(url) answers the file's text; a 404 should answer null.
- */
 /** Live ADS-B answers -> { seen: callsign -> type, fleet: airline -> [[type, count]] most common first }. */
 export function typeIndex(payloads) {
   const seen = new Map(), counts = new Map();
@@ -275,10 +337,11 @@ export function typeForLeg({ callsign, airline }, nm, index, wanted = '') {
   const seen = index && index.seen.get(callsign);
   if (seen) return !wanted || seen === wanted ? { type: seen, typical: false } : null;
   const fleet = (index && index.fleet.get(airline)) || [];
-  if (wanted) return typeCanFly(wanted, nm) && (!fleet.length || fleet.some(([t]) => t === wanted) || (USUAL_TYPES[airline] || []).includes(wanted)) ? { type: wanted, typical: true } : null;
+  const usual = CARRIERS.get(airline)?.types;
+  if (wanted) return typeCanFly(wanted, nm) && ((!fleet.length && !usual) || fleet.some(([t]) => t === wanted) || (usual || []).includes(wanted)) ? { type: wanted, typical: true } : null;
   // A known airline's usual types beat a small live sample; other airlines use what they fly today.
-  if (USUAL_TYPES[airline]) {
-    const [short, long] = USUAL_TYPES[airline];
+  if (usual) {
+    const [short, long] = usual;
     return { type: [nm > 2500 ? long : short, long, short].find(t => typeCanFly(t, nm)) || short, typical: true };
   }
   // Past 2,500 nm airlines fly widebodies where they have them, though a narrowbody could make it.
@@ -294,52 +357,137 @@ function liveTypes(fetchTraffic) {
     // Four at a time with one retry: the feed refuses bursts of parallel requests.
     const get = url => fetchTraffic(url).catch(() => new Promise(r => setTimeout(r, 800)).then(() => fetchTraffic(url))).catch(() => null);
     const codes = ROUTE_TYPES.map(t => t.code), out = [];
-    const worker = async () => { while (codes.length) out.push(await get(`https://api.adsb.lol/v2/type/${codes.shift()}`)); };
-    const promise = Promise.all([worker(), worker(), worker(), worker()]).then(() => (out.some(Boolean) ? typeIndex(out) : null));
+    // A worker refused twice stops: past about ten requests in ten seconds the feed refuses every type.
+    const worker = async () => { while (codes.length) { const got = await get(`https://api.adsb.lol/v2/type/${codes.shift()}`); if (!got) return; out.push(got); } };
+    const promise = Promise.all([worker(), worker(), worker(), worker()]).then(() => (out.length ? typeIndex(out) : null));
     liveIndex = { at, promise };
     promise.then(i => { if (!i && liveIndex && liveIndex.at === at) liveIndex = null; });
   }
   return liveIndex.promise;
 }
 
-/** An airline's route file(s): the biggest airlines (AFR, RYR, EZY, THY…) are split by the flight number's first digit. */
-async function airlineFiles(airline, fetchText) {
-  const file = part => cachedText(`${VRS}/routes/schema-01/${airline[0]}/${airline}-${part}.csv`, fetchText);
+/**
+ * An airline's known legs. The biggest airlines (AFR, RYR, EZY, THY…) are split by
+ * the flight number's first digit; `some` reads only two of those parts.
+ */
+async function airlineLegs(airline, fetchText, some = false) {
+  const file = part => cachedRows(`${VRS}/routes/schema-01/${airline[0]}/${airline}-${part}.csv`, fetchText, parseVrsRoutes);
   const all = await file('all');
-  return all === null ? Promise.all([...'0123456789'].map(file)) : [all];
+  if (all) return all;
+  const parts = (await Promise.all((some ? shuffled('123456789').slice(0, 2) : [...'0123456789']).map(file))).filter(Boolean);
+  return parts.length ? parts.flat() : null;
 }
 
-export async function findAllRoutes({ type = '', airline = '', from = '', to = '', duration = 'any', fetchText, fetchTraffic, limit = 12, onProgress = () => {} }) {
-  const wanted = String(type || '').toUpperCase();
-  const typesPromise = liveTypes(fetchTraffic);
-  const airlines = airline ? [String(airline).toUpperCase()] : DEFAULT_AIRLINES;
-  const files = (await Promise.all(airlines.map(a => airlineFiles(a, fetchText)))).flat();
-  if (files.every(f => f === null) && !airline) throw new Error('Route data is unavailable right now.');
-  const pool = files.flatMap(f => parseVrsRoutes(f)).filter(l => (!from || l.from === from) && (!to || l.to === to));
-  for (let i = pool.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const airports = new Map();
-  const airportFor = async icao => {
-    const url = `${VRS}/airports/schema-01/${icao[0]}/${icao.slice(0, 2)}.csv`;
-    if (!airports.has(url)) airports.set(url, cachedText(url, fetchText).then(parseVrsAirports));
-    return (await airports.get(url)).get(icao) || null;
-  };
-  const index = await typesPromise;
-  const results = [];
-  let looked = 0;
-  const seen = new Set();
-  for (let i = 0; i < pool.length && results.length < limit && looked < 400; i += 12) {
-    const batch = pool.slice(i, i + 12).filter(l => !seen.has(l.callsign) && seen.add(l.callsign));
-    looked += batch.length;
-    const found = await Promise.all(batch.map(async l => [l, await airportFor(l.from), await airportFor(l.to)]));
-    for (const [l, origin, destination] of found) {
-      if (!origin || !destination || results.length >= limit) continue;
-      const nm = Math.round(distanceNm(origin, destination));
-      const ac = typeForLeg(l, nm, index, wanted);
-      if (!ac) continue;
-      const minutes = blockMinutes(nm, ac.type);
-      if (matchesDuration(minutes, duration)) results.push({ callsign: l.callsign, airline: l.airline, number: l.number, type: ac.type, typical: ac.typical, registration: '', airlineName: '', origin, destination, distanceNm: nm, blockMinutes: minutes });
+const CHUNK = 6; // airlines read side by side
+let ready = null; // { key, airlines }: read ahead for the next search
+const searchKey = o => JSON.stringify([o.type, o.airline, o.from, o.to, o.region, o.kind].map(v => v || ''));
+const browsing = o => !o.airline && !o.from && !o.to;
+
+/** Read the first airlines of the next search ahead of time, so its flights show at once. */
+export function warmRoutes(options) {
+  const airlines = airlinesFor(options);
+  ready = { key: searchKey(options), airlines };
+  for (const airline of airlines.slice(0, CHUNK)) airlineLegs(airline, options.fetchText, browsing(options));
+}
+
+/**
+ * Real airline routes matching the filters, airborne now or not.
+ * fetchText(url) answers the file's text; a 404 should answer null.
+ * onFound(flight) is told of each one at once; `skip` holds callsigns already shown.
+ */
+export async function findAllRoutes(options) {
+  const { type = '', airline = '', from = '', to = '', duration = '-', skip = [], fetchText, fetchTraffic, limit = 12, onFound = () => {}, onProgress = () => {} } = options;
+  const airlines = ready?.key === searchKey(options) ? ready.airlines : airlinesFor(options);
+  ready = null;
+  const allowed = legFilter(options);
+  // The live feed only refines the aircraft, so nothing waits for it, but for an airline whose fleet is not known here.
+  let index = null;
+  const types = liveTypes(fetchTraffic).then(i => { index = i; });
+  if (airline && !CARRIERS.has(airline)) await Promise.race([types, new Promise(r => setTimeout(r, 2500))]);
+
+  const used = new Set(skip), pairs = new Set(), results = [], spare = [];
+  let looked = 0, pool = 0, answered = false, filled;
+  const full = new Promise(r => { filled = r; });
+  const add = flight => { results.push(flight); onFound(flight); if (results.length >= limit) filled(); };
+
+  async function search(code) {
+    const legs = await airlineLegs(code, fetchText, browsing(options));
+    if (!legs) return;
+    answered = true;
+    const mine = shuffled(legs.filter(l => allowed(l.from, l.to)));
+    pool += mine.length;
+    let taken = 0;
+    for (let i = 0; i < mine.length && i < 240 && results.length < limit && taken < limit; i += 6) {
+      await Promise.all(mine.slice(i, i + 6).map(async l => {
+        if (used.has(l.callsign)) return;
+        used.add(l.callsign);
+        looked += 1;
+        const [origin, destination] = await Promise.all([airportFor(l.from, fetchText), airportFor(l.to, fetchText)]);
+        if (!origin || !destination || results.length >= limit) return;
+        const nm = Math.round(distanceNm(origin, destination)), ac = typeForLeg(l, nm, index, type);
+        const minutes = ac && blockMinutes(nm, ac.type);
+        if (!ac || !matchesDuration(minutes, duration)) return;
+        const flight = { callsign: l.callsign, airline: l.airline, number: l.number, ...ac, registration: '', airlineName: '', origin, destination, distanceNm: nm, blockMinutes: minutes };
+        // Three from one airline and a city pair once, unless there is nothing else.
+        const pair = l.from + l.to, repeat = pairs.has(pair) || (!airline && taken >= 3);
+        pairs.add(pair);
+        taken += 1;
+        if (repeat) spare.push(flight); else add(flight);
+      }));
+      onProgress({ looked, found: results.length });
     }
-    onProgress({ looked, found: results.length, pool: pool.length });
   }
-  return { results, pool: pool.length, looked };
+  // shortcut: a search with few matches gives up after 48 airlines, so it ends in seconds; raise it if real routes are missed.
+  for (let i = 0; i < Math.min(48, airlines.length) && results.length + spare.length < limit; i += CHUNK) {
+    await Promise.race([full, Promise.all(airlines.slice(i, i + CHUNK).map(search))]);
+  }
+  if (!answered && !airline) throw new Error('Route data is unavailable right now.');
+  while (results.length < limit && spare.length) add(spare.shift());
+  return { results, pool, looked };
+}
+
+// ---- Fictional flights ----
+const BUNDLED = new Map(BUNDLED_AIRPORTS.map(a => [a.id, { icao: a.id, iata: '', name: a.name, city: '', country: '', lat: a.lat, lon: a.lon }]));
+
+/**
+ * Flights that are made up: a believable airline, aircraft and number between two
+ * real airports, one of them a base of the airline wherever the filters allow it.
+ */
+export async function inventRoutes({ type = '', airline = '', from = '', to = '', region = '', kind = '', duration = '-', skip = [], fetchText, limit = 12, onFound = () => {} }) {
+  const allowed = legFilter({ from, to, region, kind }), places = kindOf(kind).airports, carriers = airlinesFor({ type, airline, kind });
+  const world = [...new Set([...BUNDLED.keys(), ...[...CARRIERS.values()].flatMap(c => c.bases)])];
+  const used = new Set(skip), pairs = new Set(), unknown = new Set(), results = [], TRIES = 6000;
+  const locate = async icao => {
+    const airport = BUNDLED.get(icao) || (unknown.has(icao) ? null : await airportFor(icao, fetchText));
+    if (!airport) unknown.add(icao); // or offline: not asked for again in this search
+    return airport;
+  };
+  for (let tries = 0; tries < TRIES && results.length < limit && !unknown.has(from) && !unknown.has(to); tries += 1) {
+    const code = pick(carriers), { bases = [], region: home } = CARRIERS.get(code) || {};
+    // Half the flights stay in the airline's own part of the world.
+    const anywhere = () => pick(places || (tries % 2 ? world.filter(a => regionOf(a) === home) : world));
+    // The filters may leave no route from a base (easyJet out of Oslo): then any route in its region will do.
+    const strict = bases.length > 0 && tries < TRIES / 2;
+    let a = from, b = to;
+    if (!a && !b) [a, b] = Math.random() < 0.5 ? [strict ? pick(bases) : pick(world), anywhere()] : [anywhere(), strict ? pick(bases) : pick(world)];
+    else if (!b) b = strict && !bases.includes(a) ? pick(bases) : anywhere() || pick(world);
+    else if (!a) a = strict && !bases.includes(b) ? pick(bases) : anywhere() || pick(world);
+    if (!a || !b || a === b || !allowed(a, b)) continue;
+    if (strict ? !bases.includes(a) && !bases.includes(b) : home && !airline && ![regionOf(a), regionOf(b)].includes(home)) continue;
+    const pair = from && to ? code : a + b; // both airports chosen: one flight from each airline
+    if (pairs.has(pair)) continue;
+    const [origin, destination] = await Promise.all([locate(a), locate(b)]);
+    if (!origin || !destination) continue;
+    const nm = Math.round(distanceNm(origin, destination)), number = String(10 + Math.floor(Math.random() * 9980)), callsign = code + number;
+    const ac = typeForLeg({ callsign, airline: code }, nm, null, type) || (airline && type ? { type } : null);
+    if (!ac || used.has(callsign) || nm < 60 || nm > 8200 || !typeCanFly(ac.type, nm)) continue;
+    const minutes = blockMinutes(nm, ac.type);
+    if (!matchesDuration(minutes, duration)) continue;
+    used.add(callsign);
+    pairs.add(pair);
+    const flight = { callsign, airline: code, number, type: ac.type, registration: '', airlineName: '', origin, destination, distanceNm: nm, blockMinutes: minutes, fictional: true };
+    results.push(flight);
+    onFound(flight);
+  }
+  return { results, pool: results.length };
 }
