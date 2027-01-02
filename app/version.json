@@ -1,59 +1,65 @@
 {
   "schemaVersion": 1,
-  "latestVersion": "2.4.36",
+  "latestVersion": "2.4.37",
   "minimumSupportedVersion": "",
   "mandatory": false,
-  "releaseDate": "2026-12-29",
-  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-Setup.exe",
+  "releaseDate": "2027-01-02",
+  "downloadUrl": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.37/Stratos-Setup.exe",
   "downloads": {
     "windows": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-Setup.exe",
-      "sha256": "beef611edc3959e46052603679f636626d2318445e7274e15130692251d57020",
-      "size": 129873330
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.37/Stratos-Setup.exe",
+      "sha256": "34f007b9e80f12556c2688218ad96f61b929362ffe9f96aada180aa609583992",
+      "size": 129827246
     },
     "mac-arm64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-mac-arm64.dmg",
-      "sha256": "1a8aa4f70ba6c5d18e4aa1cc45448c3582c15aad7737b1a98792b0b8f66cf1b8",
-      "size": 148210348
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.37/Stratos-2.4.37-mac-arm64.dmg",
+      "sha256": "ea1cfcbdbe5aab734492d1e34fc20d9e96929d8096af5201ee6bf0d5cb9a11ea",
+      "size": 148150146
     },
     "mac-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-mac-x64.dmg",
-      "sha256": "62708e89cf5be9da3a6d979529cc8148f3fac99c1e48604a25a5f806b47820a6",
-      "size": 153683956
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.37/Stratos-2.4.37-mac-x64.dmg",
+      "sha256": "fb5145f18ac558e72286f3166f401d43b36495309a70a26dc288319838ccd066",
+      "size": 153637649
     },
     "linux-x64": {
-      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.36/Stratos-2.4.36-linux-x64.AppImage",
-      "sha256": "3e5cbf227cc4295f28f3d34969dbc095e3c71c3141d13b1bbc037eecb21a1b36",
-      "size": 171310927
+      "url": "https://github.com/Stratos-tracker/Stratos-tracker/releases/download/v2.4.37/Stratos-2.4.37-linux-x64.AppImage",
+      "sha256": "4721800c0ed7eae306cb341a18e11c06c13a4f6a98345edd3d5d5b7214984b33",
+      "size": 171253728
     }
   },
-  "summary": "Route Finder has more ways to pick a flight, a simpler flight time control, and fictional flights.",
+  "summary": "Bring your Volanta flights into Stratos: drop in the zip Volanta gives you, and your hours, landing rates and flown routes come with it.",
   "reason": "",
   "releaseNotes": [
-    "Fictional flights: a believable airline, flight number and route that Stratos makes up, always marked as fictional.",
-    "Filter by kind of flight, such as cargo, regional, island or a challenging airport, and by region.",
-    "Six ideas to start from when you have no flight in mind.",
-    "Each flight appears as soon as it is found, and you can ask for more.",
-    "Search real routes, flights in the air now, or fictional ones.",
-    "Route Finder starts loading routes while you are still choosing.",
-    "Pick a flight time with one tap, or set your own shortest and longest time. This replaces the slider."
+    "Import your Volanta export as it is. Choose the zip or drop it on the Logbook, and you get your flights with their landing rates and routes, ready to replay.",
+    "Choose or drop many flight files at once, or a whole folder.",
+    "Weather is now in the side menu.",
+    "Live has its own place in the phone's More menu, and a button in Settings under Phone access.",
+    "Explore is gone. Route Finder in the EFB now does its job, and old Explore links open it.",
+    "Flights imported from a CSV file now count in your hours and totals.",
+    "A large logbook with long routes now syncs to your account.",
+    "The EFB Charts page no longer shows a 1 on every tab when no airport is chosen.",
+    "Small text is larger, and faint labels are easier to read.",
+    "Simpler flight dashboard, profile statistics and checklists, with fewer boxes and effects."
   ],
   "notes": {
     "features": [
-      "Fictional flights: a believable airline, flight number and route that Stratos makes up, always marked as fictional.",
-      "Filter by kind of flight, such as cargo, regional, island or a challenging airport, and by region.",
-      "Six ideas to start from when you have no flight in mind."
+      "Import your Volanta export as it is. Choose the zip or drop it on the Logbook, and you get your flights with their landing rates and routes, ready to replay.",
+      "Choose or drop many flight files at once, or a whole folder."
     ],
     "improvements": [
-      "Each flight appears as soon as it is found, and you can ask for more.",
-      "Search real routes, flights in the air now, or fictional ones."
+      "Weather is now in the side menu.",
+      "Live has its own place in the phone's More menu, and a button in Settings under Phone access.",
+      "Explore is gone. Route Finder in the EFB now does its job, and old Explore links open it."
     ],
-    "fixes": [],
-    "performance": [
-      "Route Finder starts loading routes while you are still choosing."
+    "fixes": [
+      "Flights imported from a CSV file now count in your hours and totals.",
+      "A large logbook with long routes now syncs to your account.",
+      "The EFB Charts page no longer shows a 1 on every tab when no airport is chosen."
     ],
+    "performance": [],
     "ui": [
-      "Pick a flight time with one tap, or set your own shortest and longest time. This replaces the slider."
+      "Small text is larger, and faint labels are easier to read.",
+      "Simpler flight dashboard, profile statistics and checklists, with fewer boxes and effects."
     ],
     "compatibility": [],
     "other": []
