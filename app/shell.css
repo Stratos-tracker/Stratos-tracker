@@ -36,7 +36,7 @@
   #tabs:not([data-decorated]) b { visibility: hidden; }
   #tabs .tab span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tabs .rail-product span i { font-style: normal; }
-  #tabs small { display: block; font-size: 11px; line-height: 1.25; letter-spacing: 0; color: var(--mut); }
+  #tabs small { display: block; font-size: 12px; line-height: 1.25; letter-spacing: 0; color: var(--mut); }
   #tabs .tab.act, #tabs .tab.act:hover, #tabs .tab.act b { background: var(--open); color: var(--on-open); }
   #tabs .tab.act b { background: none; }
   #tabs .tab.act::before { content: ""; position: absolute; left: -6px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--mark); }
@@ -48,10 +48,10 @@
   #tabs .rail-toggle::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 1px; background: var(--line); }
   #tabs .rail-toggle + .tab { margin-top: 2px; }
 
-  .app-shell[data-collapsed="1"] #tabs { align-items: center; gap: 4px; padding: 10px 6px; }
+  .app-shell[data-collapsed="1"] #tabs { align-items: center; gap: 4px; padding: 10px 3px; }
   .app-shell[data-collapsed="1"] #tabs :is(.tab, .rail-product) { flex-direction: column; justify-content: center; gap: 5px; min-height: 56px; padding: 8px 2px; }
   .app-shell[data-collapsed="1"] #tabs b { width: 21px; height: 21px; }
-  .app-shell[data-collapsed="1"] #tabs span { flex: none; max-width: 100%; font-size: 10.5px; line-height: 1.3; letter-spacing: 0; text-align: center; white-space: normal; }
+  .app-shell[data-collapsed="1"] #tabs span { flex: none; max-width: 100%; font-size: 12px; line-height: 1.3; letter-spacing: 0; text-align: center; white-space: normal; }
   .app-shell[data-collapsed="1"] #tabs .rail-toggle { min-height: 36px; }
   .app-shell[data-collapsed="1"] #tabs :is(.rail-group, small, .rail-product i, .rail-toggle span, .rail-toggle::before) { display: none; }
   .app-shell[data-collapsed="1"] #tabs .rail-toggle::before { display: none; }
@@ -133,3 +133,8 @@ html[data-embed] body.app-shell { padding-left: 0; }
 .shell-dialog--wide img { display: block; width: 100%; height: auto; margin-bottom: 14px; border-radius: 10px; }
 .shell-dialog--wide .shell-dialog-row { flex-wrap: wrap; gap: 8px; }
 .shell-dialog-close { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ui2); color: var(--txt); font: 560 14px/1 var(--face); cursor: pointer; }
+
+/* Files held over a place that takes them (onFileDrop in ui.js). */
+.is-drop { outline: 2px dashed var(--txt); outline-offset: 6px; }
+body.is-drop { outline: 0; }
+body.is-drop::after { content: 'Drop your zip or flight files'; position: fixed; inset: 12px; z-index: 200; display: grid; place-items: center; border: 2px dashed var(--txt); border-radius: 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--txt); font: 600 20px/1.3 var(--face); pointer-events: none; }

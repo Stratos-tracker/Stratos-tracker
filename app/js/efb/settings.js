@@ -43,24 +43,24 @@ export async function mount(root, ctx) {
       : chosen === 'auto' || chosen === 'airline-logo'
         ? `<div class="st-opt"><label class="e-field" style="max-width:320px"><span class="e-label">Airline</span><select class="e-select" id="st-wall"><option value="">The airline of your flight</option>${[...WALLPAPER_AIRLINES].map(icao => [icao, airlineByIcao(icao)?.name || icao]).sort((x, y) => x[1].localeCompare(y[1])).map(([icao, name]) => `<option value="${icao}" ${prefs.wallAirline === icao ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>${!named && !flown ? '<p class="e-hint gap">Your flight names no airline yet, so Stratos is shown.</p>' : ''}</div>`
         : '';
-    return `<section class="e-card span-all"><h3>Wallpaper</h3><div class="st-walls" role="group" aria-label="Wallpaper">${tiles}</div>${option}</section>`;
+    return `<section class="e-card span-all"><h2>Wallpaper</h2><div class="st-walls" role="group" aria-label="Wallpaper">${tiles}</div>${option}</section>`;
   };
 
   const PAGES = {
-    display: prefs => `<section class="e-card"><h3>Screen</h3>
+    display: prefs => `<section class="e-card"><h2>Screen</h2>
         ${row('Colours', 'Day for a bright room, Night for the cockpit.', seg('theme', 'Colours', THEMES, document.documentElement.dataset.theme || 'night'))}
         ${row('Movement', 'Apps open and close with an animation.', seg('motion', 'Movement', [['full', 'On'], ['reduced', 'Off']], prefs.motion === 'reduced' ? 'reduced' : 'full'))}</section>
       ${wallpaper(prefs)}
-      <section class="e-card"><h3>Home screen</h3><p class="e-muted">Add, remove, resize and move the widgets.</p><div class="e-row gap"><button class="e-btn" type="button" data-edit="start">Edit the home screen</button></div></section>`,
+      <section class="e-card"><h2>Home screen</h2><p class="e-muted">Add, remove, resize and move the widgets.</p><div class="e-row gap"><button class="e-btn" type="button" data-edit="start">Edit the home screen</button></div></section>`,
 
     flight(prefs) {
       const ofp = plan?.ofp;
       const status = message || plan?.error || (ofp ? `${ofp.origin?.icao || ''} to ${ofp.destination?.icao || ''}, imported ${fmtAge(ofp.fetchedAt)}.` : 'No flight plan imported yet.');
-      return `<section class="e-card"><h3>SimBrief</h3>
+      return `<section class="e-card"><h2>SimBrief</h2>
           <div class="e-field"><label for="st-simbrief">Pilot ID or username</label><input class="e-input" id="st-simbrief" value="${esc(prefs.simbriefId || plan?.simbriefId || '')}" autocomplete="off" spellcheck="false" placeholder="123456"></div>
           <div class="e-row gap"><button class="e-btn primary" type="button" data-fetch>Save and import</button><button class="e-btn" type="button" data-forget ${ofp ? '' : 'disabled'}>Remove the plan</button></div>
           <p class="e-hint gap" role="status">${esc(status)}</p></section>
-        <section class="e-card"><h3>Units and aircraft</h3>
+        <section class="e-card"><h2>Units and aircraft</h2>
           ${row('Weight', 'Used for fuel, weights and performance.', seg('unit', 'Weight', [['kg', 'kg'], ['lb', 'lb']], prefs.units === 'lb' ? 'lb' : 'kg'))}
           ${row('Usual aircraft', 'Performance starts with it when neither the simulator nor your plan names one.', `<select class="e-select" id="st-aircraft" aria-label="Usual aircraft"><option value="">None</option>${EFB_AIRCRAFT.map(type => `<optgroup label="${esc(type.name)}">${type.variants.map(item => `<option value="${esc(item.icao)}" ${prefs.aircraft === item.icao ? 'selected' : ''}>${esc(item.label)}</option>`).join('')}</optgroup>`).join('')}</select>`)}</section>`;
     },
@@ -71,28 +71,28 @@ export async function mount(root, ctx) {
       const why = manual ? 'You chose this airline.' : detected?.airline
         ? `From your ${detected.source === 'live' ? 'simulator callsign' : 'flight plan'}${detected.callsign ? `, ${detected.callsign}` : ''}.`
         : 'Your plan names no airline, so the Stratos colours are used.';
-      return `<section class="e-card"><h3>Airline colours</h3>
+      return `<section class="e-card"><h2>Airline colours</h2>
           <div class="st-air"><i style="background:${esc(airline?.accent || 'var(--acc)')}"></i>${airline?.logo ? `<img src="${esc(airline.logo)}" alt="">` : ''}<div><b>${esc(airline?.name || 'Stratos')}</b><span>${esc(why)}</span></div></div>
           ${manual ? '<button class="e-btn gap" type="button" data-air-auto>Follow the flight plan again</button>' : ''}
           <p class="e-hint gap">The airline colours the icons, the open app, the main buttons and the wallpaper. Warnings keep their own colours.</p></section>
-        <section class="e-card"><h3>Choose an airline</h3><input class="e-input" id="st-air" value="${esc(query)}" placeholder="Name or code" aria-label="Find an airline" autocomplete="off" spellcheck="false">
+        <section class="e-card"><h2>Choose an airline</h2><input class="e-input" id="st-air" value="${esc(query)}" placeholder="Name or code" aria-label="Find an airline" autocomplete="off" spellcheck="false">
           <div class="st-list flush gap">${searchAirlines(query).map(item => `<button type="button" data-air="${esc(item.icao)}" aria-pressed="${manual && airline?.icao === item.icao}"><i style="background:${esc(item.accent)}"></i><b>${esc(item.icao)}</b><span>${esc(item.name)}</span><em>${esc(item.iata || '')}</em></button>`).join('') || '<div class="e-empty-small">No airline matches.</div>'}</div></section>`;
     },
 
     connection() {
       const on = live.status === 'live';
       const waiting = live.status === 'connecting' || live.status === 'waiting';
-      return `<section class="e-card"><h3>Simulator<span class="e-spacer"></span><span class="e-badge ${on ? 'good' : waiting ? 'warn' : ''}">${esc(connectionText(live.status))}</span></h3>
+      return `<section class="e-card"><h2>Simulator<span class="e-spacer"></span><span class="e-badge ${on ? 'good' : waiting ? 'warn' : ''}">${esc(connectionText(live.status))}</span></h2>
           <dl class="e-kv"><dt>Stratos bridge</dt><dd>${health ? esc(health.version || 'Running') : 'Not found'}</dd><dt>Simulator</dt><dd>${health?.simulator?.connected ? esc(health.simulator.source || 'Connected') : 'Not found'}</dd>${live.detail ? `<dt>Detail</dt><dd class="text">${esc(live.detail)}</dd>` : ''}</dl>
           <div class="e-row gap"><button class="e-btn" type="button" data-check>Check again</button><a class="e-btn" href="pilot.html#settings?panel=phone">Connect a phone</a></div></section>
-        <section class="e-card"><h3>Charts kept for offline use</h3>${row(cache == null ? 'Not measured' : cache >= 1048576 ? `${(cache / 1048576).toFixed(1)} MB` : `${Math.round(cache / 1024)} KB`, 'On this device only.', '<div class="e-row"><button class="e-btn" type="button" data-measure>Measure</button><button class="e-btn danger" type="button" data-clear>Clear</button></div>')}</section>`;
+        <section class="e-card"><h2>Charts kept for offline use</h2>${row(cache == null ? 'Not measured' : cache >= 1048576 ? `${(cache / 1048576).toFixed(1)} MB` : `${Math.round(cache / 1024)} KB`, 'On this device only.', '<div class="e-row"><button class="e-btn" type="button" data-measure>Measure</button><button class="e-btn danger" type="button" data-clear>Clear</button></div>')}</section>`;
     },
 
-    about: () => `<section class="e-card"><h3>Stratos EFB<em>${esc(displayVersion(APP_VERSION))}</em></h3>
+    about: () => `<section class="e-card"><h2>Stratos EFB<em>${esc(displayVersion(APP_VERSION))}</em></h2>
         <div class="e-notice warn"><div><b>For flight simulation only.</b> Never use it to fly a real aircraft.</div></div>
-        <div class="e-row gap"><a class="e-btn" href="index.html">Flight Deck</a><a class="e-btn" href="logbook.html">Logbook</a><a class="e-btn" href="discover.html">Explore</a></div>
+        <div class="e-row gap"><a class="e-btn" href="index.html">Flight Deck</a><a class="e-btn" href="logbook.html">Logbook</a></div>
         <div class="e-row gap"><button class="e-btn danger" type="button" data-reset>Reset the EFB settings</button></div></section>
-      <section class="e-card"><h3>Where it comes from</h3><dl class="e-kv st-from">
+      <section class="e-card"><h2>Where it comes from</h2><dl class="e-kv st-from">
         ${[['Flight plans', 'SimBrief'], ['Weather', 'NOAA Aviation Weather Center'], ['Charts', 'FAA in the United States, each country’s own publisher elsewhere, ChartFox with your account'], ['Airports', 'OurAirports, and OpenStreetMap contributors for the airport maps'], ['Controllers', 'VATSIM'], ['Aircraft photos', 'planespotters.net, credited on each photo'], ['Wallpapers', 'Drawn for Stratos. Airline names and logos belong to the airlines'], ['Typeface', 'Inter, by The Inter Project Authors']].map(([label, value]) => `<dt>${label}</dt><dd class="text">${esc(value)}</dd>`).join('')}</dl></section>`,
   };
 

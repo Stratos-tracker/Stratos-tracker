@@ -191,7 +191,7 @@ function panel(host, state, draw) {
 
 /** The answers in the strip along the top of a page: [label, value, unit, tone]. */
 const answers = cells => cells.filter(Boolean).map(([label, value, unit = '', tone = '']) => `<div class="${tone}"><span>${label}</span><b>${value}${unit ? ` <small>${unit}</small>` : ''}</b></div>`).join('');
-const strip = (title, note = '', cells = []) => `<div class="ttl"><h3>${title}</h3>${note ? `<span>${note}</span>` : ''}</div>${answers(cells)}`;
+const strip = (title, note = '', cells = []) => `<div class="ttl"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</div>${answers(cells)}`;
 const unset = strip('Not set', 'Fill in every box');
 const liveTelemetry = ({ status, snapshot }) => (status === 'live' && snapshot ? snapshot.telemetry : null);
 const f1 = n => n.toFixed(1);
@@ -319,7 +319,7 @@ function descent(host, ctx) {
     const every = [5, 10, 15, 20, 25, 30, 40].find(size => tod / size <= 8) || 50;
     let list = '';
     for (let d = Math.floor(tod / every) * every; d >= 0; d -= every) list += `<div class="${to != null && to <= d + every && to > d ? 'is-next' : ''}"><dt>${d} nm</dt><dd>${level(ideal(d))}</dd></div>`;
-    gates.innerHTML = `<h3>Be at</h3><dl>${list}</dl>`;
+    gates.innerHTML = `<h2>Be at</h2><dl>${list}</dl>`;
   }
   const look = value => { probe = Math.min(scale.maxD, Math.max(0, Math.round(value))); draw(); };
   const place = event => { const box = svg.getBoundingClientRect(); look((scale.W - scale.R - (event.clientX - box.x)) / (scale.W - scale.L - scale.R) * scale.maxD); };
@@ -351,7 +351,7 @@ function holding(host) {
   host.innerHTML = `<article class="tl-page"><div class="tl-fma" data-strip></div><div class="tl-panel">${setter('Inbound course', 'course', 90, '°', 5, { wrap: true })}${chooser('Turns', 'right', [[0, 'Left'], [1, 'Right']], 1)}${setter('Your heading', 'heading', 180, '°', 5, { wrap: true })}${setter('True airspeed', 'tas', 220, 'kt', 5, { min: 80 })}
       ${setter('Wind from', 'windFrom', 270, '°', 10, { wrap: true })}${setter('Wind speed', 'windKt', 0, 'kt', 5)}${chooser('Inbound leg', 'leg', [[60, '1 min'], [90, '1½ min']], 60)}</div>
     <div class="tl-cols"><div><svg class="tl-fig tl-round" viewBox="-205 -205 410 410" role="img"><g data-draw></g><g data-grab><circle cy="-166" r="30" fill="transparent"/><path class="own" transform="translate(0 -160) rotate(180) scale(.86)" d="${PLANE}"/></g></svg></div>
-      <div><section class="tl-how" data-how></section><section class="tl-ref"><h3>Highest holding speed, indicated</h3><table class="tl-tab">${HOLD_SPEEDS.map(([who, rows]) => `<tbody>${rows.map(([band, kt], index) => `<tr>${index ? '' : `<th rowspan="${rows.length}">${who}</th>`}<td>${band}</td><td>${kt} kt</td></tr>`).join('')}</tbody>`).join('')}</table></section></div></div></article>`;
+      <div><section class="tl-how" data-how></section><section class="tl-ref"><h2>Highest holding speed, indicated</h2><table class="tl-tab">${HOLD_SPEEDS.map(([who, rows]) => `<tbody>${rows.map(([band, kt], index) => `<tr>${index ? '' : `<th rowspan="${rows.length}">${who}</th>`}<td>${band}</td><td>${kt} kt</td></tr>`).join('')}</tbody>`).join('')}</table></section></div></div></article>`;
   const svg = host.querySelector('.tl-round'), how = host.querySelector('[data-how]'), head = host.querySelector('[data-strip]');
 
   function draw() {
@@ -366,7 +366,7 @@ function holding(host) {
       parallel: [`Cross the fix and fly ${first}°`, `Hold it for ${minutes(state.leg)}`, `Turn ${away}, back to the fix`],
     }[entry];
     head.innerHTML = strip(`${entry[0].toUpperCase() + entry.slice(1)} entry`, `${right ? 'Right' : 'Left'} turns, inbound ${heading(course)}°`, [['Outbound heading', `${outbound}°`], ['Outbound time', minutes(wind.outSec)], ['Inbound heading', `${inbound}°`]]);
-    how.innerHTML = `<h3>Fly it</h3><ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol><button class="e-btn" type="button" data-time="${wind.outSec}"></button>`;
+    how.innerHTML = `<h2>Fly it</h2><ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol><button class="e-btn" type="button" data-time="${wind.outSec}"></button>`;
     count();
 
     // Drawn with the inbound leg up to the fix at 0,0, then turned to its course.
@@ -552,7 +552,7 @@ function converter(host, ctx) {
   const cell = (index, side, unit) => `<span class="tl-num"><input data-side="${side}" inputmode="decimal" autocomplete="off" aria-label="${PAIRS[index][0]}, ${unit}"><i>${unit}</i></span>`;
   host.innerHTML = `<article class="tl-page"><div class="tl-fma" data-strip></div><div class="tl-conv"><div><svg class="tl-fig" aria-hidden="true"></svg></div>
     <div><div class="tl-pairs">${PAIRS.map(([name, pair], index) => `<div data-i="${index}"><button type="button">${name}</button>${cell(index, 'a', pair.a)}${cell(index, 'b', pair.b)}</div>`).join('')}</div>
-      <section class="tl-lift"><h3>Fuel uplift</h3><div><span class="tl-num"><input data-lit inputmode="decimal" aria-label="Litres on the fuel slip" placeholder="Fuel slip"><i>L</i></span><b>×</b><span class="tl-num"><input data-dens value="0.80" inputmode="decimal" aria-label="Density"><i>kg/L</i></span><b>=</b><output aria-live="polite">––</output></div></section></div></div></article>`;
+      <section class="tl-lift"><h2>Fuel uplift</h2><div><span class="tl-num"><input data-lit inputmode="decimal" aria-label="Litres on the fuel slip" placeholder="Fuel slip"><i>L</i></span><b>×</b><span class="tl-num"><input data-dens value="0.80" inputmode="decimal" aria-label="Density"><i>kg/L</i></span><b>=</b><output aria-live="polite">––</output></div></section></div></div></article>`;
   const svg = host.querySelector('.tl-fig'), head = host.querySelector('[data-strip]'), rows = [...host.querySelectorAll('[data-i]')];
   const read = input => parseFloat(input.value.replace(',', '.'));
 
@@ -673,11 +673,11 @@ function chrono(host) {
   host.innerHTML = `<article class="tl-page"><div class="tl-fma">${strip('Stopwatch', 'It runs on while you use other apps', [['UTC', '<time data-utc></time>'], ['Date', '<time data-date></time>']])}</div>
     <div class="tl-cols tl-clock"><div><svg class="tl-fig tl-dial" viewBox="-205 -205 410 410" role="img" aria-label="Stopwatch"><g class="card">${dial}</g><path class="small" data-min d="M-5 14 0-104 5 14z"/><path class="pen" data-sec d="M0 34Q1.5-60 0-172"/><circle class="hub" r="6"/><text class="run halo" id="tl-sw" y="82" text-anchor="middle"></text></svg>
       <div class="e-row tl-keys"><button class="e-btn primary" type="button" data-sw="go"></button><button class="e-btn" type="button" data-sw="lap">Lap</button><button class="e-btn" type="button" data-sw="reset">Reset</button></div></div>
-    <div><section class="tl-down"><h3>Countdown</h3><output id="tl-cd"></output><i class="tl-bar"><b></b></i>
+    <div><section class="tl-down"><h2>Countdown</h2><output id="tl-cd"></output><i class="tl-bar"><b></b></i>
         <div class="e-row tl-keys"><button class="e-btn primary" type="button" data-cd="go"></button><button class="e-btn" type="button" data-cd="reset">Reset</button><button class="e-btn" type="button" data-more="-15">−15 s</button><button class="e-btn" type="button" data-more="15">+15 s</button></div>
         <div class="tl-presets" role="group" aria-label="Length">${[[60, 'Holding leg'], [90, 'Leg above 14,000 ft'], [120, ''], [180, ''], [300, ''], [600, '']].map(([seconds, use]) => `<button type="button" data-len="${seconds}"><b>${minutes(seconds)}</b>${use ? `<span>${use}</span>` : ''}</button>`).join('')}</div>
         <p class="tl-note">It rings in any EFB app.</p></section>
-      <section data-lapbox hidden><h3>Laps</h3><ol id="tl-laps"></ol></section></div></div></article>`;
+      <section data-lapbox hidden><h2>Laps</h2><ol id="tl-laps"></ol></section></div></div></article>`;
   const find = selector => host.querySelector(selector);
   const elapsed = () => watch.acc + (watch.start ? Date.now() - watch.start : 0);
   function draw() {
@@ -775,17 +775,17 @@ function aircraftref(host, ctx) {
     svg.setAttribute('aria-label', `Airspeed limits of the ${name}: ${bugs.map(([kt, text]) => `${text} ${kt} knots`).join(', ')}, Vmo ${vmo}`);
 
     const free = flaps.filter(([, kt]) => ias <= kt).map(([flap]) => flap);
-    part('can').innerHTML = `<h3>At ${Number.isFinite(ias) ? Math.round(ias) : '––'} kt</h3><ul class="tl-can">${ias > vmo ? '<li class="is-bad">Above Vmo. Slow down.</li>' : ''}
+    part('can').innerHTML = `<h2>At ${Number.isFinite(ias) ? Math.round(ias) : '––'} kt</h2><ul class="tl-can">${ias > vmo ? '<li class="is-bad">Above Vmo. Slow down.</li>' : ''}
       <li class="${free.length ? 'is-ok' : ''}">${free.length ? `Flaps ${free.length === 1 ? free[0] : `up to ${free.at(-1)}`} allowed` : `No flaps until ${Math.max(...flaps.map(([, kt]) => kt))} kt`}</li>
       <li class="${ias <= knots(gear[0]) ? 'is-ok' : ''}">${ias <= knots(gear[0]) ? 'Gear may come down' : `Gear down below ${gear[0]}`}</li><li class="${ias <= knots(gear[1]) ? 'is-ok' : ''}">${ias <= knots(gear[1]) ? 'Gear may come up' : `Gear up below ${gear[1]}`}</li></ul>`;
-    part('gear').innerHTML = `<h3>Landing gear, highest speed</h3><table class="tl-tab"><tbody>${['Going down', 'Coming up', 'Locked down'].map((text, index) => `<tr><td>${text}</td><td>${gear[index].replace(' / ', ' or ')}</td></tr>`).join('')}</tbody></table>`;
+    part('gear').innerHTML = `<h2>Landing gear, highest speed</h2><table class="tl-tab"><tbody>${['Going down', 'Coming up', 'Locked down'].map((text, index) => `<tr><td>${text}</td><td>${gear[index].replace(' / ', ' or ')}</td></tr>`).join('')}</tbody></table>`;
 
     // The plan's own weights against the limits, when it is for this type.
     const planned = wanted === id ? ofp : null, inKg = value => (Number(value) > 0 ? (planned.units === 'lb' ? value / 2.20462 : Number(value)) : null);
     const pounds = ctx.prefs().units === 'lb', mass = kg => fmtNum(pounds ? kg * 2.20462 : kg), unit = pounds ? 'lb' : 'kg';
     const loads = [['Takeoff', 'tow', 'mtow'], ['Landing', 'lw', 'mlw'], ['Zero fuel', 'zfw', 'mzfw']].map(([text, now, most], index) => [text, planned && inKg(planned.weights?.[now]), (planned && inKg(planned.weights?.[most])) || weights[index]]);
     loads.push(['Fuel', planned && inKg(planned.fuel?.block), weights[3]]);
-    part('loads').innerHTML = `<h3>Weights, ${unit}</h3><table class="tl-tab tl-loads"><thead><tr><th></th>${planned ? '<th>Your flight</th>' : ''}<th>Maximum</th>${planned ? '<th>Spare</th>' : ''}</tr></thead><tbody>${loads.map(([text, now, most]) => `<tr><td>${text}</td>${planned ? `<td>${now ? mass(now) : '––'}</td>` : ''}<td>${mass(most)}</td>${planned ? `<td class="${now > most ? 'is-bad' : 'pen'}">${now ? `${mass(Math.abs(most - now))}${now > most ? ' over' : ''}` : '––'}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+    part('loads').innerHTML = `<h2>Weights, ${unit}</h2><table class="tl-tab tl-loads"><thead><tr><th></th>${planned ? '<th>Your flight</th>' : ''}<th>Maximum</th>${planned ? '<th>Spare</th>' : ''}</tr></thead><tbody>${loads.map(([text, now, most]) => `<tr><td>${text}</td>${planned ? `<td>${now ? mass(now) : '––'}</td>` : ''}<td>${mass(most)}</td>${planned ? `<td class="${now > most ? 'is-bad' : 'pen'}">${now ? `${mass(Math.abs(most - now))}${now > most ? ' over' : ''}` : '––'}</td>` : ''}</tr>`).join('')}</tbody></table>`;
   }
   const windows = panel(host, state, draw);
   host.addEventListener('click', event => { const key = event.target.closest('[data-type]'); if (key) { id = key.dataset.type; draw(); } });

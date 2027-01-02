@@ -55,7 +55,7 @@ function recordScore(flight) {
   return score;
 }
 
-function sameFlight(a, b) {
+export function sameFlight(a, b) {
   if (!a || !b) return false;
   const at = Number(a.takeoffTime || a.startTime || 0);
   const bt = Number(b.takeoffTime || b.startTime || 0);

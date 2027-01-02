@@ -288,7 +288,7 @@ export async function mount(root, ctx) {
   function phaseCard() {
     const phase = CABIN_PHASES.find(item => item.id === phaseTab);
     const out = outputForPhase(settings, phase.id);
-    return `<section class="e-card"><h3>${esc(phase.name.replace('&', 'and'))}<em>${esc(phase.hint)}</em></h3>
+    return `<section class="e-card"><h2>${esc(phase.name.replace('&', 'and'))}<em>${esc(phase.hint)}</em></h2>
       <div class="flush cab-list">${ANNOUNCEMENTS.filter(item => item.phase === phase.id).map(row).join('')}</div>
       <div class="cab-out"><span id="cab-out-label">Play these through</span><div class="e-seg" role="group" aria-labelledby="cab-out-label">${[['xplane', 'The PC'], ['efb', 'This device']].map(([id, text]) => `<button type="button" data-phase-output="${id}" aria-pressed="${(out === 'efb') === (id === 'efb')}">${text}</button>`).join('')}</div></div></section>`;
   }
@@ -306,7 +306,7 @@ export async function mount(root, ctx) {
       const missing = bridge && !(bridge.provider && bridge.provider.configured) && info && info.recorded === 0;
       return option(voice.id, `${voiceName(voice.id)}${missing ? ' (no recording)' : ''}`, settings.voices[role]);
     }).join('');
-    return `<section class="e-card"><h3>Voices<span class="e-spacer"></span><span class="e-badge ${audioReady() ? 'good' : 'warn'}">${audioReady() ? 'Ready' : 'Not ready'}</span></h3>
+    return `<section class="e-card"><h2>Voices<span class="e-spacer"></span><span class="e-badge ${audioReady() ? 'good' : 'warn'}">${audioReady() ? 'Ready' : 'Not ready'}</span></h2>
       <div class="e-grid">
         <div class="e-field"><label for="cab-airline">Airline name in the scripts</label><select class="e-select" id="cab-airline"><option value="">From the flight plan</option>${AIRLINE_PROFILES.map(item => option(item.id, item.name, settings.airline)).join('')}</select></div>
         ${settings.airline === 'custom' ? `<div class="e-field"><label for="cab-custom">Name to say</label><input class="e-input" id="cab-custom" value="${esc(settings.customName || '')}" placeholder="Your airline"></div>` : ''}
@@ -321,7 +321,7 @@ export async function mount(root, ctx) {
 
   function panel() {
     const volume = Math.round((settings.volume ?? 0.8) * 100);
-    return `<section class="e-card cab-panel"><h3>Cabin address<span class="e-spacer"></span><span class="e-badge" id="cab-link">Offline</span></h3>
+    return `<section class="e-card cab-panel"><h2>Cabin address<span class="e-spacer"></span><span class="e-badge" id="cab-link">Offline</span></h2>
       <b id="cab-title">Nothing playing</b><span id="cab-sub"></span>
       <div class="e-bar" role="progressbar" aria-label="Announcement progress"><b id="cab-fill"></b></div><code id="cab-time">0:00 / 0:00</code>
       <div class="cab-keys"><button class="e-btn" type="button" id="cab-pause" disabled>Pause</button><button class="e-btn" type="button" id="cab-skip" disabled>Next</button><button class="e-btn" type="button" id="cab-stop" disabled>Stop</button></div>

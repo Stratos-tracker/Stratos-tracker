@@ -26,7 +26,7 @@ function controllers(host, ctx) {
   function station(role, icao) {
     const list = airportCoverage(online, icao).confirmed
       .sort((a, b) => (a.facility.suffix === 'ATIS') - (b.facility.suffix === 'ATIS') || a.facility.rank - b.facility.rank);
-    return `<section class="e-card"><h3>${esc(icao)}<em>${esc(role)}</em><span class="e-spacer"></span><span class="e-badge ${list.length ? 'good' : ''}">${list.length ? `${list.length} online` : 'Nobody online'}</span></h3>
+    return `<section class="e-card"><h2>${esc(icao)}<em>${esc(role)}</em><span class="e-spacer"></span><span class="e-badge ${list.length ? 'good' : ''}">${list.length ? `${list.length} online` : 'Nobody online'}</span></h2>
       ${list.length ? list.map(item => `<div class="on-row"><div><b>${esc(item.facility.label)}</b><span>${esc(item.callsign)}${item.name ? ` ${esc(item.name)}` : ''}</span></div><code>${esc(item.frequency)}</code>${item.atis ? `<p>${esc(item.atis.replace(/\s+/g, ' '))}</p>` : ''}</div>`).join('') : '<p class="e-muted">Announce yourself on UNICOM, 122.800.</p>'}</section>`;
   }
 
@@ -80,7 +80,7 @@ function phraseology(host, ctx) {
   function draw() {
     const [name, lines] = CALLS[step];
     host.innerHTML = `<div class="pg side on-calls"><section class="e-card"><nav class="flush nl on-steps" aria-label="Phase of flight">${CALLS.map(([title], index) => `<button type="button" data-step="${index}" ${index === step ? 'aria-current="step"' : ''}>${title}</button>`).join('')}</nav></section>
-      <section class="e-card"><h3>${esc(name)}<em>${esc(dep)} to ${esc(arr)}</em></h3>
+      <section class="e-card"><h2>${esc(name)}<em>${esc(dep)} to ${esc(arr)}</em></h2>
         <dl class="on-lines">${lines.map(([who, text]) => `<dt class="${who === 'You' ? 'me' : ''}">${who}</dt><dd>${esc(text)}</dd>`).join('')}</dl>
         <div class="e-row gap"><button type="button" class="e-btn" data-step="${step - 1}" ${step ? '' : 'disabled'}>Previous</button><button type="button" class="e-btn primary" data-step="${step + 1}" ${step < CALLS.length - 1 ? '' : 'disabled'}>Next</button></div>
         <p class="e-hint gap">American phraseology for practice. Frequencies, squawk and taxiways are examples: read back what the controller says.</p></section></div>`;

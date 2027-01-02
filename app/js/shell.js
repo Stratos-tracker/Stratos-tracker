@@ -25,7 +25,7 @@ const ICON = {
   // Sidebar destinations
   home: SVG('<path d="M4 20v-7M10 20V5M16 20v-9M22 20H2"/>'),
   flight: SVG('<path d="M3 20.5h18"/><path d="m4.2 14.6 2.3 2.1 13.2-4.3c1.1-.4 1.6-1.6 1-2.5-.5-.7-1.4-1-2.2-.7l-3.9 1.3-6.1-5-2 .7 3.6 5.6-3.9 1.3-2-1.6-1.5.5z"/>'),
-  discover: SVG('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
+  weather: SVG('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>'),
   route: SVG('<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 0 8H9a4 4 0 0 0 0 4h8"/>'),
   logbook: SVG('<path d="M5 4h9a2 2 0 0 1 2 2v14H6a1 1 0 0 1-1-1z"/><path d="M16 6h3v14H6"/><path d="M8 8h4M8 12h4"/>'),
   user: SVG('<circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4.1 3.6-6.5 8-6.5s8 2.4 8 6.5"/>'),
@@ -42,14 +42,13 @@ function iconFor(item) {
   if (item.id === 'bMap' || href === 'index.html') return ICON.home;
   if (item.id === 'bRoute' || href.includes('#plan')) return ICON.route;
   if (href.includes('#/briefing')) return ICON.flight;
-  if (href.startsWith('discover')) return ICON.discover;
+  if (href.startsWith('weather')) return ICON.weather;
   if (href.startsWith('logbook')) return ICON.logbook;
   return ICON.settings;
 }
 
 const PAGE_TITLE = {
   home: 'Flight Deck',
-  discover: 'Explore',
   logbook: 'Logbook',
   weather: 'Weather',
   stats: 'Profile',
@@ -58,21 +57,20 @@ const PAGE_TITLE = {
 /**
  * The destinations, in the order the Flight Deck's own menu lists them.
  * Anything that used to have its own tab lives one step inside Flight Deck
- * (the map's tools) or Explore (weather, airports, charts, statistics).
+ * (the map's tools) or Profile (airports, charts, statistics, the phone's Live page).
  */
 const NAV = [
   { href: 'index.html', label: 'Flight Deck', page: 'home', group: 'Fly' },
   { href: 'efb.html#/briefing', label: 'Flight', page: 'flight', group: 'Fly' },
   { href: 'index.html#plan', label: 'Flight Planning', page: 'plan', group: 'Fly' },
   { href: 'logbook.html', label: 'Logbook', page: 'logbook', group: 'Fly' },
-  { href: 'discover.html', label: 'Explore', page: 'explore', group: 'Explore' },
+  { href: 'weather.html', label: 'Weather', page: 'weather', group: 'Fly' },
 ];
 const PROFILE = { href: 'pilot.html#settings', label: 'Profile', page: 'profile', group: 'Account' };
 
 /** Which destination a page belongs to, for the menu's current-page marker. */
 function navPage(page) {
-  if (page === 'discover' || page === 'weather' || page === 'live') return 'explore';
-  if (page === 'stats' || page === 'checklists') return 'profile';
+  if (page === 'stats' || page === 'checklists' || page === 'live') return 'profile';
   return page;
 }
 

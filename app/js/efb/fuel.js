@@ -42,10 +42,10 @@ export async function mount(root, ctx) {
     const balance = sheet.difference == null ? '' : sheet.balanced === false
       ? `<div class="e-notice warn"><div><b>${fmtNum(Math.abs(inUnit(sheet.difference)))} ${unit} ${sheet.difference > 0 ? 'more' : 'less'} than the parts add up to.</b> Check the block fuel or the parts.</div></div>`
       : '<p class="is-ok fu-ok">The parts add up to the block fuel.</p>';
-    return `<section class="e-card"><h3>Block fuel<span class="e-spacer"></span><b class="fu-block">${show(sheet.block)} <small>${unit}</small></b></h3>
+    return `<section class="e-card"><h2>Block fuel<span class="e-spacer"></span><b class="fu-block">${show(sheet.block)} <small>${unit}</small></b></h2>
         ${total ? `<div class="fu-bar" role="img" aria-label="Share of each part">${known.map(row => `<i class="fu-${row.key}" style="flex-grow:${row.value}"></i>`).join('')}</div>` : ''}
         <div class="flush gap"><table class="e-table"><tbody>${sheet.rows.map(row => `<tr><td><i class="fu-key fu-${row.key}"></i><span>${esc(row.label)}</span></td><td class="num">${row.value == null ? '<span class="e-muted">Not stated</span>' : show(row.value)}</td><td class="num e-muted">${row.value != null && total ? `${Math.round(row.value / total * 100)}%` : ''}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="e-card"><h3>On board<em>${unit}</em></h3>
+      <section class="e-card"><h2>On board<em>${unit}</em></h2>
         <div class="ro">${readout('Takeoff', show(sheet.takeoff))}${readout('Landing', show(arrival?.landing), arrival?.landing != null && arrival.reservePlusAlternate != null && arrival.landing < arrival.reservePlusAlternate ? 'is-bad' : 'is-ok')}${readout('Reserve and alternate', show(arrival?.reservePlusAlternate))}${hours && trip ? readout('Average burn', `${show(trip / hours)} <small>/h</small>`) : ''}</div>
         <div class="gap">${balance}</div>${(sheet.notes || []).map(note => `<p class="e-hint">${esc(note)}</p>`).join('')}</section>`;
   }
@@ -59,7 +59,7 @@ export async function mount(root, ctx) {
       return;
     }
     const input = (key, label, hint) => `<div class="e-field"><label for="fu-${key}">${esc(label)}</label><div class="e-unit"><input id="fu-${key}" data-part="${key}" value="${esc(typed[key])}" inputmode="decimal" placeholder="${key === 'block' ? 'Total of the parts' : ' '}" ${key === 'trip' || key === 'reserve' ? 'data-need' : ''}><i>${unit}</i></div><span class="e-hint">${esc(hint)}</span></div>`;
-    root.innerHTML = `${bar}<div class="pg two"><section class="e-card"><h3>Your figures</h3><div class="e-grid two">${FUEL_COMPONENTS.map(item => input(item.key, item.label, item.hint)).join('')}${input('block', 'Block fuel', 'Leave empty to total the parts')}</div></section><div class="stack" data-result>${result(typedSheet())}</div></div>`;
+    root.innerHTML = `${bar}<div class="pg two"><section class="e-card"><h2>Your figures</h2><div class="e-grid two">${FUEL_COMPONENTS.map(item => input(item.key, item.label, item.hint)).join('')}${input('block', 'Block fuel', 'Leave empty to total the parts')}</div></section><div class="stack" data-result>${result(typedSheet())}</div></div>`;
   }
 
   root.addEventListener('click', event => {

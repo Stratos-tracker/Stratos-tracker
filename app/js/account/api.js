@@ -240,8 +240,15 @@ export async function syncFlights(flights, { batch = 200, onProgress } = {}) {
   if (!list.length) return { received: 0, total: 0 };
   let sent = 0;
   let total = 0;
-  for (let i = 0; i < list.length; i += batch) {
-    const slice = list.slice(i, i + batch);
+  while (sent < list.length) {
+    // The server refuses a request over 3 MB, and a flight with its track can be 100 KB.
+    const slice = [];
+    for (let size = 0; slice.length < batch && sent + slice.length < list.length;) {
+      const flight = list[sent + slice.length];
+      size += JSON.stringify(flight).length;
+      if (slice.length && size > 2.5e6) break;
+      slice.push(flight);
+    }
     const payload = await request('/api/flights/sync', { method: 'POST', body: { flights: slice } });
     sent += slice.length;
     total = Number(payload.total) || total;

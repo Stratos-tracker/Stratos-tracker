@@ -60,17 +60,17 @@ export async function mount(root, ctx) {
 
     const box = (key, label, { need = false, suffix = unit, hint = '' } = {}) => `<div class="e-field"><label for="ls-${key}">${label}</label><div class="e-unit"><input id="ls-${key}" data-key="${key}" value="${esc(typed(key))}" inputmode="decimal" placeholder="${need ? 'Required' : 'Optional'}" ${need ? 'data-need' : ''}><i>${suffix}</i></div>${hint ? `<span class="e-hint">${hint}</span>` : ''}</div>`;
     const need = { need: true };
-    const inputCard = `<section class="e-card"><h3>Loading</h3><div class="e-grid two">${box('oew', 'Empty weight (OEW)', need)}${box('pax', 'Passengers', { need: true, suffix: 'pax' })}${box('paxWeight', 'Weight per passenger', { need: true, hint: 'With bags, as your airline counts it' })}${box('cargo', 'Cargo')}${box('crew', 'Crew and equipment')}${box('fuel', 'Takeoff fuel', need)}${box('tripFuel', 'Trip fuel', need)}</div></section>
-      <section class="e-card"><h3>Limits</h3><div class="e-grid three">${box('mzfw', 'Max zero fuel')}${box('mtow', 'Max takeoff')}${box('mlw', 'Max landing')}</div></section>`;
-    const planCard = `<section class="e-card"><h3>As filed<em>${unit}</em></h3><dl class="e-kv">
+    const inputCard = `<section class="e-card"><h2>Loading</h2><div class="e-grid two">${box('oew', 'Empty weight (OEW)', need)}${box('pax', 'Passengers', { need: true, suffix: 'pax' })}${box('paxWeight', 'Weight per passenger', { need: true, hint: 'With bags, as your airline counts it' })}${box('cargo', 'Cargo')}${box('crew', 'Crew and equipment')}${box('fuel', 'Takeoff fuel', need)}${box('tripFuel', 'Trip fuel', need)}</div></section>
+      <section class="e-card"><h2>Limits</h2><div class="e-grid three">${box('mzfw', 'Max zero fuel')}${box('mtow', 'Max takeoff')}${box('mlw', 'Max landing')}</div></section>`;
+    const planCard = `<section class="e-card"><h2>As filed<em>${unit}</em></h2><dl class="e-kv">
       ${[['Empty weight (OEW)', show(w.oew)], ['Passengers', w.pax ?? '—'], ['Cargo', show(w.cargo)], ['Payload', show(w.payload)], ['Zero fuel weight (ZFW)', show(w.zfw)], ['Takeoff weight (TOW)', show(w.tow)], ['Landing weight (LW)', show(w.lw)]].map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
       ${landing.source === 'calculated' ? '<p class="e-hint gap">Landing weight is the takeoff weight less the trip fuel.</p>' : ''}</section>`;
-    const cgCard = `<section class="e-card"><h3>Centre of gravity<em>% MAC</em></h3>
+    const cgCard = `<section class="e-card"><h2>Centre of gravity<em>% MAC</em></h2>
       ${cg != null ? `<div class="ro">${readout('Takeoff CG', `${esc(cg)}%`, sheet.cgCheck ? (sheet.cgCheck.inside ? 'is-ok' : 'is-bad') : '', inputs.cg === '' ? 'From the flight plan' : 'You typed this')}</div>` : ''}
       ${sheet.cgCheck && !sheet.cgCheck.inside ? `<div class="e-notice bad gap"><div><b>Outside the limits</b> you set, ${esc(sheet.cgCheck.min)} to ${esc(sheet.cgCheck.max)}% MAC.</div></div>` : ''}
       <div class="e-grid three ${cg != null ? 'gap' : ''}">${box('cg', 'Your CG', { suffix: '%' })}${box('cgMin', 'Forward limit', { suffix: '%' })}${box('cgMax', 'Aft limit', { suffix: '%' })}</div>
       ${cg == null ? '<p class="e-hint gap">SimBrief gave no CG and Stratos will not guess one. Read it from your aircraft’s own loading page.</p>' : ''}</section>`;
-    const resultCard = `<section class="e-card"><h3>Weights against limits<em>${unit}</em><span class="e-spacer"></span>${w.tow ? `<span class="e-badge ${over ? 'bad' : 'good'}">${over ? 'Over a limit' : 'Within limits'}</span>` : ''}</h3>${stack(w) || `<div class="e-notice warn"><div>${plan ? 'This plan states no weights.' : 'Fill in the amber boxes to see the weights.'}</div></div>`}
+    const resultCard = `<section class="e-card"><h2>Weights against limits<em>${unit}</em><span class="e-spacer"></span>${w.tow ? `<span class="e-badge ${over ? 'bad' : 'good'}">${over ? 'Over a limit' : 'Within limits'}</span>` : ''}</h2>${stack(w) || `<div class="e-notice warn"><div>${plan ? 'This plan states no weights.' : 'Fill in the amber boxes to see the weights.'}</div></div>`}
       ${plan ? '' : sheet.notes.filter(note => !/CG|gravity/.test(note)).map(note => `<p class="e-hint gap">${esc(note)}</p>`).join('')}</section>`;
 
     const caret = keep ? document.activeElement?.selectionStart : null;

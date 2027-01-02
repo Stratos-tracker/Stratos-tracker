@@ -91,7 +91,7 @@ export async function mount(root, ctx) {
     const track = Array.isArray(flight.track) ? flight.track.length : 0;
     const rows = [['Date', dateText(flight.startTime)], ['Started', clockText(flight.startTime)], ['Flight time', durationText(durationMinutes(flight))], ['Distance', flight.distanceNm != null ? `${fmtNum(flight.distanceNm, 0)} nm` : '—'], ['Highest', flight.maxAlt ? fmtFt(flight.maxAlt) : '—'],
       ['Touchdown', rate(flight)], ['Runway', landing?.runway ? landing.runway.id : '—'], ['Fuel at departure', flight.fuelDep != null ? fmtNum(flight.fuelDep) : '—'], ['Fuel at arrival', flight.fuelArr != null ? fmtNum(flight.fuelArr) : '—'], ['Simulator', flight.sim || '—']];
-    return `<section class="e-card" id="log-detail"><h3>${esc(flight.depAirport || '????')} to ${esc(flight.arrAirport || '????')}<em>${esc(flight.callsign || '')}</em><span class="e-spacer"></span><button class="cx-icon" type="button" data-close-detail aria-label="Close">${glyph('close')}</button></h3>
+    return `<section class="e-card" id="log-detail"><h2>${esc(flight.depAirport || '????')} to ${esc(flight.arrAirport || '????')}<em>${esc(flight.callsign || '')}</em><span class="e-spacer"></span><button class="cx-icon" type="button" data-close-detail aria-label="Close">${glyph('close')}</button></h2>
       <p class="e-muted">${esc([flight.aircraft || 'Aircraft not reported', flight.registration].filter(Boolean).join(', '))}. ${flight.recordedBy === 'bridge' ? 'Recorded by Stratos.' : 'Typed in or imported.'}</p>
       <dl class="e-kv gap">${rows.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
       ${flight.notes ? `<p class="gap">${esc(flight.notes)}</p>` : ''}

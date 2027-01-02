@@ -305,7 +305,7 @@ export async function mount(root, ctx) {
   function renderIndex() {
     renderAirports();
     renderHeader();
-    const rows = needsChartfox() ? chartfoxGroups() : entries();
+    const rows = !icao ? [] : needsChartfox() ? chartfoxGroups() : entries();
     if (!tab || !rows.some(row => row.tab === tab)) tab = rows.length ? defaultTab(rows) : (tab || 'taxi');
     const counts = Object.fromEntries(TABS.map(t => [t.key, rows.filter(row => row.tab === t.key).length]));
     tabsEl.innerHTML = TABS.map(t => `<button type="button" role="tab" data-tab="${t.key}" aria-selected="${t.key === tab}" title="${t.title}"${counts[t.key] ? '' : ' disabled'}>${t.label}<span>${counts[t.key] || ''}</span></button>`).join('');
@@ -463,7 +463,7 @@ export async function mount(root, ctx) {
   /* ── the viewer ──────────────────────────────────────────────────────── */
   function sourcesPanel(sources) {
     if (!sources.length) return '';
-    return `<section class="e-card"><h3>Official publishers for ${esc(icao)}</h3><div class="flush">${sources.map(source => {
+    return `<section class="e-card"><h2>Official publishers for ${esc(icao)}</h2><div class="flush">${sources.map(source => {
       const licence = licenceFor(source.licenceCategory || source.licence);
       const access = source.accessLabel ? { label: source.accessLabel } : accessFor(source);
       return `<a class="cx-row" href="${esc(source.url || source.terms || '')}" target="_blank" rel="noopener"><span><b>${esc(source.name || source.label || 'Publisher')}</b><small>${esc(access.label || licence.label)}</small></span>${glyph('exit', 17)}</a>`;

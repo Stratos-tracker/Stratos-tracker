@@ -390,7 +390,7 @@ export async function mount(root, ctx) {
       : current ? (state.manualProfile ? 'Chosen by you.' : ofp?.aircraft?.icao ? 'From your flight plan.' : 'Your usual aircraft.')
         : liveStatus().status === 'offline' ? 'The Stratos bridge is offline, so no airframe can be detected. Choose one.'
           : detected && detected.type ? detected.reason : 'Choose the aircraft you are flying.';
-    return `<section class="e-card"><h3>Aircraft${here ? '<span class="e-spacer"></span><span class="e-badge good">Detected</span>' : ''}</h3>
+    return `<section class="e-card"><h2>Aircraft${here ? '<span class="e-spacer"></span><span class="e-badge good">Detected</span>' : ''}</h2>
       <select class="e-select ${current ? '' : 'is-need'}" id="perf-profile" aria-label="Aircraft"><option value="">Choose an aircraft</option>${(state.database ? state.database.profiles : []).map(item => `<option value="${esc(item.id)}" ${item.id === state.profileId ? 'selected' : ''}>${esc(profileLabel(item))} (${esc(item.icao)})</option>`).join('')}</select>
       <p class="e-hint gap">${esc(line)}</p>
       ${state.manualProfile && detected && detected.profile && detected.profile.id !== state.profileId ? `<button class="e-btn small gap" type="button" data-use-detected>Use ${esc(profileLabel(detected.profile))} from X-Plane</button>` : ''}</section>`;
@@ -399,7 +399,7 @@ export async function mount(root, ctx) {
   function runwayCard() {
     const takeoff = state.phase === 'takeoff';
     const note = state.airportMissing ? 'This airport is not in the directory. Type its elevation and runway length.' : state.runwayMissing;
-    return `<section class="e-card"><h3>Runway<em>${esc(state.airportName)}</em></h3><div class="pf-in">
+    return `<section class="e-card"><h2>Runway<em>${esc(state.airportName)}</em></h2><div class="pf-in">
         <div class="e-field"><label for="perf-airport">Airport</label><input class="e-input" id="perf-airport" value="${esc(state.airport)}" placeholder="ICAO" data-need autocomplete="off" spellcheck="false" maxlength="4"></div>
         <div class="e-field"><label for="perf-runway">Runway</label><select class="e-select" id="perf-runway"><option value="">Choose</option>${state.runwayRows.map(row => `<option value="${esc(row.key)}" ${row.key === state.runway ? 'selected' : ''}>${esc(row.id)}${row.ambiguous && row.lengthFt ? ` (${fmtNum(row.lengthFt)} ft)` : ''}</option>`).join('')}</select></div>
         ${field('runwayLengthFt', takeoff ? 'Takeoff run (TORA)' : 'Landing (LDA)', 'ft')}${field('elevationFt', 'Elevation', 'ft', true)}
@@ -408,7 +408,7 @@ export async function mount(root, ctx) {
   }
 
   function conditionsCard() {
-    return `<section class="e-card"><h3>Weather<em>${state.weatherAt ? `METAR from ${esc(fmtAge(state.weatherAt))}` : ''}</em></h3><div class="pf-in three">
+    return `<section class="e-card"><h2>Weather<em>${state.weatherAt ? `METAR from ${esc(fmtAge(state.weatherAt))}` : ''}</em></h2><div class="pf-in three">
         ${field('windFromDeg', 'Wind from', '°')}${field('windKt', 'Speed', 'kt')}${field('gustKt', 'Gust', 'kt')}</div><div class="pf-in gap">${field('oatC', 'Temperature', '°C', true)}${field('qnhHpa', 'QNH', 'hPa', true)}</div>
       ${state.metarRaw ? `<code class="e-code gap e-small">${esc(state.metarRaw)}</code>` : ''}</section>`;
   }
@@ -423,7 +423,7 @@ export async function mount(root, ctx) {
         + choices('thrust', 'Thrust', [['auto', airbus ? 'Flex' : 'Assumed temperature'], ['toga', airbus ? 'TOGA' : 'Full']], opt.thrust)
       : choices('ldgFlaps', airbus ? 'Configuration' : 'Flaps', landingFlaps(current).map(f => [f.id, f.id]), opt.ldgFlaps || landingFlaps(current)[0].id)
         + choices('autobrake', 'Autobrake', autobrakes(current).map(([id]) => [id, id]), opt.autobrake || defaultBrake(current));
-    return `<section class="e-card"><h3>${takeoff ? 'Takeoff' : 'Landing'} settings</h3><div class="pf-in"><div class="pf-wide">${field('weight', takeoff ? 'Takeoff weight' : 'Landing weight', unit, true)}</div>${options}</div></section>`;
+    return `<section class="e-card"><h2>${takeoff ? 'Takeoff' : 'Landing'} settings</h2><div class="pf-in"><div class="pf-wide">${field('weight', takeoff ? 'Takeoff weight' : 'Landing weight', unit, true)}</div>${options}</div></section>`;
   }
 
   /* ── Graphics ───────────────────────────────────────────────────── */
@@ -522,15 +522,15 @@ export async function mount(root, ctx) {
     const warnings = evaluation.warnings.filter(text => !/input window/.test(text));
     const verdict = !lengthFt ? ['warn', 'No runway length'] : est.fits ? ['good', `${fmtNum(est.marginFt)} ft to spare`] : ['bad', takeoff ? 'Cannot take off here' : 'Cannot land here'];
     const fix = est.fits || !lengthFt ? '' : `<div class="e-notice bad"><div><b>${fmtNum(takeoff ? est.requiredFt : est.factoredFt)} ft needed, ${fmtNum(lengthFt)} ft available.</b> ${takeoff ? 'Lower the weight, set more flap or use a longer runway.' : 'Use more autobrake, more flap or a longer runway.'}</div></div>`;
-    return `<section class="e-card pf-out"><h3>${takeoff ? 'Takeoff' : 'Landing'} ${esc(state.airport)} ${esc(runway)}<em>${esc(current.name)}</em><span class="e-spacer"></span><span class="e-badge ${verdict[0]}">${verdict[1]}</span></h3>
+    return `<section class="e-card pf-out"><h2>${takeoff ? 'Takeoff' : 'Landing'} ${esc(state.airport)} ${esc(runway)}<em>${esc(current.name)}</em><span class="e-spacer"></span><span class="e-badge ${verdict[0]}">${verdict[1]}</span></h2>
         ${speeds(est, takeoff, current)}${runwaySvg(est, takeoff)}</section>${fix}
-      <div class="pg two"><section class="e-card"><h3>Distances<em>ft</em></h3><div class="lims pf-lims">${takeoff
+      <div class="pg two"><section class="e-card"><h2>Distances<em>ft</em></h2><div class="lims pf-lims">${takeoff
         ? bar('Takeoff', est.todrFt, lengthFt, 'Needed to reach 35 ft') + bar('Stop from V1', est.asdrFt, lengthFt, 'Accelerate, then stop') + bar('Engine out', est.agdFt, lengthFt, 'Accelerate, then go on to 35 ft')
         : bar('To stop', est.stopFt, lengthFt, 'From 50 ft over the threshold') + bar('With margin', est.factoredFt, lengthFt, '15% added in flight')}</div></section>
-        <section class="e-card"><h3>Weight<em>${unit}</em></h3><div class="lims pf-lims">${bar(takeoff ? 'Structure' : 'Landing limit', weightKg, limitKg, '', mass(weightKg), mass(limitKg))}${takeoff ? ['runway', 'climb'].filter(key => est.limits[key] != null).map(key => bar(key === 'runway' ? 'This runway' : 'Climb', weightKg, est.limits[key], '', mass(weightKg), mass(est.limits[key]))).join('') : ''}</div>
+        <section class="e-card"><h2>Weight<em>${unit}</em></h2><div class="lims pf-lims">${bar(takeoff ? 'Structure' : 'Landing limit', weightKg, limitKg, '', mass(weightKg), mass(limitKg))}${takeoff ? ['runway', 'climb'].filter(key => est.limits[key] != null).map(key => bar(key === 'runway' ? 'This runway' : 'Climb', weightKg, est.limits[key], '', mass(weightKg), mass(est.limits[key]))).join('') : ''}</div>
           ${takeoff ? `<dl class="e-kv gap"><dt>Most you can take off with</dt><dd>${fmtNum(mass(est.maxTowKg))}, limited by ${est.limitedBy === 'structural' ? 'the structure' : est.limitedBy === 'climb' ? 'the climb' : 'the runway'}</dd><dt>Climb with an engine out</dt><dd class="${est.gradientPct < est.minGradientPct ? 'is-bad' : ''}">${est.gradientPct}%, at least ${est.minGradientPct}% needed</dd></dl>` : ''}</section>
-        <section class="e-card"><h3>Wind on the runway</h3>${conditions.wind ? `<div class="pf-wind">${windRose(conditions.wind.runwayHeading, { direction: conditions.wind.windFrom, speedKt: conditions.wind.speedKt, gustKt: conditions.wind.gustKt })}${windReadouts(conditions.wind)}</div>` : '<p class="e-muted">Choose a runway and type the wind.</p>'}</section>
-        <section class="e-card"><h3>Air</h3><dl class="e-kv"><dt>Pressure altitude</dt><dd>${conditions.pressureAltitudeFt != null ? fmtFt(conditions.pressureAltitudeFt) : '—'}</dd><dt>Density altitude</dt><dd>${conditions.densityAltitudeFt != null ? fmtFt(conditions.densityAltitudeFt) : '—'}</dd><dt>Difference from standard</dt><dd>${conditions.isaDeviationC != null ? `${conditions.isaDeviationC > 0 ? '+' : ''}${conditions.isaDeviationC}°C` : '—'}</dd></dl></section></div>
+        <section class="e-card"><h2>Wind on the runway</h2>${conditions.wind ? `<div class="pf-wind">${windRose(conditions.wind.runwayHeading, { direction: conditions.wind.windFrom, speedKt: conditions.wind.speedKt, gustKt: conditions.wind.gustKt })}${windReadouts(conditions.wind)}</div>` : '<p class="e-muted">Choose a runway and type the wind.</p>'}</section>
+        <section class="e-card"><h2>Air</h2><dl class="e-kv"><dt>Pressure altitude</dt><dd>${conditions.pressureAltitudeFt != null ? fmtFt(conditions.pressureAltitudeFt) : '—'}</dd><dt>Density altitude</dt><dd>${conditions.densityAltitudeFt != null ? fmtFt(conditions.densityAltitudeFt) : '—'}</dd><dt>Difference from standard</dt><dd>${conditions.isaDeviationC != null ? `${conditions.isaDeviationC > 0 ? '+' : ''}${conditions.isaDeviationC}°C` : '—'}</dd></dl></section></div>
       ${warnings.length ? `<div class="e-notice warn"><div>${warnings.map(esc).join('<br>')}</div></div>` : ''}
       <details class="e-card pf-how"><summary>Stratos estimate, for flight simulation only</summary>
         <p>Takeoff speeds start from the ${esc(current.name)} reference speeds for each flap setting, scaled by weight and kept above the minimum control speeds. Thrust, engine count and climb drag belong to the type. V1 is the highest the runway allows, and the best setting is the one with the highest assumed temperature that fits, never more than 25% below full thrust.</p>

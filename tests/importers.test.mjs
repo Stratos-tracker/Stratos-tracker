@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { deflateRawSync } from 'node:zlib';
 import {
-  readFlightFile, flightsFromCsv, flightsFromJson, parseCsv, parseDate, parseDuration, detectSource,
+  readFlightFile, readFlightFiles, flightsFromCsv, flightsFromJson, parseCsv, parseDate, parseDuration, detectSource,
 } from '../app/js/lib/importers.js';
 
 const VOLANTA = `Origin,Destination,DepartureTime,Duration,Airline,Callsign,FlightNumber,AircraftType,AircraftRegistration,Route,ArrivalTime,Distance,Fuel
@@ -96,4 +97,84 @@ test('a file that cannot be a flight log says so instead of importing nothing qu
   assert.throws(() => flightsFromJson('{"profile":{}}', 'Volanta'), /No flight list/);
   assert.equal(readFlightFile('Volanta.csv', VOLANTA).length, 2);
   assert.equal(readFlightFile('export.json', '{"flights":[{"origin":"EGLL","destination":"KBOS"}]}').length, 1);
+});
+
+/* A Volanta account export, made up but shaped like the real one. */
+const point = (minute, ground, alt = 30000) => ({
+  'north.south': `45° 30' ${minute}.00" N`, 'east.west': `73° 30' ${minute}.00" W`, time: `2026-05-01T10:${String(minute).padStart(2, '0')}:00.000Z`,
+  'is.on.ground': ground, altitude: alt, 'ground.speed': 440.4, 'vertical.speed': -10.2, 'height.agl': 29000, 'heading.true': -90,
+});
+const volanta = (id, state, extra = {}) => ({
+  id, 'flight.state': state, 'source.icao': 'CYUL', 'target.icao': 'KJFK', 'aircraft.icao': 'A320', 'tail.number': 'C-TEST', callsign: 'TST1',
+  'flight.distance': 290.4, 'is.diverted': false, divert: { icaoCode: 'KBOS' }, 'flight.path': [], 'event.list': [], ...extra,
+});
+const FLOWN = volanta('aaa', 'Completed', {
+  'block.off.time': '2026-05-01T10:00:00.000', 'on.blocks.time': '2026-05-01T10:30:00.000', 'air.time': 900,
+  'flight.path': [point(1, true, 100), point(5, false), point(25, false), point(28, true, 20)],
+  'event.list': [
+    { rate: 1, time: '2026-05-01T10:02:00.0' },
+    { landingRate: -900, time: '2026-05-01T10:10:00.0' },
+    { landingRate: -180, groundSpeed: 130, latitude: 40.6, longitude: -73.7, time: '2026-05-01T10:25:30.0' },
+    { landingRate: -210, groundSpeed: 128, latitude: 40.6, longitude: -73.7, time: '2026-05-01T10:25:33.0' },
+    { landingRate: 40, time: '2026-05-01T10:25:35.0' },
+  ],
+});
+
+function zip(files, { stored = false } = {}) {
+  const local = [], central = [];
+  let offset = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const label = Buffer.from(name), body = stored ? Buffer.from(content) : deflateRawSync(Buffer.from(content));
+    const head = Buffer.alloc(30), dir = Buffer.alloc(46);
+    head.writeUInt32LE(0x04034b50); head.writeUInt16LE(label.length, 26);
+    dir.writeUInt32LE(0x02014b50); dir.writeUInt16LE(stored ? 0 : 8, 10); dir.writeUInt32LE(body.length, 20); dir.writeUInt16LE(label.length, 28); dir.writeUInt32LE(offset, 42);
+    local.push(head, label, body); central.push(dir, label); offset += 30 + label.length + body.length;
+  }
+  const end = Buffer.alloc(22), directory = Buffer.concat(central);
+  end.writeUInt32LE(0x06054b50); end.writeUInt16LE(Object.keys(files).length, 10); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, directory, end]);
+}
+const EXPORT = {
+  'volanta-export/account.json': '{"email":"x"}',
+  'volanta-export/flights/aaa.json': JSON.stringify(FLOWN),
+  'volanta-export/flights/bbb.json': JSON.stringify(volanta('bbb', 'Cancelled', { 'flight.path': [point(5, false), point(9, false)] })),
+  'volanta-export/flights/ccc.json': JSON.stringify(volanta('ccc', 'TimedOut')),
+};
+
+test('the zip Volanta gives you is read as it is, with hours, landing and track', async () => {
+  const { flights, files, empty } = await readFlightFiles([new File([zip(EXPORT)], '01a268a0-2026-12-12.zip')]);
+  assert.equal(files, 3, 'only the flights are opened, not the account');
+  assert.equal(empty, 1, 'a plan that never took off is left out and counted');
+  const [flown, cut] = flights;
+  assert.equal(flown.id, 'import-volanta-aaa');
+  assert.equal(flown.source, 'Volanta', 'whatever the file is called');
+  assert.deepEqual([flown.depAirport, flown.arrAirport, flown.aircraft, flown.registration, flown.distanceNm], ['CYUL', 'KJFK', 'A320', 'C-TEST', 290]);
+  assert.equal(flown.complete, true);
+  assert.equal(flown.takeoffTime, Date.UTC(2026, 4, 1, 10, 5));
+  assert.equal(flown.landingTime - flown.takeoffTime, 900000, 'the hours are the air time Volanta states');
+  assert.equal(flown.landing.vsFpm, -210, 'the hardest touch of the final landing, not the touch and go');
+  assert.equal(flown.maxAlt, 30000);
+  assert.equal(flown.track.length, 4);
+  assert.deepEqual(flown.track[1], { lat: 45.50139, lon: -73.50139, t: Date.UTC(2026, 4, 1, 10, 5), alt: 30000, gs: 440, vs: -10, agl: 29000, hdg: 270 });
+  assert.equal(cut.complete, false, 'a flight that was really flown but never finished is kept as unfinished');
+  assert.equal(cut.incomplete, true);
+  assert.ok(!('landingTime' in cut), 'and it claims no landing');
+});
+
+test('flights can also be chosen one by one, or as a zip inside a zip', async () => {
+  const one = new File([JSON.stringify(FLOWN)], 'aaa.json');
+  assert.equal((await readFlightFiles([one, new File([VOLANTA], 'volanta.csv')])).flights.length, 3);
+  const inner = zip({ 'flights/aaa.json': JSON.stringify(FLOWN) });
+  assert.equal((await readFlightFiles([new File([zip({ 'flights.zip': inner }, { stored: true })], 'x.zip')])).flights.length, 1);
+  await assert.rejects(readFlightFiles([new File([zip(EXPORT).subarray(0, 300)], 'x.zip')]), /damaged/);
+  await assert.rejects(readFlightFiles([new File(['{"email":"x"}'], 'account.json')]), /No flight list/);
+});
+
+test('a CSV flight counts in the logbook, and a long track still fits the account', async () => {
+  const [flight] = flightsFromCsv(VOLANTA, 'Volanta');
+  assert.equal(flight.complete, true);
+  assert.equal(flight.landingTime - flight.takeoffTime, 405 * 60000);
+  const path = Array.from({ length: 4000 }, (_, i) => ({ ...point(5, false), time: new Date(Date.UTC(2026, 4, 1) + i * 1000).toISOString() }));
+  const [long] = flightsFromJson(JSON.stringify({ ...FLOWN, 'flight.path': path }));
+  assert.ok(JSON.stringify(long).length < 110 * 1024, 'the server skips a flight over 110 KB');
 });

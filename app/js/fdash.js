@@ -20,14 +20,13 @@ const CSS = `
 #fdash .fd-id{display:flex;flex-direction:column;min-width:0}
 #fdash .fd-id b{font-size:clamp(18px,2.2vw,26px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fdash .fd-id span{font-size:13px;color:rgba(225,236,250,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fdash .fd-live{margin-left:6px;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(74,222,128,.12);color:#86efac;border:1px solid rgba(74,222,128,.35)}
-#fdash .fd-live i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:fdPulse 2s infinite}
-@keyframes fdPulse{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+#fdash .fd-live{margin-left:6px;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(74,222,128,.12);color:#86efac;border:1px solid rgba(74,222,128,.35)}
+#fdash .fd-live i{width:7px;height:7px;border-radius:50%;background:#4ade80}
 #fdash .fd-sp{flex:1}
-#fdash .fd-x{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(8,14,30,.45);color:#e6eef8;font:600 13px 'Inter',var(--s-font,system-ui);cursor:pointer;backdrop-filter:blur(10px)}
+#fdash .fd-x{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(8,14,30,.45);color:#e6eef8;font:600 13px 'Inter',var(--s-font,system-ui);cursor:pointer}
 #fdash .fd-x:hover{background:rgba(255,255,255,.12)}
 #fdash .fd-x:focus-visible{outline:2px solid #e58ae0;outline-offset:2px}
-#fdash .fd-x kbd{font:600 11px 'Inter',system-ui;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.12)}
+#fdash .fd-x kbd{font:600 12px 'Inter',system-ui;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.12)}
 #fdash .fd-hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:end;gap:clamp(16px,3vw,48px);min-height:0}
 #fdash .fd-lbl{display:block;font-size:12px;font-weight:700;color:rgba(214,229,247,.66);margin-bottom:6px}
 #fdash .fd-clock{font-size:clamp(64px,11vw,176px);font-weight:200;line-height:.92;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -54,12 +53,12 @@ const CSS = `
 #fdash .fd-mid{text-align:center;font-variant-numeric:tabular-nums}
 #fdash .fd-mid b{display:block;font-size:clamp(22px,2.4vw,34px);font-weight:600}
 #fdash .fd-mid span{font-size:13px;color:rgba(214,229,247,.72)}
-#fdash .fd-cards{display:grid;grid-template-columns:1fr 1.5fr 1fr 1.25fr;gap:clamp(10px,1.4vw,18px)}
-#fdash .fd-card{position:relative;padding:clamp(14px,1.8vh,20px) clamp(14px,1.4vw,22px);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);min-width:0}
+#fdash .fd-cards{display:grid;grid-template-columns:1fr 1.5fr 1fr 1.25fr;column-gap:clamp(20px,2.6vw,44px);border-top:1px solid rgba(255,255,255,.2)}
+#fdash .fd-card{position:relative;padding-top:clamp(14px,1.8vh,20px);min-width:0}
 #fdash .fd-card .fd-v{font-size:clamp(24px,2.6vw,38px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.05;white-space:nowrap}
 #fdash .fd-card .fd-v em{font-style:normal;font-size:.5em;font-weight:600;color:rgba(214,229,247,.75);margin-left:.15em}
 #fdash .fd-card .fd-s{margin-top:6px;font-size:13px;color:rgba(214,229,247,.74);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fdash .fd-ico{position:absolute;top:14px;right:16px;width:22px;height:22px;color:rgba(214,229,247,.55)}
+#fdash .fd-ico{position:absolute;top:14px;right:0;width:22px;height:22px;color:rgba(214,229,247,.55)}
 #fdash .fd-rise .fd-ico{color:#fbbf68}#fdash .fd-set .fd-ico{color:#fb8f5a}
 #fdash .fd-sun svg{display:block;width:100%;height:auto;max-height:84px;margin-top:2px}
 #fdash .fd-sun .fd-s{text-align:center}
@@ -68,7 +67,7 @@ const CSS = `
 /* Theme toggle: the icon of the current theme, a moon on black and a sun on white. */
 #fdash .fd-theme{position:relative;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
 #fdash .fd-theme:focus-visible{outline:2px solid #e58ae0;outline-offset:2px}
-#fdash .fd-theme img{position:absolute;inset:6px;width:36px;height:36px;transition:transform .55s cubic-bezier(.3,1.4,.5,1),opacity .35s ease}
+#fdash .fd-theme img{position:absolute;inset:6px;width:36px;height:36px;transition:transform .4s cubic-bezier(.2,.7,.3,1),opacity .35s ease}
 #fdash .fd-theme .fd-i-sun{opacity:0;transform:rotate(-120deg) scale(.3)}
 #fdash.fd-light .fd-theme .fd-i-moon{opacity:0;transform:rotate(120deg) scale(.3)}
 #fdash.fd-light .fd-theme .fd-i-sun{opacity:1;transform:none}
@@ -77,7 +76,7 @@ const CSS = `
 @keyframes fdWash{0%{transform:scale(0);opacity:1}55%{opacity:1}100%{transform:scale(var(--fd-r,200));opacity:0}}
 #fdash.fd-switching,#fdash.fd-switching *{transition:color .5s ease,background-color .5s ease,border-color .5s ease,fill .5s ease,stroke .5s ease,opacity .5s ease!important}
 #fdash.fd-switching .fd-sky i{transition:opacity .4s ease .32s!important}
-#fdash.fd-switching .fd-theme img{transition:transform .55s cubic-bezier(.3,1.4,.5,1),opacity .35s ease!important}
+#fdash.fd-switching .fd-theme img{transition:transform .4s cubic-bezier(.2,.7,.3,1),opacity .35s ease!important}
 /* White theme */
 #fdash.fd-light{color:#0d1726}
 #fdash.fd-light .fd-sky{background:radial-gradient(120% 90% at 50% 115%,#ffffff 0%,#eef3f9 55%,#e3eaf3 100%)}
@@ -88,11 +87,11 @@ const CSS = `
 #fdash.fd-light .fd-clock em,#fdash.fd-light .fd-over svg{color:#96288f}
 #fdash.fd-light .fd-eta .fd-big{color:#0d1726}
 #fdash.fd-light .fd-eta p b{color:#0d1726}
-#fdash.fd-light .fd-live{background:rgba(22,163,74,.1);color:#15803d;border-color:rgba(22,163,74,.35)}
+#fdash.fd-light .fd-live{background:rgba(22,163,74,.1);color:#166534;border-color:rgba(22,163,74,.35)}
 #fdash.fd-light .fd-x{border-color:rgba(13,23,38,.16);background:rgba(255,255,255,.75);color:#0d1726}
 #fdash.fd-light .fd-x:hover{background:#fff}
 #fdash.fd-light .fd-x kbd{background:rgba(13,23,38,.08)}
-#fdash.fd-light .fd-card{background:rgba(255,255,255,.78);border-color:rgba(13,23,38,.08);box-shadow:0 1px 2px rgba(13,23,38,.06),0 8px 24px rgba(13,23,38,.06)}
+#fdash.fd-light .fd-cards{border-color:rgba(13,23,38,.18)}
 #fdash.fd-light .fd-rise .fd-ico{color:#d97706}#fdash.fd-light .fd-set .fd-ico{color:#ea580c}
 #fdash.fd-light svg [stroke^="rgba(255"]{stroke:rgba(13,23,38,.22)}
 #fdash.fd-light svg [stroke="#e2ecf7"]{stroke:#0d1726}
@@ -103,7 +102,7 @@ const CSS = `
 /* Portrait screens (vertical monitors, phones): one column, everything sized off the width. */
 @media (max-width:600px){#fdash .fd-x kbd{display:none}#fdash .fd-theme{flex:none}#fdash .fd-over span[data-k]{white-space:normal}}
 @media (max-aspect-ratio:1/1){#fdash{grid-template-rows:auto auto 1fr auto;gap:clamp(16px,2.4vh,44px)}#fdash .fd-hero{grid-template-columns:1fr;gap:clamp(24px,4vh,72px)}#fdash .fd-eta{justify-self:start;text-align:left}#fdash .fd-clock{font-size:clamp(72px,19vw,280px)}#fdash .fd-date{font-size:clamp(15px,2.6vw,34px)}#fdash .fd-over b{font-size:clamp(22px,4.6vw,60px)}#fdash .fd-over span[data-k],#fdash .fd-eta p{font-size:clamp(13px,2.1vw,26px)}#fdash .fd-over svg{width:clamp(30px,5vw,64px)}#fdash .fd-eta .fd-big{font-size:clamp(52px,12vw,180px)}#fdash .fd-lbl{font-size:clamp(12px,1.5vw,18px)}#fdash .fd-route{align-self:center}#fdash .fd-route svg{max-height:none}#fdash .fd-end b{font-size:clamp(28px,6vw,84px)}#fdash .fd-end span,#fdash .fd-mid span,#fdash .fd-card .fd-s,#fdash .fd-id span{font-size:clamp(13px,1.9vw,24px)}#fdash .fd-end span{max-width:40vw}#fdash .fd-mid b{font-size:clamp(22px,4vw,56px)}#fdash .fd-cards{grid-template-columns:1fr 1fr}#fdash .fd-card .fd-v{font-size:clamp(26px,5.4vw,72px)}#fdash .fd-sun svg{max-height:150px}#fdash .fd-ico{width:clamp(22px,2.6vw,34px);height:clamp(22px,2.6vw,34px)}}
-@media (prefers-reduced-motion:reduce){#fdash,#fdash .fd-live i{animation:none}#fdash .fd-plane,#fdash .fd-sky i,#fdash .fd-theme img{transition:none}#fdash .fd-wash{display:none}}
+@media (prefers-reduced-motion:reduce){#fdash{animation:none}#fdash .fd-plane,#fdash .fd-sky i,#fdash .fd-theme img{transition:none}#fdash .fd-wash{display:none}}
 `;
 
 const ICON = {

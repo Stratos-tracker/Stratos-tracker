@@ -38,7 +38,7 @@ export async function mount(root, ctx) {
   function endPanel(title, place, role, summary, time, items) {
     const station = weather(summary, role);
     return `<section class="e-card">
-      <h3>${title}<span class="e-spacer"></span>${station?.category ? `<span class="e-badge ${CATEGORY_TONE[station.category] || ''}">${esc(station.category)}</span>` : ''}</h3>
+      <h2>${title}<span class="e-spacer"></span>${station?.category ? `<span class="e-badge ${CATEGORY_TONE[station.category] || ''}">${esc(station.category)}</span>` : ''}</h2>
       <div class="fl-end"><b>${esc(place.icao || '----')}</b><span>${esc(place.name || '')}</span><time>${time ? esc(fmtUtc(time)) : '—'}</time></div>
       <div class="ro">${items.map(([label, value]) => readout(label, value ? esc(value) : '—')).join('')}</div>
       ${station?.metar ? `<code class="e-code gap">${esc(station.metar)}</code>` : ''}
@@ -75,9 +75,9 @@ export async function mount(root, ctx) {
       <div class="pg two">
         ${endPanel('Departure', o.origin || { icao: summary.route.waypoints[0]?.id }, 'departure', summary, o.times?.depUtc, [['Runway', proc(summary, 'depRwy')], ['SID', proc(summary, 'sid')]])}
         ${endPanel('Arrival', o.destination || { icao: summary.route.waypoints.at(-1)?.id }, 'destination', summary, o.times?.arrUtc, [['Runway', proc(summary, 'arrRwy')], ['STAR', proc(summary, 'star')], ['Approach', proc(summary, 'approach')]])}
-        <section class="e-card"><h3>Filed route<span class="e-spacer"></span>${line ? '<button class="e-btn small" type="button" data-copy>Copy</button>' : ''}</h3>${line ? `<code class="e-code fl-route">${esc(line)}</code>` : missing}
+        <section class="e-card"><h2>Filed route<span class="e-spacer"></span>${line ? '<button class="e-btn small" type="button" data-copy>Copy</button>' : ''}</h2>${line ? `<code class="e-code fl-route">${esc(line)}</code>` : missing}
           ${ofp ? `<dl class="e-kv gap"><dt>Date</dt><dd>${esc(fmtDateUtc(o.times?.depUtc))}</dd><dt>Aircraft</dt><dd>${esc([o.aircraft?.icao, o.aircraft?.reg].filter(Boolean).join('  ') || '—')}</dd><dt>AIRAC cycle</dt><dd>${esc(o.airac || '—')}</dd><dt>Imported</dt><dd>${esc(fmtAge(o.fetchedAt))}</dd></dl>` : ''}</section>
-        <section class="e-card"><h3>Weights against limits<em>${unit}</em></h3>${summary.weights.length ? `<div class="lims">${limitRow(by('zfw'))}${limitRow(by('tow'))}${limitRow(by('lw'))}</div>` : '<p class="e-muted">SimBrief sent no weights with this plan.</p>'}
+        <section class="e-card"><h2>Weights against limits<em>${unit}</em></h2>${summary.weights.length ? `<div class="lims">${limitRow(by('zfw'))}${limitRow(by('tow'))}${limitRow(by('lw'))}</div>` : '<p class="e-muted">SimBrief sent no weights with this plan.</p>'}
           <div class="e-row gap"><a class="e-btn small" href="#/weightbalance">Loadsheet</a><a class="e-btn small" href="#/performance">Performance</a><a class="e-btn small" href="#/fuel">Fuel</a></div></section>
       </div>`;
   }
@@ -107,8 +107,8 @@ export async function mount(root, ctx) {
     const rows = keys => keys.map(key => summary.fuel.find(row => row.key === key)).filter(row => row && row.value != null);
     const fuelRow = row => `<div class="lim"><span>${esc(row.label)}</span><b>${fmtNum(row.value)}</b><div class="e-bar"><b style="width:${block ? Math.min(100, row.value / block * 100).toFixed(1) : 0}%"></b></div><i>${block ? `${Math.round(row.value / block * 100)}%` : ''}</i></div>`;
     return `<div class="pg two">
-      <section class="e-card"><h3>Weights<em>${unit}</em></h3><dl class="e-kv">${summary.weights.map(row => `<dt>${esc(row.label)}</dt><dd class="${row.over ? 'is-bad' : ''}">${row.value != null ? fmtNum(row.value) : esc(row.text || '—')}${row.limit ? ` <span class="e-muted">max ${fmtNum(row.limit)}</span>` : ''}</dd>`).join('')}</dl></section>
-      <section class="e-card"><h3>Fuel<em>${unit}, share of block</em></h3><div class="lims">${rows(['trip', 'contingency', 'alternate', 'reserve', 'extra', 'taxi']).map(fuelRow).join('')}</div>
+      <section class="e-card"><h2>Weights<em>${unit}</em></h2><dl class="e-kv">${summary.weights.map(row => `<dt>${esc(row.label)}</dt><dd class="${row.over ? 'is-bad' : ''}">${row.value != null ? fmtNum(row.value) : esc(row.text || '—')}${row.limit ? ` <span class="e-muted">max ${fmtNum(row.limit)}</span>` : ''}</dd>`).join('')}</dl></section>
+      <section class="e-card"><h2>Fuel<em>${unit}, share of block</em></h2><div class="lims">${rows(['trip', 'contingency', 'alternate', 'reserve', 'extra', 'taxi']).map(fuelRow).join('')}</div>
         <div class="ro gap">${rows(['block', 'takeoff', 'landing']).map(row => readout(row.label.replace(' fuel', ''), fmtNum(row.value))).join('')}</div></section>
     </div>`;
   }
@@ -116,7 +116,7 @@ export async function mount(root, ctx) {
   function weatherTab(summary) {
     return `<div class="pg three">${summary.weather.stations.map(station => {
       const decoded = station.metar ? parseMetar(station.metar) : null;
-      return `<section class="e-card"><h3>${esc(station.icao)}<em>${esc(station.role)}</em><span class="e-spacer"></span>${station.category ? `<span class="e-badge ${CATEGORY_TONE[station.category] || ''}">${esc(station.category)}</span>` : ''}</h3>
+      return `<section class="e-card"><h2>${esc(station.icao)}<em>${esc(station.role)}</em><span class="e-spacer"></span>${station.category ? `<span class="e-badge ${CATEGORY_TONE[station.category] || ''}">${esc(station.category)}</span>` : ''}</h2>
         ${station.metar ? `<code class="e-code">${esc(station.metar)}</code>${decoded ? `<div class="gap">${metarRows(decoded)}</div>` : ''}<p class="e-hint gap">Received ${esc(fmtAge(station.fetchedAt))}, NOAA</p>` : '<p class="e-muted">No current METAR for this station.</p>'}
         <a class="e-btn small gap" href="#/weather?icao=${esc(station.icao)}">Forecast and advisories</a></section>`;
     }).join('') || '<p class="e-muted">No airports in this route.</p>'}</div>`;
@@ -125,13 +125,13 @@ export async function mount(root, ctx) {
   function releaseTab(summary) {
     const pdf = summary.ofpDocumentUrl ? `<a class="e-btn small" href="${esc(summary.ofpDocumentUrl)}" target="_blank" rel="noopener">Open PDF</a>` : '';
     return summary.ofpText
-      ? `<section class="e-card"><h3>Operational flight plan<em>SimBrief</em><span class="e-spacer"></span>${pdf}</h3><pre class="ofp flush">${esc(summary.ofpText)}</pre></section>`
+      ? `<section class="e-card"><h2>Operational flight plan<em>SimBrief</em><span class="e-spacer"></span>${pdf}</h2><pre class="ofp flush">${esc(summary.ofpText)}</pre></section>`
       : `<div class="e-empty"><b>No text version in this plan</b><p>${pdf ? 'SimBrief published it as a PDF.' : 'Rebuild the plan in SimBrief with an OFP format, then import it again.'}</p>${pdf}</div>`;
   }
 
   function importForm(plan) {
     ctx.setSubtitle('No flight plan');
-    root.innerHTML = `<form class="e-card fl-import"><h3>Import your flight plan</h3>
+    root.innerHTML = `<form class="e-card fl-import"><h2>Import your flight plan</h2>
       <div class="e-field"><label for="fl-id">SimBrief Pilot ID or username</label><input class="e-input" id="fl-id" value="${esc(plan?.simbriefId || '')}" data-need autocomplete="off" spellcheck="false" placeholder="Required" aria-describedby="fl-note"></div>
       <p class="e-hint gap ${plan?.error ? 'is-bad' : ''}" id="fl-note" role="status">${esc(plan?.error || 'Stored on this device. Your newest SimBrief plan is imported.')}</p>
       <div class="e-row gap"><button class="e-btn primary" type="submit">Import plan</button><a class="e-btn" href="#/flightplan">Build a route instead</a></div></form>`;

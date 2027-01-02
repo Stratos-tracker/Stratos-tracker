@@ -15,6 +15,16 @@
       "permanent": false
     },
     {
+      "source": "/app/discover",
+      "destination": "/app/efb.html#/routes",
+      "permanent": false
+    },
+    {
+      "source": "/app/discover.html",
+      "destination": "/app/efb.html#/routes",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "(.*)\\.vercel\\.app" }],
       "destination": "https://www.stratos-tracker.com/:path*",

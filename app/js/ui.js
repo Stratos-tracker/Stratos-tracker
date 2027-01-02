@@ -109,7 +109,7 @@ export function askText(title, label, placeholder = '') {
   });
 }
 
-export function toast(message, tone = '') {
+export function toast(message, tone = '', ms = 3400) {
   let el = document.getElementById('toast');
   if (!el) {
     el = document.createElement('div');
@@ -123,7 +123,7 @@ export function toast(message, tone = '') {
   el.dataset.tone = tone;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
 export function tag(text, tone = 'muted', title = '') {
@@ -219,12 +219,52 @@ export function downloadText(filename, text, type = 'text/plain') {
 }
 
 export function pickFile(accept) {
+  return pickFiles(accept, false).then(files => files[0] || null);
+}
+
+export function pickFiles(accept, multiple = true) {
   return new Promise(resolve => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
-    input.addEventListener('change', () => resolve(input.files && input.files[0] ? input.files[0] : null));
+    input.multiple = multiple;
+    input.addEventListener('change', () => resolve([...(input.files || [])]));
     input.click();
+  });
+}
+
+/** Files from a drop, with any folder opened. */
+async function droppedFiles(transfer) {
+  const entries = [...transfer.items].map(item => item.webkitGetAsEntry?.()).filter(Boolean);
+  if (!entries.length) return [...transfer.files];
+  const files = [];
+  const walk = async entry => {
+    if (entry.isFile) { files.push(await new Promise((resolve, reject) => entry.file(resolve, reject))); return; }
+    const reader = entry.createReader();
+    // A browser hands over a folder a hundred names at a time.
+    for (;;) {
+      const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+      if (!batch.length) return;
+      for (const child of batch) await walk(child);
+    }
+  };
+  for (const entry of entries) await walk(entry);
+  return files;
+}
+
+const hasFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
+
+/** Let files and folders be dropped on `element`, which wears .is-drop meanwhile. */
+export function onFileDrop(element, take) {
+  // A file dropped just beside the target would otherwise replace the page.
+  document.ondragover = document.ondrop = event => { if (hasFiles(event)) event.preventDefault(); };
+  element.addEventListener('dragover', event => { if (hasFiles(event)) element.classList.add('is-drop'); });
+  element.addEventListener('dragleave', event => { if (!element.contains(event.relatedTarget)) element.classList.remove('is-drop'); });
+  element.addEventListener('drop', async event => {
+    element.classList.remove('is-drop');
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    take(await droppedFiles(event.dataTransfer));
   });
 }
 

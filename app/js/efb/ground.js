@@ -136,7 +136,7 @@ function row([id, name, icon], ground, busy) {
 function question(ground, busy) {
   const asked = ground.question;
   if (!asked) return '';
-  return `<section class="e-card"><h3>${esc(asked.title || `${ground.provider} is asking`)}${asked.subtitle ? `<em>${esc(asked.subtitle)}</em>` : ''}</h3>
+  return `<section class="e-card"><h2>${esc(asked.title || `${ground.provider} is asking`)}${asked.subtitle ? `<em>${esc(asked.subtitle)}</em>` : ''}</h2>
     <div class="gnd-options">${asked.options.map((option, index) => (option.text
     ? `<button class="e-btn" type="button" data-answer="${index}" ${option.disabled || busy ? 'disabled' : ''}>${esc(option.text)}</button>` : '')).join('')}</div></section>`;
 }
@@ -151,7 +151,7 @@ export function groundPage({ ground, error, refused, busy, ofp, type }) {
   return page(ground, `<div role="status">${refused || ground.message ? `<div class="e-notice ${refused ? 'warn' : ''}">${esc(refused || ground.message)}</div>` : ''}</div>
     ${question(ground, busy)}
     ${flight(ofp)}
-    <section class="e-card"><h3>Services<em>${esc(ground.provider)}</em></h3>
+    <section class="e-card"><h2>Services<em>${esc(ground.provider)}</em></h2>
       <div>${SERVICES.map(service => row(service, ground, busy)).join('')}</div></section>`);
 }
 

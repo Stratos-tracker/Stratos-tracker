@@ -91,7 +91,7 @@
     border-radius: 6px;
     color: var(--m-mute);
     text-decoration: none;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     transition: color .18s ease, background-color .18s ease, transform .18s ease;
   }
@@ -291,7 +291,7 @@
   }
   .m-install svg { width: 22px; height: 22px; color: var(--m-cyan); flex: 0 0 auto; }
   .m-install b { display: block; font-size: 13px; font-weight: 700; }
-  .m-install span { display: block; font-size: 11px; color: var(--m-mute); margin-top: 1px; }
+  .m-install span { display: block; font-size: 12px; color: var(--m-mute); margin-top: 1px; }
   .m-install-row { display: flex; align-items: stretch; gap: 6px; margin: 0 0 12px; }
   .m-install-row .m-install { margin: 0; flex: 1 1 auto; }
   .m-install-x {
@@ -396,7 +396,7 @@
   body.pd .pd-apt button { border: 0; border-radius: 0; height: 40px; padding: 0 14px; cursor: pointer; background: none; color: var(--ink); font: 500 13.5px var(--face); }
   body.pd .pd-apt .pd-icao { font-weight: 640; }
   body.pd .pd-apt .pd-charts { border-left: 1px solid var(--line); }
-  body.pd .pd-none { color: var(--m-faint); font-size: 12px; padding: 4px 2px; }
+  body.pd .pd-none { color: var(--m-mute); font-size: 12px; padding: 4px 2px; }
   body.pd .pd-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   body.pd .pd-sync { display: flex; align-items: center; gap: 10px; color: var(--m-ink); font-size: 13.5px; font-weight: 500; cursor: pointer; }
   body.pd .pd-sync input { position: absolute; opacity: 0; width: 1px; height: 1px; }

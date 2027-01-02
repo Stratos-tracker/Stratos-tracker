@@ -38,7 +38,7 @@ test('the phone gets the PC deck: chart, telemetry, controls and the rail', () =
   assert.match(tracker, /id="efbbar"/, 'the PC flight-status bar');
   assert.match(tracker, /class="rail-product" href="efb\.html"/, 'the EFB is still one press away');
   assert.match(tracker, /href="logbook\.html"/);
-  assert.match(tracker, /href="discover\.html"/);
+  assert.match(tracker, /href="weather\.html"/);
   assert.match(tracker, /data-mobile-section="map"/, 'the page declares its phone layout');
   assert.match(tracker, /href="mobile\.css"/, 'and loads the iPhone optimisation');
   assert.match(mobileCss, /body\[data-mobile-section="map"\] #app \{ height: 100vh; height: 100dvh; \}/, 'the map fills the phone screen');

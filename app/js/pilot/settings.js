@@ -1,12 +1,12 @@
 import { RESOURCE_MODES, detectResourceMode } from '../lib/telemetry.js';
-import { getSetting, setSetting, exportBackup, importBackup, getAllSettings, getFlights, downloadJson, mergeFlights } from '../lib/store.js';
-import { readFlightFile } from '../lib/importers.js';
+import { getSetting, setSetting, exportBackup, importBackup, getAllSettings, getFlights, downloadJson } from '../lib/store.js';
+import { importFlightFiles } from '../lib/importers.js';
 import {
   bridgeHealth, syncLogbook, relayStatus, pairRelay, unpairRelay,
   relayDevices, revokeRelayDevice, defaultBridgeBase, isHostedPage,
   newPairing, pairingStatus, revokePairing, forgetPairedPhone,
 } from '../bridge.js';
-import { esc, fmtDateTime, relTime, toast, pickFile, currentTheme, setTheme } from '../ui.js';
+import { esc, fmtDateTime, relTime, toast, pickFile, pickFiles, onFileDrop, currentTheme, setTheme } from '../ui.js';
 import { APP_VERSION } from '../lib/version.js';
 import { mountUpdateCenter } from '../update-ui.js';
 import { loadSimbriefId, saveSimbriefId, clearSimbriefId, validateSimbriefId } from '../lib/simbrief.js';
@@ -336,6 +336,10 @@ export async function mount(root, ctx) {
             : row('Pair with a code', health ? 'If the phone does not find this PC. A code lasts two minutes.' : 'Available on the PC, while Stratos is running there.', `<button class="btn primary" id="pair-phone" type="button" ${health ? '' : 'disabled'}>Show pairing code</button>`)}
         </div>
         <div class="set-group">
+          <h3>Live page</h3>
+          ${row('Open Live here', 'The same flight view a phone shows.', '<a class="btn" href="live.html">Open Live</a>')}
+        </div>
+        <div class="set-group">
           <h3>Paired phones</h3>
           ${phones.map(phone => row(esc(phone.label || 'Phone'), `Paired ${esc(relTime(phone.pairedAt))}.`, `<button class="btn danger" type="button" data-forget-phone="${esc(phone.id)}" data-name="${esc(phone.label || 'this phone')}">Forget</button>`, '', 'is-tight')).join('')
             || '<p class="set-empty">None yet. A paired phone reconnects by itself after a Wi-Fi change or a restart.</p>'}
@@ -395,8 +399,8 @@ export async function mount(root, ctx) {
         </div>
         <div class="set-group">
           <h3>From another tracker</h3>
-          ${row('Volanta or ELEVATEX', 'A Volanta CSV or JSON export, or flights.csv from ELEVATEX. Importing the same file twice adds nothing twice.', '<button class="btn" id="import-flights" type="button">Choose file</button>')}
-          <p class="set-foot">Only what the file states is imported, so landing rate, altitude and track stay empty.</p>
+          ${row('Volanta or ELEVATEX', 'Choose the zip Volanta gives you, its JSON or CSV files, or flights.csv from ELEVATEX. You can also drop them here. Importing twice adds nothing twice.', '<button class="btn" id="import-flights" type="button">Choose files</button>')}
+          <p class="set-foot">The Volanta zip brings your landing rates and flown tracks. A CSV has neither, so those stay empty.</p>
         </div>`;
     },
 
@@ -653,19 +657,19 @@ export async function mount(root, ctx) {
       } catch (error) { toast(error.message, 'bad'); }
       render();
     }));
-    document.getElementById('import-flights')?.addEventListener('click', async () => {
-      const file = await pickFile('.csv,.json,text/csv,application/json');
-      if (!file) return;
+    const importButton = document.getElementById('import-flights');
+    const takeFlights = async files => {
+      if (!files.length) return;
       try {
-        const flights = readFlightFile(file.name, await file.text());
-        if (!flights.length) throw new Error('No flight with an origin or destination was found in that file.');
-        const result = await mergeFlights(flights);
-        toast(`${result.added} flight${result.added === 1 ? '' : 's'} imported from ${flights[0].source}; ${result.total} in the logbook.`, 'good');
+        const message = await importFlightFiles(files);
         await ctx.reload();
+        toast(message, 'good', 8000);
       } catch (error) {
         toast(`Import failed: ${error.message}`, 'bad');
       }
-    });
+    };
+    importButton?.addEventListener('click', async () => takeFlights(await pickFiles('.zip,.csv,.json')));
+    if (importButton) onFileDrop(importButton.closest('.set-group'), takeFlights);
     document.getElementById('export-backup')?.addEventListener('click', async () => {
       const flights = await getFlights();
       const settings = await getAllSettings();

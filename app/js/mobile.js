@@ -26,7 +26,7 @@ const SECTIONS = [
 // Four tabs and More, so each label has room on a phone; the rest sit in the More sheet.
 const TABS = ['map', 'plan', 'flights', 'charts'];
 const MORE = [
-  { id: 'explore', label: 'Explore', href: 'discover.html' },
+  { id: 'live', label: 'Live', href: 'live.html' },
   { id: 'efb', label: 'EFB apps', href: 'efb.html' },
   { id: 'airport', label: 'Airports', href: 'efb.html#/airport' },
   { id: 'weather', label: 'Weather', href: 'weather.html' },
@@ -46,7 +46,7 @@ const ICON = {
   weather: svg('<circle cx="8.5" cy="8.5" r="3"/><path d="M6 19h11a3.4 3.4 0 0 0 .3-6.98A5 5 0 0 0 7.4 13A3.6 3.6 0 0 0 6 19z"/>'),
   profile: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.6 20c0-3.7 3.4-6 7.4-6s7.4 2.3 7.4 6"/>'),
   airport: svg('<path d="M12 3v18M7 21h10"/><path d="M5 9h14M8 6h8"/>'),
-  explore: svg('<circle cx="12" cy="12" r="8.8"/><path d="m15.4 8.6-2 4.800-4.800 2 2-4.800z"/>'),
+  live: svg('<circle cx="12" cy="12" r="1.8"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.500 8.500a5 5 0 0 1 0 7M5.600 18.400a9 9 0 0 1 0-12.800M18.400 5.600a9 9 0 0 1 0 12.800"/>'),
   more: svg('<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>'),
 };
 

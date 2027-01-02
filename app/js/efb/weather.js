@@ -67,17 +67,17 @@ export async function mount(root, ctx) {
   function windPanel(decoded) {
     const options = runwayOptions();
     const parts = decoded?.wind && runway !== '' ? windComponents(Number(runway), decoded.wind.direction, decoded.wind.speedKt, decoded.wind.gustKt) : null;
-    return `<section class="e-card"><h3>Runway wind<span class="e-spacer"></span>${options ? `<select class="e-select wx-rwy" aria-label="Runway">${options}</select>` : ''}</h3>
+    return `<section class="e-card"><h2>Runway wind<span class="e-spacer"></span>${options ? `<select class="e-select wx-rwy" aria-label="Runway">${options}</select>` : ''}</h2>
       ${windRose(options ? runway : null, decoded?.wind)}
       ${parts ? `<div class="gap">${windReadouts(parts)}</div>` : `<p class="e-hint gap">${decoded?.wind ? decoded.wind.direction == null ? 'The wind is variable, so there is no component to work out.' : 'No runway data for this airport.' : 'No wind in this report.'}</p>`}
     </section>`;
   }
 
   function tafPanel() {
-    if (!record.taf) return '<section class="e-card"><h3>TAF</h3><p class="e-muted">No forecast is published for this station.</p></section>';
+    if (!record.taf) return '<section class="e-card"><h2>TAF</h2><p class="e-muted">No forecast is published for this station.</p></section>';
     const taf = decodeTaf(record.taf);
     const row = group => `<tr><td><b>${esc(group.label)}</b>${group.atMs ? ` ${esc(fmtUtc(group.atMs))}` : ''}</td><td>${esc(group.wind?.text || '')}</td><td>${esc(group.visibility?.text || '')}</td><td>${esc([...group.clouds.map(cloud => cloud.text), ...group.weather, ...group.unknown.filter(token => token !== record.icao)].join(', '))}</td></tr>`;
-    return `<section class="e-card"><h3>TAF${taf ? `<em>valid ${esc(fmtUtc(taf.validFromMs))} to ${esc(fmtUtc(taf.validToMs))}</em>` : ''}<span class="e-spacer"></span>${Number(record.tafIssueTime) ? `<span class="e-badge">Issued ${esc(fmtAge(Number(record.tafIssueTime) * 1000))}</span>` : ''}</h3>
+    return `<section class="e-card"><h2>TAF${taf ? `<em>valid ${esc(fmtUtc(taf.validFromMs))} to ${esc(fmtUtc(taf.validToMs))}</em>` : ''}<span class="e-spacer"></span>${Number(record.tafIssueTime) ? `<span class="e-badge">Issued ${esc(fmtAge(Number(record.tafIssueTime) * 1000))}</span>` : ''}</h2>
       <code class="e-code">${esc(record.taf)}</code>
       ${taf ? `<div class="scroll flush gap"><table class="e-table"><thead><tr><th>Period</th><th>Wind</th><th>Visibility</th><th>Cloud and weather</th></tr></thead><tbody>${[taf.initial, ...taf.changes].map(row).join('')}</tbody></table></div>` : '<p class="e-hint gap">This forecast could not be decoded. Read the text above.</p>'}</section>`;
   }
@@ -86,7 +86,7 @@ export async function mount(root, ctx) {
     const decoded = record.metar ? parseMetar(record.metar) : null;
     const category = record.decoded?.flight_category || decoded?.flightCategory;
     return `<div class="pg side-r"><div class="stack">
-      <section class="e-card"><h3>METAR<em>${esc(airport?.name || '')}</em><span class="e-spacer"></span>${category ? `<span class="e-badge ${CATEGORY_TONE[category] || ''}">${esc(category)}</span>` : ''}</h3>
+      <section class="e-card"><h2>METAR<em>${esc(airport?.name || '')}</em><span class="e-spacer"></span>${category ? `<span class="e-badge ${CATEGORY_TONE[category] || ''}">${esc(category)}</span>` : ''}</h2>
         ${record.metar ? `<code class="e-code">${esc(record.metar)}</code>` : '<div class="e-notice warn"><div>No current METAR is published for this station.</div></div>'}
         ${decoded ? `<div class="gap">${metarRows(decoded)}</div>` : ''}
         <p class="e-hint gap">${esc(record.source || 'NOAA Aviation Weather Center')}, received ${esc(fmtAge(record.fetchedAt))}</p></section>
@@ -101,7 +101,7 @@ export async function mount(root, ctx) {
         : !levels ? `<p class="e-muted">NOAA publishes no winds aloft for ${esc(icao)}. The table covers stations in the United States.</p>`
           : `<div class="scroll flush"><table class="e-table"><thead><tr><th>Level</th><th class="num">Wind</th><th class="num">Temperature</th></tr></thead><tbody>${levels.map(level => `<tr><td>${esc(levelText(level.ft))}</td><td class="num">${level.variable ? 'Light and variable' : `${degrees(level.dirDeg)} / ${level.speedKt} kt`}</td><td class="num">${level.tempC != null ? `${level.tempC}°C` : ''}</td></tr>`).join('')}</tbody></table></div>
             ${winds.stale ? '<p class="e-hint is-warn gap">This table is past its valid time.</p>' : ''}`;
-    return `<section class="e-card"><h3>Winds and temperatures aloft<em>${esc(icao)}</em><span class="e-spacer"></span><span class="e-seg" role="group" aria-label="Forecast period">${['06', '12', '24'].map(hours => `<button type="button" data-period="${hours}" aria-pressed="${hours === period}">${Number(hours)} h</button>`).join('')}</span></h3>${table}</section>`;
+    return `<section class="e-card"><h2>Winds and temperatures aloft<em>${esc(icao)}</em><span class="e-spacer"></span><span class="e-seg" role="group" aria-label="Forecast period">${['06', '12', '24'].map(hours => `<button type="button" data-period="${hours}" aria-pressed="${hours === period}">${Number(hours)} h</button>`).join('')}</span></h2>${table}</section>`;
   }
 
   function hazardsTab() {

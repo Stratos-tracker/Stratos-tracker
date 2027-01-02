@@ -1,4 +1,30 @@
 {
+  "2.4.37": {
+    "summary": "Bring your Volanta flights into Stratos: drop in the zip Volanta gives you, and your hours, landing rates and flown routes come with it.",
+    "changelog": {
+      "features": [
+        "Import your Volanta export as it is. Choose the zip or drop it on the Logbook, and you get your flights with their landing rates and routes, ready to replay.",
+        "Choose or drop many flight files at once, or a whole folder."
+      ],
+      "improvements": [
+        "Weather is now in the side menu.",
+        "Live has its own place in the phone's More menu, and a button in Settings under Phone access.",
+        "Explore is gone. Route Finder in the EFB now does its job, and old Explore links open it."
+      ],
+      "fixes": [
+        "Flights imported from a CSV file now count in your hours and totals.",
+        "A large logbook with long routes now syncs to your account.",
+        "The EFB Charts page no longer shows a 1 on every tab when no airport is chosen."
+      ],
+      "performance": [],
+      "ui": [
+        "Small text is larger, and faint labels are easier to read.",
+        "Simpler flight dashboard, profile statistics and checklists, with fewer boxes and effects."
+      ],
+      "compatibility": [],
+      "other": []
+    }
+  },
   "2.4.36": {
     "summary": "Route Finder has more ways to pick a flight, a simpler flight time control, and fictional flights.",
     "changelog": {

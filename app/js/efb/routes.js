@@ -71,7 +71,7 @@ export async function mount(root) {
   const select = (id, label, any, items) => `<div class="e-field"><label for="rf-${id}">${label}</label><select class="e-select" id="rf-${id}"><option value="">${any}</option>${items.map(i => `<option value="${i.id}">${esc(i.label)}</option>`).join('')}</select></div>`;
   const limit = (end, label, none) => `<div class="e-field"><label for="rf-${end}">${label}</label><select class="e-select" id="rf-${end}" data-limit="${end}"><option value="0">${none}</option>${TIME_STEPS.map(t => `<option value="${t}">${fmtBlock(t)}</option>`).join('')}</select></div>`;
   root.innerHTML = `<div class="pg side rf">
-      <form class="e-card" id="rf-form"><h3>Find a flight to fly</h3>
+      <form class="e-card" id="rf-form"><h2>Find a flight to fly</h2>
         <div class="e-seg wide" role="group" aria-label="Which flights">${SOURCES.map(([id, label]) => `<button type="button" data-source="${id}">${label}</button>`).join('')}</div>
         <p class="e-hint rf-about" id="rf-about"></p>
         <div class="rf-in">${select('kind', 'Kind of flight', 'Any kind', KINDS)}${select('region', 'Departing from', 'Anywhere', REGIONS)}
@@ -85,7 +85,7 @@ export async function mount(root) {
         ${options('types', ROUTE_TYPES, 'code', 'label')}${options('airports', BUNDLED_AIRPORTS, 'id', 'name')}${options('airlines', [...AIRLINE_NAMES].map(([icao, name]) => ({ icao, name })), 'icao', 'name')}
       </form>
       <div class="stack"><div id="rf-status" role="status"></div><div id="rf-results"></div>
-        <section class="e-card" id="rf-ideas"><h3>Need an idea?</h3><div class="rf-ideas">${IDEAS.map(([title, text], i) => `<button type="button" data-idea="${i}"><b>${title}</b><span>${text}</span></button>`).join('')}</div></section></div>
+        <section class="e-card" id="rf-ideas"><h2>Need an idea?</h2><div class="rf-ideas">${IDEAS.map(([title, text], i) => `<button type="button" data-idea="${i}"><b>${title}</b><span>${text}</span></button>`).join('')}</div></section></div>
     </div>`;
 
   const status = root.querySelector('#rf-status');
@@ -167,7 +167,7 @@ export async function mount(root) {
       if (!current()) return;
       if (!shown.length) {
         status.innerHTML = note;
-        list.innerHTML = `<section class="e-card"><h3><span data-count></span><em>${{ real: 'Real routes', live: 'In the air now', fictional: 'Made up by Stratos' }[source]}</em></h3><div class="flush" data-rows></div><button class="e-btn rf-more" type="button" data-more hidden>More flights</button></section>`;
+        list.innerHTML = `<section class="e-card"><h2><span data-count></span><em>${{ real: 'Real routes', live: 'In the air now', fictional: 'Made up by Stratos' }[source]}</em></h2><div class="flush" data-rows></div><button class="e-btn rf-more" type="button" data-more hidden>More flights</button></section>`;
       }
       shown.push(f);
       list.querySelector('[data-rows]').insertAdjacentHTML('beforeend', card(f, source === 'live', shown.length - 1));

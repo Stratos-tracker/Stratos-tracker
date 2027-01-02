@@ -314,3 +314,17 @@ test('account: without a live connection the page publisher slows down when nobo
     stop();
   } finally { Object.assign(globalThis, keep); }
 });
+
+test('account: a logbook with long tracks is sent in requests the server accepts', async () => {
+  const { syncFlights } = await import('../app/js/account/api.js');
+  const keep = { fetch: globalThis.fetch, location: globalThis.location };
+  globalThis.location = { protocol: 'https:', hostname: 'example.com', origin: 'https://example.com', search: '', hash: '' };
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push(init.body); return new Response('{"ok":true,"total":60}', { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  try {
+    const flights = Array.from({ length: 60 }, (_, i) => ({ id: `f${i}`, track: 'x'.repeat(100000) }));
+    assert.equal((await syncFlights(flights)).received, 60);
+  } finally { Object.assign(globalThis, keep); }
+  assert.ok(sent.length > 1 && sent.every(body => body.length < 3 * 1024 * 1024));
+  assert.deepEqual(sent.flatMap(body => JSON.parse(body).flights.map(f => f.id)), Array.from({ length: 60 }, (_, i) => `f${i}`), 'each flight once, in order');
+});

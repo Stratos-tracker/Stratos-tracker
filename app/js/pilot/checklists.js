@@ -371,8 +371,8 @@ export async function mount(root, ctx) {
     const progress = progressOf(currentProfile(), checks).bySection.find(row => row.key === section.key);
     return `<div class="cl-section-head">
         <div>
-          <span class="cl-eyebrow">${esc(phaseLabel(section.phase))}${section.kind !== 'normal' ? `, ${esc(section.kind)}` : ''}</span>
           <h2>${esc(section.title)}</h2>
+          <span class="cl-section-phase">${esc(phaseLabel(section.phase))}${section.kind !== 'normal' ? `, ${esc(section.kind)}` : ''}</span>
         </div>
         <span class="cl-section-progress">${progress ? `${progress.done}/${progress.total}` : ''}</span>
       </div>
@@ -401,7 +401,6 @@ export async function mount(root, ctx) {
       <div class="cl-workspace${fullscreen ? ' is-full' : ''}${compact ? ' is-compact' : ''}" id="cl-workspace">
         <header class="cl-bar">
           <div class="cl-aircraft">
-            <span class="cl-eyebrow">Aircraft checklist</span>
             <h1>${esc(profile ? profile.label : 'No aircraft selected')}</h1>
             <div class="cl-sub">${detectionLine}${detected.reported && profile?.variant ? `, ${esc(profile.variant)}` : ''}
               ${profile && profile.verification === 'community' ? ` ${tag('community', 'warn', profile.disclaimer)}` : ''}</div>

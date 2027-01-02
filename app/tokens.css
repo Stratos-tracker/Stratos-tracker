@@ -66,3 +66,6 @@
   --s-dur-1:90ms; --s-dur-2:160ms; --s-ease:cubic-bezier(.2,.7,.3,1);
   --s-hairline:1px solid var(--line);
 }
+/* No single word left alone on a last line. */
+body{text-wrap:pretty}
+:is(h1,h2,h3,h4){text-wrap:balance}

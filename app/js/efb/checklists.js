@@ -60,7 +60,7 @@ export async function mount(root, ctx) {
       groups.set(title, (groups.get(title) || '') + line(section, section.items[index], index, owner));
     }
     if (!groups.size) return '<div class="e-empty"><b>No saved lines</b><p>Press the star beside a line to keep it here.</p></div>';
-    return [...groups].map(([title, lines]) => `<section class="e-card ck-page"><h3>${esc(title)}</h3>${lines}</section>`).join('');
+    return [...groups].map(([title, lines]) => `<section class="e-card ck-page"><h2>${esc(title)}</h2>${lines}</section>`).join('');
   }
 
   function page(section) {
@@ -68,7 +68,7 @@ export async function mount(root, ctx) {
     const complete = done === section.items.length;
     const all = sectionsOf(profile, kind);
     const next = all[all.indexOf(section) + 1];
-    return `<section class="e-card ck-page"><h3>${esc(section.title)}<span class="e-spacer"></span><em>${done} of ${section.items.length}</em></h3>
+    return `<section class="e-card ck-page"><h2>${esc(section.title)}<span class="e-spacer"></span><em>${done} of ${section.items.length}</em></h2>
       ${section.items.map((item, index) => line(section, item, index)).join('')}
       <footer>${complete ? `<b>${esc(section.title)} complete</b>` : `<span>${section.items.length - done} left</span>`}<span class="e-spacer"></span>
         ${next ? `<button type="button" class="e-btn ${complete ? 'primary' : ''}" data-open="${esc(next.key)}">${esc(next.title)}</button>` : ''}</footer></section>`;
@@ -82,7 +82,7 @@ export async function mount(root, ctx) {
     let body;
     if (wanted && kind !== 'saved') {
       const hits = sections.map(section => [section, section.items.map((item, index) => (`${item.action} ${item.expect} ${item.note || ''}`.toLowerCase().includes(wanted) ? line(section, item, index) : '')).join('')]).filter(([, lines]) => lines);
-      body = hits.map(([section, lines]) => `<section class="e-card ck-page"><h3>${esc(section.title)}</h3>${lines}</section>`).join('')
+      body = hits.map(([section, lines]) => `<section class="e-card ck-page"><h2>${esc(section.title)}</h2>${lines}</section>`).join('')
         || `<div class="e-empty"><b>Nothing matches</b><p>No line in this list contains “${esc(query)}”.</p></div>`;
     } else if (kind === 'saved') body = savedLines();
     else body = current ? page(current) : `<div class="e-empty"><b>Nothing here</b><p>The ${esc(nameOf(profile))} profile has no ${esc(kind)} checklists.</p></div>`;
